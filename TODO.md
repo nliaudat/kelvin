@@ -127,8 +127,9 @@ real simulator.
 - Add dudect/ctgrind measurement before claiming constant-time behaviour.
 
 ### 4. C1 — Entropy accounting
-- Replace the placeholder `kelvin-core/src/information_loss.rs` (which returns
-  `steps * 1.0`) with a derived bound, or delete the public export.
+- Done: the placeholder `kelvin-core/src/information_loss.rs` (which returned
+  `steps * 1.0`) and its public export were deleted.
+- Remaining: a derived bound.
 - State the entropy model explicitly (distribution, per-operation rounding).
 
 ### 5. C3 — Quantum reduction
