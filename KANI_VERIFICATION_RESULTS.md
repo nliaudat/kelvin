@@ -171,3 +171,5 @@ Update, 2026-11-28: the two `find_cycle` correctness harnesses used assumptions 
 Update, 2026-11-28 (later): a single `--all` run on `dev` at `e17c23c`, which includes that change, passed all 46 harnesses (about 1 h 10 min), with every cover property satisfied; details in [`proofs/kani/RESULTS_2026-11-25.md`](proofs/kani/RESULTS_2026-11-25.md).
 
 Update, 2026-11-29: a single `--all` run on `dev` at `8e1e599` passed all 46 harnesses (about 59 min), with every cover property satisfied. It does not cover the later Clippy fixes (`08115c5`); details in [`proofs/kani/RESULTS_2026-11-25.md`](proofs/kani/RESULTS_2026-11-25.md).
+
+Update, 2026-11-29 (later): a single `--all` run on `dev` at `639d3b4`, which includes the Clippy fixes, passed all 46 harnesses (about 67 min), with every cover property satisfied; details in [`proofs/kani/RESULTS_2026-11-25.md`](proofs/kani/RESULTS_2026-11-25.md).
