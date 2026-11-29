@@ -300,9 +300,13 @@ impl KelvinFlare {
 
     /// Generate an FHE secret key formatted for a specific scheme.
     ///
-    /// The key material is domain-separated per scheme using the scheme's
-    /// domain suffix, ensuring keys for different FHE schemes are
-    /// cryptographically isolated even when derived from the same seed.
+    /// The key material is XORed with a mask derived from the scheme's domain
+    /// suffix.
+    ///
+    /// **Warning:** the mask contains no secret, so schemes are **not**
+    /// isolated: with the same seed, stream position and length, the key for one
+    /// scheme can be computed from the key for another
+    /// (`documentation/side_channel_audit_2026-11-29.md`, finding 1).
     ///
     /// ## Scheme-Specific Notes
     ///
@@ -332,9 +336,9 @@ impl KelvinFlare {
         }
         self.bytes_processed += len as u64;
 
-        // Apply scheme-specific domain separation via XOR with a
-        // scheme-derived mask. This ensures keys for different schemes
-        // are distinct even if generated at the same position.
+        // XOR with a scheme-derived mask, so that keys for different schemes
+        // differ even if generated at the same position. The mask is public:
+        // this makes them distinct, not independent.
         let mut scheme_hasher = Hasher::new();
         scheme_hasher.update(DOMSEP_FLARE_KEYSTREAM_V1);
         scheme_hasher.update(scheme.domain_suffix());

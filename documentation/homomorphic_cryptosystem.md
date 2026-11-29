@@ -159,8 +159,10 @@ let tfhe_key = flare.generate_fhe_key(FlareScheme::Tfhe, 256)?;
 
 Key features of `KelvinFlare`:
 
-- **Scheme-specific domain separation**: Keys for BFV, CKKS, and TFHE are
-  cryptographically isolated via scheme-specific domain suffixes.
+- **Scheme-specific masking**: Keys for BFV, CKKS, and TFHE are XORed with a
+  per-scheme mask. The mask is public, so the schemes are **not** isolated: with
+  the same seed, stream position and length, one scheme's key gives the others
+  ([audit](side_channel_audit_2026-11-29.md), finding 1).
 - **Higher-dimensional chaos**: 48 DOF at standard (30 at N=5) vs 2 DOF (Duffing) provides richer
   entropy for FHE secret keys.
 - **Forward secrecy**: BLAKE3 reseeding ensures past keys are not recoverable

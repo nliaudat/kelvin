@@ -61,7 +61,9 @@ The Q32.64 simulation uses integer arithmetic (no floating point in the
 core loop), removing the largest cross-platform timing hazard. This is
 **not** a constant-time guarantee: the code contains operand-dependent
 branches (e.g. sign handling, zero-divisor checks), and no full-pipeline
-timing measurement exists.
+timing measurement exists. **Exception:** the orbital reseed of Quantum (H) mode
+runs in `f64`
+([audit](documentation/side_channel_audit_2026-11-29.md), finding 2).
 
 - **Validation**: dudect-bencher t-test passes (|t| < 5) on 12 primitive-level benches (arithmetic, extract, simulate, schedule — gated in `test_all.bat`)
 - **Risk**: A timing leak in the simulation could reveal orbital state information. The `compute_accelerations` function passes independently; `verlet_step` timing variation is under investigation (see [THREAT_MODEL.md](THREAT_MODEL.md)).

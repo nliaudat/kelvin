@@ -23,7 +23,7 @@ Status vocabulary:
 |---|------|--------|----------|
 | 1 | C2 — Lyapunov spectrum | **Open** | No formal model of the estimator. `proofs/kani/lyapunov_proofs.rs` is an unintegrated template. |
 | 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. |
-| 3 | C5 — Side-channel hardening | **Open** | Not implemented, not measured, not proved. |
+| 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). Not measured, not proved. |
 | 4 | C1 — Information-loss aggregation | **Partial** | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. No entropy accounting. |
 | 5 | C3 — Quantum reduction | **Open** | Informal Grover/Ambainis argument only. |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 20,000 steps on one configuration; not proved). |
@@ -125,8 +125,9 @@ real simulator.
 - Do not describe it as proved until a checked artifact exists.
 
 ### 3. C5 — Side-channel hardening
-- Audit `kelvin` encrypt/decrypt for secret-dependent branches.
-- Add `subtle`-based constant-time primitives where needed.
+- Done (2026-11-29): [audit by reading](documentation/side_channel_audit_2026-11-29.md)
+  of the encrypt/decrypt paths. It found no place there that needs an additional
+  `subtle` primitive. Dependencies, parsing, CLI and bindings were not covered.
 - Add dudect/ctgrind measurement before claiming constant-time behaviour.
 
 ### 4. C1 — Entropy accounting
@@ -192,6 +193,21 @@ real simulator.
 - Decide on a fix. Raising the softening to `2^45` raw, rejecting such
   separations, or saturating `Div` each change the output for the affected
   inputs, and the first changes it for every input.
+
+### 10. Flare scheme keys are related by a public value
+- Found (2026-11-29): `generate_fhe_key` separates schemes with a mask that
+  contains no secret. With the same seed, position and length, one scheme's key
+  gives the others
+  ([audit, finding 1](documentation/side_channel_audit_2026-11-29.md)).
+- The same function hashes a `usize` length, so 32-bit and 64-bit builds would
+  produce different keys (by reading).
+- Decide on a fix; it changes the keys produced.
+
+### 11. Quantum (H) mode uses floating point
+- Found (2026-11-29): its orbital reseed runs in `f64`, outside the integer-only
+  statement of `SECURITY.md` assumption 4.
+- Remaining: check bit-for-bit reproducibility across targets, or move the
+  reseed to Q32.64.
 
 ## Cleanup
 
