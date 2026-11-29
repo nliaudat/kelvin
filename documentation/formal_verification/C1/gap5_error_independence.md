@@ -4,7 +4,9 @@
 > below states what is actually established. The surrounding text is the written
 > argument; it is not a proof unless the label says so.
 
-> **Status:** Empirical / assumption. The two-regime model is an argument, not a proof.
+> **Status:** Open. Independence is an assumption (Lemma A3): it is not proved, and no
+> measurement in the repository supports it. The two-regime model is an argument,
+> not a proof.
 
 > **Withdrawn (2026-11-29):** every bound in bits on this page, including
 > `k_step ≥ N − 1` and `k_step ≥ 2N(N−1)`. Both multiply a per-operation loss of

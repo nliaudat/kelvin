@@ -139,6 +139,8 @@ real simulator.
   for `dist_cubed ≤ 6` (distance up to about 1.8 AU).
 - Done (2026-11-29): the claim that `dist_cubed` is uniformly distributed (C1
   gap 2) is withdrawn. `tests/information_loss` rejects it (K–S p = 0.000000).
+- Done (2026-11-29): C1 gap 5 (independence of rounding errors) is relabelled
+  Open, since no measurement supports it.
 - Remaining: whether any bound holds, for a stated distribution.
 - State the entropy model explicitly (distribution, per-operation rounding).
 

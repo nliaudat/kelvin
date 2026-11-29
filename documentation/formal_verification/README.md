@@ -14,12 +14,12 @@ cryptosystem.
 
 | Category | Gaps | Proved | Partial | Empirical | Open | Withdrawn |
 |----------|------|--------|---------|-----------|------|-----------|
-| C1 Information loss | 7 | 0 | 1 | 1 | 2 | 3 |
+| C1 Information loss | 7 | 0 | 1 | 0 | 3 | 3 |
 | C2 Lyapunov chaos | 6 | 0 | 0 | 2 | 4 | 0 |
 | C3 Quantum hardness | 3 | 0 | 0 | 0 | 3 | 0 |
 | C4 Keystream indistinguishability | 3 | 0 | 1 | 0 | 2 | 0 |
 | C5 Configuration space | 4 | 0 | 0 | 1 | 3 | 0 |
-| **Total** | **23** | **0** | **2** | **4** | **14** | **3** |
+| **Total** | **23** | **0** | **2** | **3** | **15** | **3** |
 
 - **Proved** — machine-checked artifact establishes the stated claim.
 - **Partial** — a strictly weaker related fact is machine-checked.
@@ -62,7 +62,7 @@ Irreversibility of fixed-point rounding.
 | [`C1/gap2_uniform_distribution.md`](C1/gap2_uniform_distribution.md) | Uniformity of $d^3$ | **Withdrawn** — unsupported (K–S test rejects it) |
 | [`C1/gap3_saturation_bound.md`](C1/gap3_saturation_bound.md) | Cumulative loss saturates | **Open** |
 | [`C1/gap4_epsilon_bound.md`](C1/gap4_epsilon_bound.md) | $k_{op} \ge 1-\varepsilon$ | **Withdrawn** — false (`RoundingLoss.lean`) |
-| [`C1/gap5_error_independence.md`](C1/gap5_error_independence.md) | Error independence (Lemma A3) | **Empirical / assumption** |
+| [`C1/gap5_error_independence.md`](C1/gap5_error_independence.md) | Error independence (Lemma A3) | **Open** — assumption |
 | [`C1/gap6_hartley_min_entropy.md`](C1/gap6_hartley_min_entropy.md) | Hartley vs min-entropy | **Open** |
 | [`C1/gap7_verlet_double_effect.md`](C1/gap7_verlet_double_effect.md) | Verlet double computation | **Partial** — `Integrator.lean` proves the two-kick schedule |
 

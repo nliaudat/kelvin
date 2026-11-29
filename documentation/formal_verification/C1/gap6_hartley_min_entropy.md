@@ -131,7 +131,7 @@ The factor `2^{δ/2} ≈ 2^{0.01} ≈ 1.007` represents a negligible (0.7%) tigh
 | 2 | Uniformity of `dist_cubed` | Withdrawn |
 | 3 | Cumulative loss saturation | Open |
 | 4 | epsilon-bound `k_op >= 1 - epsilon` | Withdrawn |
-| 5 | Error independence (Lemma A3) | Empirical / assumption |
+| 5 | Error independence (Lemma A3) | Open (assumption) |
 | 6 | Hartley vs min-entropy | Open |
 
 C1 is **not** resolved: no machine-checked artifact establishes an entropy

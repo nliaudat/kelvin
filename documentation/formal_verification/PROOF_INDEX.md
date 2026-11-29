@@ -14,7 +14,7 @@ Status legend:
 | **Withdrawn** | The claim is false or unsupported and is no longer made. |
 
 > No cryptographic security claim in this repository is machine-checked. There
-> are currently **0 Proved**, **2 Partial**, **4 Empirical**, **14 Open** and
+> are currently **0 Proved**, **2 Partial**, **3 Empirical**, **15 Open** and
 > **3 Withdrawn** gaps.
 
 ## Artifact legend
@@ -79,7 +79,7 @@ constrains, which ones exercise the crate, and the mutation results.
 | [C1/gap2](C1/gap2_uniform_distribution.md) | Uniformity of $d^3$ | — | Withdrawn |
 | [C1/gap3](C1/gap3_saturation_bound.md) | Cumulative loss saturates | — | Open |
 | [C1/gap4](C1/gap4_epsilon_bound.md) | $k_{op} \ge 1-\varepsilon$ | L-RL disproves it | Withdrawn |
-| [C1/gap5](C1/gap5_error_independence.md) | Error independence | — | Empirical |
+| [C1/gap5](C1/gap5_error_independence.md) | Error independence | — | Open |
 | [C1/gap6](C1/gap6_hartley_min_entropy.md) | Hartley vs min-entropy | — | Open |
 | [C1/gap7](C1/gap7_verlet_double_effect.md) | Verlet double computation | L-IN | Partial |
 
@@ -130,12 +130,12 @@ K-INC exponent and contraction harnesses are arithmetic only.
 
 | Category | Proved | Partial | Empirical | Open | Withdrawn |
 |----------|--------|---------|-----------|------|-----------|
-| C1 | 0 | 1 | 1 | 2 | 3 |
+| C1 | 0 | 1 | 0 | 3 | 3 |
 | C2 | 0 | 0 | 2 | 4 | 0 |
 | C3 | 0 | 0 | 0 | 3 | 0 |
 | C4 | 0 | 1 | 0 | 2 | 0 |
 | C5 | 0 | 0 | 1 | 3 | 0 |
-| **Total** | **0** | **2** | **4** | **14** | **3** |
+| **Total** | **0** | **2** | **3** | **15** | **3** |
 
 ## What remains unproved
 
