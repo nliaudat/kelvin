@@ -143,7 +143,7 @@ templates and are **not** compiled.
 
 | Requirement | Runnable artifact | Status |
 |-------------|-------------------|--------|
-| Security ceiling - BOUNDED | Lean `FixedPoint` (`div_rem_identity`, `rem_bounds`); Kani `verify_c1_preimage_bound`, `verify_c1_epsilon_bound` | arithmetic and preimage bounds only |
+| Security ceiling - BOUNDED | Lean `FixedPoint`, `RoundingLoss`; Kani `verify_c1_preimage_bound`, `verify_c1_large_divisors_collide` | single-operation collision facts only; no security ceiling is established |
 | KDF cost - ACCEPTED LIMITATION | none | no artifact; setup cost measured in `README` |
 | Nonce handling - FIXED | `tests/kelvin_tests/determinism.rs` | tested, not proved |
 | Known-plaintext - FIXED (default-auth) | `kelvin` crate tests | tested, not proved |

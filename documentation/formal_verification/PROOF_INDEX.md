@@ -25,13 +25,15 @@ Status legend:
 | L-KS | Lean: key-schedule structure | [`proofs/lean/src/KelvinProofs/KeySchedule.lean`](../../proofs/lean/src/KelvinProofs/KeySchedule.lean) |
 | L-EN | Lean: entropy framing | [`proofs/lean/src/KelvinProofs/Entropy.lean`](../../proofs/lean/src/KelvinProofs/Entropy.lean) |
 | L-PD | Lean: Floyd loop invariants | [`proofs/lean/src/KelvinProofs/PeriodDetection.lean`](../../proofs/lean/src/KelvinProofs/PeriodDetection.lean) |
+| L-FC | Lean: Floyd correctness (transcription) | [`proofs/lean/src/KelvinProofs/FloydCorrectness.lean`](../../proofs/lean/src/KelvinProofs/FloydCorrectness.lean) |
+| L-RL | Lean: rounding collisions | [`proofs/lean/src/KelvinProofs/RoundingLoss.lean`](../../proofs/lean/src/KelvinProofs/RoundingLoss.lean) |
 | K-CORE | Kani: harnesses in the crate | `kelvin-core/src/fixed_math.rs` (`#[cfg(kani)]`) |
 | K-INC | Kani: harnesses included from `proofs/kani/` | `kelvin-core/src/kani_harnesses.rs` |
 | K-KDF | Kani: key schedule and extraction framing | `kelvin-kdf/src/schedule.rs`, `kelvin-kdf/src/extractor.rs` |
 | K-AUTH | Kani: authenticated chunk protocol (ideal tag) | `kelvin/src/authenticated.rs` |
 
 **K-CORE (8):** `verify_add_no_overflow`, `verify_sub_no_overflow`,
-`verify_mul_range`, `verify_c1_preimage_bound`, `verify_c1_epsilon_bound`,
+`verify_mul_range`, `verify_c1_preimage_bound`, `verify_c1_large_divisors_collide`,
 `verify_c1_division_remainder`, `verify_c3_step_damping`,
 `verify_c3_two_step_dispersion`.
 
@@ -71,10 +73,10 @@ constrains, which ones exercise the crate, and the mutation results.
 
 | Gap | Claim | Artifact | Status |
 |-----|-------|----------|--------|
-| [C1/gap1](C1/gap1_kop_shannon_bound.md) | $k_{op} \ge 1$ bit per division | L-FP (`div_rem_identity`, `rem_bounds`) | Partial |
+| [C1/gap1](C1/gap1_kop_shannon_bound.md) | $k_{op} \ge 1$ bit per division | L-FP; L-RL contradicts it as a universal claim | Partial |
 | [C1/gap2](C1/gap2_uniform_distribution.md) | Uniformity of $d^3$ | — | Empirical |
 | [C1/gap3](C1/gap3_saturation_bound.md) | Cumulative loss saturates | — | Open |
-| [C1/gap4](C1/gap4_epsilon_bound.md) | $k_{op} \ge 1-\varepsilon$ | K-CORE (`verify_c1_epsilon_bound`) | Partial |
+| [C1/gap4](C1/gap4_epsilon_bound.md) | $k_{op} \ge 1-\varepsilon$ | K-CORE (`verify_c1_large_divisors_collide`); L-RL contradicts it as a universal claim | Partial |
 | [C1/gap5](C1/gap5_error_independence.md) | Error independence | — | Empirical |
 | [C1/gap6](C1/gap6_hartley_min_entropy.md) | Hartley vs min-entropy | — | Open |
 | [C1/gap7](C1/gap7_verlet_double_effect.md) | Verlet double computation | L-IN | Partial |

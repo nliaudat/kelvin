@@ -45,8 +45,8 @@ Per-harness logs land in `proofs/kani/results/`.
 | `verify_sub_no_overflow` | `i128` subtraction is in range for physical-domain inputs |
 | `verify_mul_range` | the fixed-point multiply stays within its documented range |
 | `verify_c1_preimage_bound` | the division merges no two of the 1026 smallest divisors (rewritten 2026-11-27) |
-| `verify_c1_epsilon_bound` | preimage bound for the implemented division |
-| `verify_c1_division_remainder` | `0 ≤ remainder < denominator` |
+| `verify_c1_large_divisors_collide` | two large divisors share a quotient (replaced `verify_c1_epsilon_bound` on 2026-11-29) |
+| `verify_c1_division_remainder` | `0 ≤ remainder < denominator` for the real division (rewritten 2026-11-29) |
 | `verify_c3_step_damping` | for 6 concrete large denominators, a 1-ULP divisor change moves the quotient by at most 1 ULP |
 | `verify_c3_two_step_dispersion` | a 1-ULP stage-1 quotient difference does not grow through a second division |
 
@@ -173,3 +173,5 @@ Update, 2026-11-28 (later): a single `--all` run on `dev` at `e17c23c`, which in
 Update, 2026-11-29: a single `--all` run on `dev` at `8e1e599` passed all 46 harnesses (about 59 min), with every cover property satisfied. It does not cover the later Clippy fixes (`08115c5`); details in [`proofs/kani/RESULTS_2026-11-25.md`](proofs/kani/RESULTS_2026-11-25.md).
 
 Update, 2026-11-29 (later): a single `--all` run on `dev` at `639d3b4`, which includes the Clippy fixes, passed all 46 harnesses (about 67 min), with every cover property satisfied; details in [`proofs/kani/RESULTS_2026-11-25.md`](proofs/kani/RESULTS_2026-11-25.md).
+
+Update, 2026-11-29 (C1): a single `--all` run on `dev` at `0232d4e` plus the C1 harness changes passed all 46 harnesses (about 56 min), with every cover property satisfied; details in [`proofs/kani/RESULTS_2026-11-25.md`](proofs/kani/RESULTS_2026-11-25.md).

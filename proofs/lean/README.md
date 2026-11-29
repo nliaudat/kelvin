@@ -18,7 +18,7 @@ download.
 A successful build ends with:
 
 ```
-Build completed successfully (31 jobs).
+Build completed successfully (35 jobs).
 ```
 
 Every theorem is closed with `omega`, `simp`, `decide`, or definitional
@@ -65,6 +65,8 @@ docs are real.
 | `src/KelvinProofs/KeySchedule.lean` | Index encoding; conditional key uniqueness |
 | `src/KelvinProofs/Entropy.lean` | Domain-separated framing; conditional XOF separation |
 | `src/KelvinProofs/PeriodDetection.lean` | Floyd loop invariants |
+| `src/KelvinProofs/FloydCorrectness.lean` | Correctness of a transcription of `find_cycle` |
+| `src/KelvinProofs/RoundingLoss.lean` | Which operands one `Div` or `Mul` merges |
 | `src/fixed_point/FixedPoint.lean` | Legacy adapter: bounds, division, sqrt postcondition |
 | `src/n_body/NewtonianGravity.lean` | Legacy adapter: dot product, action–reaction |
 | `src/dynamics/VerletIntegrator.lean` | Legacy adapter: schedule, reversibility |
@@ -72,7 +74,7 @@ docs are real.
 | `src/entropy_extraction/Shake256Extraction.lean` | Legacy adapter: framing, conditional separation |
 | `src/key_schedule/HKDFDerivation.lean` | Legacy adapter: info-string injectivity |
 
-50 theorems in total: 23 in the primary modules, 27 in the entry point and the
+87 theorems in total: 60 in the primary modules, 27 in the entry point and the
 legacy adapters.
 
 ## What is proved
@@ -96,6 +98,16 @@ These are facts about the integer model, and each one is checked by the kernel:
   XOF is injective then distinct tags produce distinct outputs.
 - **`PeriodDetection`** — after `k` iterations the tortoise advanced `k` steps
   and the hare `2k` steps.
+- **`FloydCorrectness`** — for every step function on any type with decidable
+  equality, a returned `(mu, lambda)` is the exact pre-period and minimal
+  period; a cycle with `mu + lambda ≤ max` is always returned; `none` means
+  tortoise and hare never met; the two unbounded loops stop within `max`
+  iterations; on `n` states a budget of `n` always succeeds.
+- **`RoundingLoss`** — dividing by a value of magnitude at most 1.0 is injective
+  in the dividend; for a fixed dividend `g`, divisors with
+  `d (d + 1) ≤ g · 2^64` have distinct quotients and the divisors sharing a
+  quotient form one interval; multiplying by a magnitude of at least 1.0 is
+  injective on magnitudes. All for results that fit in `i128`.
 - **`LyapunovExponents` (legacy)** — the Kaplan–Yorke dimension `j + S/g` is at
   least `j` and non-negative when `S ≥ 0` and `g > 0`. Nothing about the
   measured exponent.
@@ -109,8 +121,8 @@ This is important, and it is the honest scope of the suite:
   (`Adv ≤ negl(n) + 2^-128`) are **assumptions**, not theorems. The conditional
   lemmas above make the assumptions explicit; they do not discharge them.
 - **No entropy accounting is proved.** The C1 "bits lost per step" bounds are
-  not derived here. `FixedPoint.div_rem_identity` is a division identity, not an
-  entropy statement.
+  not derived here. `RoundingLoss` describes single operations with one operand
+  fixed, not a step of the simulation.
 - **No Lyapunov / Kaplan–Yorke statement about Kelvin is proved.** The legacy
   Lyapunov file proves one arithmetic inequality about the Kaplan–Yorke formula;
   it does not show `λ > 0` or `D_KY ∈ [3,4]`.

@@ -8,7 +8,7 @@
 
 > **Date:** 2026-05-30
 > **Conjecture:** C1 — Fixed-Point Information Loss (Irreversibility)
-> **Kani Cross-Reference:** `verify_c1_epsilon_bound` in `kelvin-core/src/fixed_math.rs`
+> **Kani Cross-Reference:** `verify_c1_large_divisors_collide` in `kelvin-core/src/fixed_math.rs`
 
 ---
 

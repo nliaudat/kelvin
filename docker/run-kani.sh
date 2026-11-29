@@ -196,8 +196,8 @@ run_proofs() {
 
         # C1: Information loss arithmetic (fixed_math.rs + proofs/kani)
         "verify_c1_preimage_bound:distinct quotients near the softening limit"
-        "verify_c1_epsilon_bound:epsilon-bound on the implemented division"
-        "verify_c1_division_remainder:division remainder 0 <= r < den"
+        "verify_c1_large_divisors_collide:distinct large divisors share a quotient"
+        "verify_c1_division_remainder:real division remainder 0 <= r < den (1025 divisors)"
         "verify_information_loss_total:saturation model never exceeds H_max"
         "verify_information_loss_monotone:saturation model is monotone in S"
         "verify_saturation_point:96 steps saturate the N=5 model"
@@ -325,7 +325,7 @@ list_harnesses() {
         verify_sub_no_overflow \
         verify_mul_range \
         verify_c1_preimage_bound \
-        verify_c1_epsilon_bound \
+        verify_c1_large_divisors_collide \
         verify_c1_division_remainder \
         verify_information_loss_total \
         verify_information_loss_monotone \

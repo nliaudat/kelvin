@@ -1,7 +1,9 @@
 # C1: Fixed-Point Information Loss
 
 > **Status:** Partial. Two of the seven gaps have a machine-checked *related*
-> fact; none of the entropy claims are proved.
+> fact; none of the entropy claims are proved. Gaps 1 and 4 are false as
+> universal statements, so figures built on them (40 bits per step) are
+> unsupported.
 > **Gap documents:** `gap1`–`gap7` in this directory
 > **Last updated:** 2026-11-23
 
@@ -74,7 +76,7 @@ $T_{\text{sat}} \approx 96$ steps. Neither number has a checked derivation.
 
 | # | Gap | File | Status |
 |---|-----|------|--------|
-| 1 | $k_{op} \ge 1$ bit | [`gap1_kop_shannon_bound.md`](gap1_kop_shannon_bound.md) | **Partial** — division identity only |
+| 1 | $k_{op} \ge 1$ bit | [`gap1_kop_shannon_bound.md`](gap1_kop_shannon_bound.md) | **Partial** — false as a universal claim |
 | 2 | Uniformity of $d^3$ | [`gap2_uniform_distribution.md`](gap2_uniform_distribution.md) | **Empirical** |
 | 3 | Cumulative loss saturation | [`gap3_saturation_bound.md`](gap3_saturation_bound.md) | **Open** |
 | 4 | $\varepsilon$-bound $k_{op} \ge 1-\varepsilon$ | [`gap4_epsilon_bound.md`](gap4_epsilon_bound.md) | **Partial** — Kani arithmetic check |
@@ -90,8 +92,8 @@ are included from `proofs/kani/` by `kelvin-core/src/kani_harnesses.rs`:
 | Harness | What it checks |
 |---------|----------------|
 | `verify_c1_preimage_bound` | the 1026 smallest divisors give pairwise distinct quotients |
-| `verify_c1_epsilon_bound` | preimage bound for the implemented division |
-| `verify_c1_division_remainder` | $0 \le r < \text{den}$ |
+| `verify_c1_large_divisors_collide` | two divisors $10^{12}$ apart share a quotient |
+| `verify_c1_division_remainder` | $0 \le r < \text{den}$ for the real division, 1025 large divisors |
 | `verify_information_loss_total` | model loss never exceeds $H_{\max}$ |
 | `verify_information_loss_monotone` | model loss is monotone in $S$ |
 | `verify_saturation_point` | 96 steps saturate the $N=5$ model ($96 \times 40 = 3840$) |
@@ -110,6 +112,7 @@ statement.
 ## References
 
 - [`../../../proofs/lean/src/KelvinProofs/FixedPoint.lean`](../../../proofs/lean/src/KelvinProofs/FixedPoint.lean)
+- [`RoundingLoss.lean`](../../../proofs/lean/src/KelvinProofs/RoundingLoss.lean)
 - [`../../../proofs/lean/src/KelvinProofs/Integrator.lean`](../../../proofs/lean/src/KelvinProofs/Integrator.lean)
 - `kelvin-core/src/fixed_math.rs` (`#[cfg(kani)]` module)
 - [`../PROOF_INDEX.md`](../PROOF_INDEX.md)

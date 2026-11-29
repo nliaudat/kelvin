@@ -24,15 +24,15 @@ Status vocabulary:
 | 1 | C2 — Lyapunov spectrum | **Open** | No formal model of the estimator. `proofs/kani/lyapunov_proofs.rs` is an unintegrated template. |
 | 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. |
 | 3 | C5 — Side-channel hardening | **Open** | Not implemented, not measured, not proved. |
-| 4 | C1 — Information-loss aggregation | **Partial** | `FixedPoint.div_rem_identity` / `rem_bounds` are proved; no entropy accounting. |
+| 4 | C1 — Information-loss aggregation | **Partial** | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge. It contradicts "at least 1 bit per division" as a universal claim. No entropy accounting. |
 | 5 | C3 — Quantum reduction | **Open** | Informal Grover/Ambainis argument only. |
-| 6 | C6 — Periodicity detection | **Partial** | Floyd loop invariants proved in `PeriodDetection.lean`; `kelvin-core::find_cycle` implements exact-equality Floyd; Kani proves it correct for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (not proved; no periods measured). |
+| 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 20,000 steps on one configuration; not proved). |
 
-## Machine-checked artifacts (2026-11-23)
+## Machine-checked artifacts (2026-11-29)
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 50 theorems (23 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 87 theorems (60 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -43,6 +43,8 @@ Self-contained, no Mathlib. 50 theorems (23 primary + 27 legacy adapters), no
 | `KeySchedule.lean` | distinct indices ⇒ distinct info strings; conditional key uniqueness |
 | `Entropy.lean` | distinct tags ⇒ distinct framed inputs; conditional XOF separation |
 | `PeriodDetection.lean` | tortoise advances `k`, hare advances `2k` after `k` iterations |
+| `FloydCorrectness.lean` | `find_cycle` (transcribed): sound, complete, terminating; finds every cycle on `n` states within `n` steps |
+| `RoundingLoss.lean` | `Div` and `Mul` (modelled): which operands collide; default-`G` division injective for `dist_cubed ≤ 6` |
 
 ### Kani (`docker/run-kani.sh`)
 
@@ -58,7 +60,7 @@ verify_add_no_overflow
 verify_sub_no_overflow
 verify_mul_range
 verify_c1_preimage_bound
-verify_c1_epsilon_bound
+verify_c1_large_divisors_collide
 verify_c1_division_remainder
 verify_c3_step_damping
 verify_c3_two_step_dispersion
@@ -129,6 +131,12 @@ real simulator.
 ### 4. C1 — Entropy accounting
 - Done: the placeholder `kelvin-core/src/information_loss.rs` (which returned
   `steps * 1.0`) and its public export were deleted.
+- Done (2026-11-29): `RoundingLoss.lean` characterises the collisions of one
+  `Div` and one `Mul` with the other operand fixed.
+- Open: C1 gap 1 claims every division loses at least 1 bit. With the default
+  `G` the division is injective for `dist_cubed ≤ 6` (distance up to about
+  1.8 AU), so the claim needs a distribution that excludes that range, or must
+  be withdrawn. C4 gap 3 and the 40 bits/step figure depend on it.
 - Remaining: a derived bound.
 - State the entropy model explicitly (distribution, per-operation rounding).
 
@@ -140,6 +148,9 @@ real simulator.
 - Done: `find_cycle` / `detect_orbital_period` run Floyd on the real simulator.
 - Done: the Kani harnesses call `find_cycle` (bounded to 6 states); the
   unit-`State` stub is removed.
+- Done (2026-11-29): `FloydCorrectness.lean` proves the algorithm correct with
+  no bound on the number of states. The link to the Rust code is by reading,
+  plus a one-off comparison on 4,000 random graphs.
 - Done (2026-11-27): `kelvin-core/tests/period_observed.rs` runs it on the 3-body
   config: no repeat within 20,000 steps (`None`). This is an observation, not a
   proof of a long period.

@@ -42,8 +42,8 @@ This distinction is not visible from `VERIFICATION:- SUCCESSFUL`.
 | `verify_sub_no_overflow` | same for subtraction | — | yes |
 | `verify_mul_range` | product in `[-16,16]` for inputs in `[-4,4]` | algebraic correctness, rounding, sign | yes |
 | `verify_c1_preimage_bound` | adjacent divisors in a 1026-value window at the softening limit give strictly decreasing quotients | entropy, distribution, global bound | yes |
-| `verify_c1_epsilon_bound` | `⌈den/2^64⌉ ≤ 8,000,000` and `≥ 1` | **does not call `Fixed::div`** — pure `i128` shift arithmetic | **no** |
-| `verify_c1_division_remainder` | `0 ≤ r < den` for `r = (G<<64) % den` | **does not call `Fixed::div`**; says nothing about the implementation | **no** |
+| `verify_c1_large_divisors_collide` | two concrete divisors 10^12 apart give the same quotient | any other pair (monotonicity is proved in Lean) | yes |
+| `verify_c1_division_remainder` | `0 ≤ (G<<64) − q·d < d` with `q` from `Fixed::div`, for `d` in a 1025-value window below the maximum | divisors outside the window | yes |
 | `verify_c3_step_damping` | for 6 concrete large denominators, a 1-ULP divisor change moves the quotient by ≤ 1 ULP | universal quantification, a Verlet step, a preimage set | yes |
 | `verify_c3_two_step_dispersion` | a 1-ULP stage-1 quotient difference does not grow through a second division | the same | yes |
 
@@ -151,13 +151,12 @@ the customization strings, timing, or the file and Secure-mode formats.
 
 ## Findings
 
-1. **26 of 46 harnesses never touch the crate.** They are executable
+1. **24 of 46 harnesses never touch the crate.** They are executable
    documentation for model arithmetic. That is not worthless, but it cannot
    catch a regression in `kelvin-core`.
-2. **Two "core" harnesses are model-only.** `verify_c1_epsilon_bound` and
-   `verify_c1_division_remainder` recompute with `i128` shifts and `%`; they do
-   not call `Fixed::div`. Documentation that describes them as checking the
-   implemented division is too strong.
+2. **Two former model-only harnesses now call `Fixed::div`** (2026-11-29).
+   The one asserting a collision bound of 8,000,000 was replaced: that figure
+   does not bound the number of divisors sharing a quotient.
 3. **The protocol layer is barely covered.** `kelvin-kdf` is covered only for
    input construction and key limits (not `lyapunov.rs`), and `kelvin` only for
    the chunk state machine in `authenticated` (not `encrypt` or `decrypt`).

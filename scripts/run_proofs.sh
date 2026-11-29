@@ -104,7 +104,7 @@ list_harnesses() {
     echo ""
     echo " information_loss.rs (3) — C1 Information Loss:"
     echo "   verify_c1_preimage_bound"
-    echo "   verify_c1_epsilon_bound"
+    echo "   verify_c1_large_divisors_collide"
     echo "   verify_c1_division_remainder"
     echo ""
     echo " Legacy catalogue total: 62 (templates, not all compiled). Active suite: 46 (docker/run-kani.sh --list)"
@@ -229,7 +229,7 @@ run_full() {
 
     echo "[9/9] information_loss.rs — C1 information loss proofs (3 harnesses)"
     cargo kani -p kelvin-core --harness verify_c1_preimage_bound $KANI_ARGS
-    cargo kani -p kelvin-core --harness verify_c1_epsilon_bound $KANI_ARGS
+    cargo kani -p kelvin-core --harness verify_c1_large_divisors_collide $KANI_ARGS
     cargo kani -p kelvin-core --harness verify_c1_division_remainder $KANI_ARGS
     echo "  ✓ information_loss.rs passed"
     echo ""

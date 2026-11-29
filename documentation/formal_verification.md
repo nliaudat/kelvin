@@ -1,10 +1,11 @@
 # Formal Verification — Kelvin Cryptosystem
 
-> **Status (2026-11-23):**
-> - **Lean:** 50 theorems machine-checked in `proofs/lean` (self-contained, no
->   Mathlib; 23 primary + 27 legacy adapters). They cover integer arithmetic,
+> **Status (2026-11-29):**
+> - **Lean:** 87 theorems machine-checked in `proofs/lean` (self-contained, no
+>   Mathlib; 60 primary + 27 legacy adapters). They cover integer arithmetic,
 >   Verlet scheduling, pairwise momentum, domain framing, Kaplan–Yorke
->   arithmetic, and Floyd loop invariants.
+>   arithmetic, correctness of a transcription of Floyd cycle detection, and
+>   which operands one fixed-point operation merges.
 > - **Kani:** 46 harnesses: 37 compiled into `kelvin-core` (8 in
 >   `fixed_math.rs`, 29 included from `proofs/kani/`), 6 in `kelvin-kdf` and 3 in
 >   `kelvin`. The remaining `proofs/kani/*.rs` files are
@@ -26,14 +27,15 @@ Lean (proofs/lean, zero dependencies)
 ├── Gravity.lean           → pairwise momentum cancellation
 ├── KeySchedule.lean       → index encoding, conditional uniqueness
 ├── Entropy.lean           → domain-separated framing
-└── PeriodDetection.lean   → Floyd loop invariants
+├── PeriodDetection.lean   → Floyd loop invariants
+├── FloydCorrectness.lean  → soundness and completeness of find_cycle
+└── RoundingLoss.lean      → collisions of one Div or Mul
         │  (link by inspection — not a verified refinement)
         ▼
 Rust (kelvin-core/src)
 ├── fixed_math.rs          → Q32.64 arithmetic (+ 8 #[cfg(kani)] harnesses)
 ├── body.rs                → Vec3, OrbitalBody
 ├── integrator.rs          → Verlet, Euler
-├── information_loss.rs    → placeholder (returns steps * 1.0)
 ├── quantum.rs             → placeholder
 ├── reference.rs           → placeholder
 └── period_detection.rs    → Floyd cycle finding (find_cycle)

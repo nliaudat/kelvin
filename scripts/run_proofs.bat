@@ -143,7 +143,7 @@ echo.
 echo [9/9] information_loss.rs — C1 information loss proofs (3 harnesses)
 cargo kani -p kelvin-core --harness verify_c1_preimage_bound %KANI_ARGS%
 if errorlevel 1 exit /b %errorlevel%
-cargo kani -p kelvin-core --harness verify_c1_epsilon_bound %KANI_ARGS%
+cargo kani -p kelvin-core --harness verify_c1_large_divisors_collide %KANI_ARGS%
 if errorlevel 1 exit /b %errorlevel%
 cargo kani -p kelvin-core --harness verify_c1_division_remainder %KANI_ARGS%
 if errorlevel 1 exit /b %errorlevel%
@@ -259,7 +259,7 @@ echo    verify_simulate_loop_equivalence
 echo.
 echo  information_loss.rs (3) — C1 Information Loss:
 echo    verify_c1_preimage_bound
-echo    verify_c1_epsilon_bound
+echo    verify_c1_large_divisors_collide
 echo    verify_c1_division_remainder
 echo.
 echo  Total: 62 harnesses (59 previous + 3 C1 information loss proofs)

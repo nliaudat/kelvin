@@ -15,7 +15,7 @@
 //!    one pair converging to ≤ 10 ULPs. This demonstrates that
 //!    preimages compound across steps.
 //!
-//! 3. **Preimage bound (shared with C1)**: The division g / dist_cubed
+//! 3. **Preimage bound (shared with C1; WRONG, see C1 gap 4)**: The division g / dist_cubed
 //!    at the core of each gravitational interaction has preimage size
 //!    bounded by ⌈dist_cubed_raw / 2^64⌉, which is at most 8,000,000
 //!    at the maximum denominator (see verify_c1_epsilon_bound).

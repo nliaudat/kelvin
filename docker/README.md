@@ -22,7 +22,7 @@ in `kelvin` (`src/authenticated.rs`) and 37 compiled into `kelvin-core`:
 
 - **8** in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`
   (`verify_add_no_overflow`, `verify_sub_no_overflow`, `verify_mul_range`,
-  `verify_c1_preimage_bound`, `verify_c1_epsilon_bound`,
+  `verify_c1_preimage_bound`, `verify_c1_large_divisors_collide`,
   `verify_c1_division_remainder`, `verify_c3_step_damping`,
   `verify_c3_two_step_dispersion`);
 - **29** in `proofs/kani/*.rs`, included by

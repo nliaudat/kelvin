@@ -773,15 +773,16 @@ mod kani_proofs {
     // bounds from the C1 proof sketch (see formal_verification.md §L1').
     //
     // They verify:
-    //   1. Distinct quotients for adjacent divisors at the softening limit
-    //   2. ε-bound on per-operation Shannon entropy loss
+    //   1. Distinct quotients for adjacent small divisors
+    //   2. Shared quotients for distinct large divisors
     //   3. Division remainder range
     //   4. Rounding operation count for Verlet (N=2)
 
     /// Physical constants for C1 proofs.
     /// Gravitational constant G in Q32.64 raw
     const C1_G_RAW: i128 = 0x0000_0000_0000_0027_7A79_937C_8BBC_0000;
-    /// Minimum dist_cubed at softening limit: ~2^36 raw
+    /// Lower end of the small-divisor window. The softening floor permits
+    /// smaller values of `dist_cubed`.
     const C1_MIN_DC: i128 = 1 << 36;
     /// Maximum dist_cubed at 100 AU: 8,000,000 × 2^64 raw
     const C1_MAX_DC: i128 = 8_000_000 * (1 << 64);
@@ -815,57 +816,68 @@ mod kani_proofs {
         kani::cover(dist_cubed_raw == C1_MIN_DC + 1024, "C1-cover: upper end of the window");
     }
 
-    // ── Harness: ε-Bound on Preimage Size (Full Range) ─────────────────
+    // ── Harness: Large Divisors Share Quotients ────────────────────────
     //
-    // Prove: For any dist_cubed in the full physical range, the maximum
-    // number of consecutive input values mapping to the same quotient
-    // is bounded by 8,000,000 (at max denominator) and 1-2 (at min).
+    // Prove: two divisors 10^12 raw units apart, both at most C1_MAX_DC, give
+    // the same quotient g / dist_cubed. The inputs are concrete, so this runs
+    // the real division on one pair. The quotient is monotone in the divisor,
+    // so every divisor between them shares it
+    // (`divisor_between` in `proofs/lean/.../RoundingLoss.lean`).
+    //
+    // This is not an entropy bound.
     #[kani::proof]
-    fn verify_c1_epsilon_bound() {
-        let denominator: i128 = kani::any();
-        kani::assume(denominator >= C1_MIN_DC);
-        kani::assume(denominator <= C1_MAX_DC);
+    #[kani::unwind(4096)]
+    fn verify_c1_large_divisors_collide() {
+        const GAP: i128 = 1_000_000_000_000;
+        let g = Fixed::from_raw(C1_G_RAW);
+        let low = g / Fixed::from_raw(C1_MAX_DC - 2 * GAP);
+        let high = g / Fixed::from_raw(C1_MAX_DC - GAP);
 
-        // Preimage count ≤ ⌈denominator / 2^64⌉
-        let max_preimage_raw = (denominator + (1 << 64) - 1) >> 64;
+        kani::assert(low.to_raw() > 0, "C1: the shared quotient is not zero");
         kani::assert(
-            max_preimage_raw <= 8_000_000,
-            "C1: worst-case preimage count per division ≤ 8,000,000",
-        );
-
-        let min_preimage_raw = (C1_MIN_DC + (1 << 64) - 1) >> 64;
-        kani::assert(
-            min_preimage_raw >= 1 && min_preimage_raw <= 2,
-            "C1: minimum preimage count per division is 1-2 (at softening limit)",
-        );
-
-        kani::cover(
-            max_preimage_raw == 8_000_000,
-            "C1-cover: at max denominator, up to 8M inputs map to same output",
-        );
-        kani::cover(
-            min_preimage_raw == 1,
-            "C1-cover: at min denominator, each output has unique input",
+            low.to_raw() == high.to_raw(),
+            "C1: divisors 10^12 apart near the maximum share a quotient",
         );
     }
 
     // ── Harness: Division Remainder Range ──────────────────────────────
     //
-    // Prove: The remainder r = (g_raw · 2^64) mod dist_cubed_raw satisfies
-    // 0 ≤ r < dist_cubed_raw (fundamental property of integer division).
+    // Prove: for every dist_cubed in the top window
+    // [C1_MAX_DC - 1024, C1_MAX_DC], the quotient q returned by the real
+    // division satisfies 0 ≤ g_raw · 2^64 - q · dist_cubed < dist_cubed, so q
+    // is the floor quotient.
+    //
+    // g_raw · 2^64 needs more than 128 bits. Both sides are reduced mod 2^128:
+    // the true remainder is below dist_cubed < 2^128, so a result in that range
+    // is exact as long as q is far closer to the floor quotient than
+    // 2^128 / dist_cubed (about 2^41), which the first assertion ensures.
     #[kani::proof]
+    #[kani::unwind(4096)]
     fn verify_c1_division_remainder() {
-        let dist_cubed_raw: i128 = kani::any();
-        kani::assume(dist_cubed_raw >= C1_MIN_DC);
-        kani::assume(dist_cubed_raw <= C1_MAX_DC);
+        let offset: i128 = kani::any();
+        kani::assume(offset >= 0 && offset <= 1024);
+        let dist_cubed_raw = C1_MAX_DC - offset;
 
-        let numerator = C1_G_RAW.wrapping_shl(64);
-        let remainder = numerator.wrapping_rem(dist_cubed_raw);
+        let g = Fixed::from_raw(C1_G_RAW);
+        let q = (g / Fixed::from_raw(dist_cubed_raw)).to_raw();
+
+        // The floor quotient is about 91_031_033_247_826 on this window.
+        kani::assert(
+            q > 91_031_033_000_000 && q < 91_031_034_000_000,
+            "C1: quotient is near the expected value",
+        );
+
+        let numerator_low = (C1_G_RAW as u128).wrapping_shl(64);
+        let product_low = (q as u128).wrapping_mul(dist_cubed_raw as u128);
+        let remainder = numerator_low.wrapping_sub(product_low);
 
         kani::assert(
-            remainder >= 0 && remainder < dist_cubed_raw,
+            remainder < dist_cubed_raw as u128,
             "C1: division remainder satisfies 0 ≤ r < den",
         );
+
+        kani::cover(offset == 0, "C1-cover: upper end of the window");
+        kani::cover(offset == 1024, "C1-cover: lower end of the window");
     }
 
     // ── C3 Harness 1: Division Rounding Damps a 1-ULP Change ───────────

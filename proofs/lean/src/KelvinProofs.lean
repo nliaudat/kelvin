@@ -17,3 +17,5 @@ import KelvinProofs.Gravity
 import KelvinProofs.KeySchedule
 import KelvinProofs.Entropy
 import KelvinProofs.PeriodDetection
+import KelvinProofs.FloydCorrectness
+import KelvinProofs.RoundingLoss

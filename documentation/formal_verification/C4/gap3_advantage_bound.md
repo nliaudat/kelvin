@@ -20,7 +20,7 @@ $$Adv(A) = |Pr[A(K(C))=1] - Pr[A(U_L)=1]| \le negl(n) + 2^{-\frac{S \cdot k}{2}}
 | Term | Source | Bound | Status |
 |------|--------|-------|--------|
 | `negl(n)` | SHAKE256 indifferentiability (NIST FIPS 202) | Assumed standard | ✅ Assumption |
-| `2^{−S·k/2}` | Probability of inverting Φ^S by Grover search | C1: k ≥ 40 bits/step | ✅ From C1 + C3 |
+| `2^{−S·k/2}` | Probability of inverting Φ^S by Grover search | C1: k ≥ 40 bits/step | ❌ Unsupported: see [C1 gap 1](../C1/gap1_kop_shannon_bound.md); C3 is open |
 
 For N=5 Verlet, S=1,000,000: `S·k = 40,000,000` → advantage bound is `negl(n) + 2^{−20,000,000}`.
 
