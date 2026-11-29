@@ -190,7 +190,12 @@ real simulator.
 - The result is the same on every run, so this is wrong physics, not
   non-determinism. Whether a simulated trajectory gets that close has not been
   examined.
-- Decide on a fix. Raising the softening to `2^45` raw, rejecting such
+- Fixed (2026-11-29): `compute_accelerations` floors `dist_cubed` at the
+  smallest value whose `G / dist_cubed` fits in `i128`. Inputs that already fit
+  give identical output; only the previously wrapping cases change, and now
+  attract. Regression test `close_pair_attracts` fails without the floor. The
+  `QuotientRange.lean` statement is unchanged; the floor is not itself proved.
+- Superseded options: raising the softening to `2^45` raw, rejecting such
   separations, or saturating `Div` each change the output for the affected
   inputs, and the first changes it for every input.
 

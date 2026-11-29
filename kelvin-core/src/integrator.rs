@@ -29,6 +29,13 @@ use alloc::vec::Vec;
 use crate::body::{OrbitalBody, Vec3};
 use crate::Fixed;
 
+#[inline]
+fn min_dist_cubed(g: Fixed) -> Fixed {
+    // g_raw * 2^64 / dc < 2^127  <=  dc > |g_raw| / 2^63.
+    let floor = (g.to_raw().unsigned_abs() >> 63) + 1;
+    Fixed::from_raw(floor.min(i128::MAX as u128) as i128)
+}
+
 /// Compute gravitational accelerations for all bodies.
 ///
 /// For each pair (i, j), computes:
@@ -54,8 +61,11 @@ pub fn compute_accelerations(bodies: &[OrbitalBody], softening: Fixed, g: Fixed)
             // (|r_ij|² + ε²)^(3/2) = dist³
             let dist_cubed = dist_sq * dist;
 
-            // G / dist³
-            let factor = g / dist_cubed;
+            // G / dist³, with dist³ floored so the quotient fits in i128.
+            // Without the floor, `Div` keeps only the low 128 bits for very
+            // close encounters and the force flips sign (TODO item 9). Inputs
+            // whose quotient already fits are unaffected.
+            let factor = g / dist_cubed.max(min_dist_cubed(g));
 
             // a_i += G * m_j * (r_j - r_i) / dist³
             let acc_i = diff.scale(factor * bodies[j].mass);
@@ -340,5 +350,21 @@ mod tests {
         verlet_step(&mut bodies, Fixed::from_int(1), Fixed::from_raw(1 << 44), DEFAULT_G);
         // Single body should drift at constant velocity
         assert!(bodies[0].position.x > initial_pos.x);
+    }
+}
+
+#[cfg(test)]
+mod close_encounter_tests {
+    use super::*;
+    use crate::{OrbitalBody, Vec3};
+
+    #[test]
+    fn close_pair_attracts() {
+        let d = Fixed::from_raw(1 << 44); // ~2^-20 AU
+        let mk =
+            |x| OrbitalBody::new(Fixed::ONE, Vec3::new(x, Fixed::ZERO, Fixed::ZERO), Vec3::ZERO);
+        let b = [mk(Fixed::ZERO), mk(d)];
+        let a = compute_accelerations(&b, crate::SOFTENING_FACTOR, crate::DEFAULT_G);
+        assert!(a[0].x > Fixed::ZERO && a[1].x < Fixed::ZERO);
     }
 }
