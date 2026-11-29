@@ -2,12 +2,12 @@
 
 Provides native Python wrappers for all Kelvin encryption modes:
 
-- `generate_config()` — create a random orbital configuration
+- `generate_config()` — create a fixed example orbital configuration
 - `Kelvin` — V1 AEAD encrypt/decrypt (ChaCha20Poly1305)
 - `KelvinPhoton` — V3 fast stream cipher (XOR-only)
 - `KelvinQuantum` — H quantum-resistant stream cipher (XOR + reseeding)
-- `KelvinPhotonAuthenticated` — V3 + BLAKE3-keyed MAC tag
-- `KelvinQuantumAuthenticated` — H + BLAKE3-keyed MAC tag
+- `KelvinPhotonAuthenticated` — V3 + KMAC128 tag
+- `KelvinQuantumAuthenticated` — H + KMAC128 tag
 - `KelvinStreaming` — V2 streaming mode (one step per chunk)
 
 ## Security

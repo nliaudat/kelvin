@@ -217,6 +217,6 @@ mod tests {
     #[test]
     fn test_collision_rate_measured() {
         let (rate, _) = measure_collision_rate(1, 10);
-        assert!(rate >= 0.0 && rate <= 1.0);
+        assert!((0.0..=1.0).contains(&rate));
     }
 }

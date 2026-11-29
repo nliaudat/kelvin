@@ -52,12 +52,17 @@
 mod body;
 mod reference;
 mod period_detection;
-mod information_loss;
 mod quantum;
 mod constants;
 mod fixed_math;
 mod integrator;
 mod stability;
+
+/// Corrected Kani harnesses that live in `proofs/kani/*.rs`.
+///
+/// Only compiled when Kani sets `cfg(kani)`, so normal builds are unaffected.
+#[cfg(kani)]
+mod kani_harnesses;
 
 /// Integration method for the n-body gravitational simulation.
 ///
@@ -83,7 +88,7 @@ pub use constants::{
 };
 pub use fixed_math::Fixed;
 pub use integrator::{compute_accelerations, euler_step, simulate, verlet_step};
-pub use information_loss::{per_step_loss,total_loss};
+pub use period_detection::{detect_orbital_period, find_cycle, Cycle};
 pub use quantum::{quantum_oracle, QUANTUM_QUERY_LOWER_BOUND};
 pub use reference::compute_lyapunov_high_prec;
 pub use stability::{detect_collapse, gravitational_potential, is_body_ejected, simulate_with_monitoring,
