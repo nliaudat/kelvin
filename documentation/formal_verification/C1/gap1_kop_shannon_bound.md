@@ -62,7 +62,7 @@ entropy.
 
 - [C1 overview](readme.md)
 - [`RoundingLoss.lean`](../../../proofs/lean/src/KelvinProofs/RoundingLoss.lean)
-- [C1 gap 2](gap2_uniform_distribution.md) — uniformity (empirical)
+- [C1 gap 2](gap2_uniform_distribution.md) — uniformity (withdrawn)
 - [C1 gap 4](gap4_epsilon_bound.md) — ε-version (withdrawn)
 - [`../../../proofs/lean/src/KelvinProofs/FixedPoint.lean`](../../../proofs/lean/src/KelvinProofs/FixedPoint.lean)
 - [PROOF_INDEX.md](../PROOF_INDEX.md)

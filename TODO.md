@@ -137,6 +137,8 @@ real simulator.
   gaps 1 and 4) is withdrawn, with the 40 bits/step and 96-step figures and the
   C3 and C4 terms built on it. With the default `G` the division is injective
   for `dist_cubed ≤ 6` (distance up to about 1.8 AU).
+- Done (2026-11-29): the claim that `dist_cubed` is uniformly distributed (C1
+  gap 2) is withdrawn. `tests/information_loss` rejects it (K–S p = 0.000000).
 - Remaining: whether any bound holds, for a stated distribution.
 - State the entropy model explicitly (distribution, per-operation rounding).
 

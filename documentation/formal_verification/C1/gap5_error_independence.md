@@ -88,8 +88,9 @@ By the time the simulation has reached the C1 saturation horizon (~96 steps), th
 ## 4. Empirical Evidence
 
 > **Checked 2026-11-29:** the table below is not reproduced by the program. Its
-> K–S p-value is 0.000000 (uniformity rejected), and it computes no correlation
-> and no `k_step` estimate.
+> K–S p-value is 0.000000 (uniformity rejected, and
+> [gap 2](gap2_uniform_distribution.md) is withdrawn), and it computes no
+> correlation and no `k_step` estimate.
 
 The empirical validation in `tests/information_loss/` provides supporting evidence:
 
@@ -128,7 +129,7 @@ The full additive model (`k_step = 2N(N-1) = 40 bits`) is justified for the defa
 
 1. `kelvin-core/src/fixed_math.rs` lines 838–891 (C1 Kani harnesses)
 2. `documentation/formal_verification/C1/gap1_kop_shannon_bound.md` (withdrawn `k_op` claim)
-3. `documentation/formal_verification/C1/gap2_uniform_distribution.md` (uniformity)
+3. `documentation/formal_verification/C1/gap2_uniform_distribution.md` (withdrawn uniformity claim)
 4. `tests/information_loss/src/main.rs` (empirical entropy measurements)
 5. `documentation/formal_verification.md` §L2' (Lyapunov mixing timescale)
 

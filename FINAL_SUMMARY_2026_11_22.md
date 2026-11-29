@@ -58,14 +58,14 @@ properties Kani can check and document what they do not establish.
 
 | Category | Total | Proved | Partial | Empirical | Open | Withdrawn |
 |----------|-------|--------|---------|-----------|------|-----------|
-| C1 Information loss | 7 | 0 | 1 | 2 | 2 | 2 |
+| C1 Information loss | 7 | 0 | 1 | 1 | 2 | 3 |
 | C2 Lyapunov chaos | 6 | 0 | 0 | 2 | 4 | 0 |
 | C3 Quantum hardness | 3 | 0 | 0 | 0 | 3 | 0 |
 | C4 Keystream | 3 | 0 | 1 | 0 | 2 | 0 |
 | C5 Configuration space | 4 | 0 | 0 | 1 | 3 | 0 |
-| **Total** | **23** | **0** | **2** | **5** | **14** | **2** |
+| **Total** | **23** | **0** | **2** | **4** | **14** | **3** |
 
-Updated 2026-11-29: C1 gaps 1 and 4 withdrawn.
+Updated 2026-11-29: C1 gaps 1, 2 and 4 withdrawn.
 
 Source of truth: [`documentation/formal_verification/PROOF_INDEX.md`](documentation/formal_verification/PROOF_INDEX.md).
 

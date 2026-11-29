@@ -199,8 +199,8 @@ Pool → HKDF-SHA512(domain_sep, pool) → (KEY, NONCE, reseed_counter) → BLAK
 ## 10. C1–C5 gap documentation
 
 See [`formal_verification/PROOF_INDEX.md`](formal_verification/PROOF_INDEX.md)
-for the gap-by-gap mapping. Current totals: 0 proved, 2 partial, 5 empirical,
-14 open, 2 withdrawn.
+for the gap-by-gap mapping. Current totals: 0 proved, 2 partial, 4 empirical,
+14 open, 3 withdrawn.
 
 | Section | Files | Description |
 |---------|-------|-------------|

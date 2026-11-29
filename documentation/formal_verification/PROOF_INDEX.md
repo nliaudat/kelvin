@@ -11,11 +11,11 @@ Status legend:
 | **Partial** | A strictly weaker related fact is machine-checked. |
 | **Empirical** | Supported by measurement/literature, not proved. |
 | **Open** | No artifact. |
-| **Withdrawn** | The claim is false and is no longer made. |
+| **Withdrawn** | The claim is false or unsupported and is no longer made. |
 
 > No cryptographic security claim in this repository is machine-checked. There
-> are currently **0 Proved**, **2 Partial**, **5 Empirical**, **14 Open** and
-> **2 Withdrawn** gaps.
+> are currently **0 Proved**, **2 Partial**, **4 Empirical**, **14 Open** and
+> **3 Withdrawn** gaps.
 
 ## Artifact legend
 
@@ -76,7 +76,7 @@ constrains, which ones exercise the crate, and the mutation results.
 | Gap | Claim | Artifact | Status |
 |-----|-------|----------|--------|
 | [C1/gap1](C1/gap1_kop_shannon_bound.md) | $k_{op} \ge 1$ bit per division | L-RL disproves it | Withdrawn |
-| [C1/gap2](C1/gap2_uniform_distribution.md) | Uniformity of $d^3$ | — | Empirical |
+| [C1/gap2](C1/gap2_uniform_distribution.md) | Uniformity of $d^3$ | — | Withdrawn |
 | [C1/gap3](C1/gap3_saturation_bound.md) | Cumulative loss saturates | — | Open |
 | [C1/gap4](C1/gap4_epsilon_bound.md) | $k_{op} \ge 1-\varepsilon$ | L-RL disproves it | Withdrawn |
 | [C1/gap5](C1/gap5_error_independence.md) | Error independence | — | Empirical |
@@ -130,12 +130,12 @@ K-INC exponent and contraction harnesses are arithmetic only.
 
 | Category | Proved | Partial | Empirical | Open | Withdrawn |
 |----------|--------|---------|-----------|------|-----------|
-| C1 | 0 | 1 | 2 | 2 | 2 |
+| C1 | 0 | 1 | 1 | 2 | 3 |
 | C2 | 0 | 0 | 2 | 4 | 0 |
 | C3 | 0 | 0 | 0 | 3 | 0 |
 | C4 | 0 | 1 | 0 | 2 | 0 |
 | C5 | 0 | 0 | 1 | 3 | 0 |
-| **Total** | **0** | **2** | **5** | **14** | **2** |
+| **Total** | **0** | **2** | **4** | **14** | **3** |
 
 ## What remains unproved
 
@@ -148,7 +148,7 @@ This section records, gap by gap, what a real proof would still have to supply.
 | Gap | What is missing |
 |-----|-----------------|
 | `k_op ≥ 1` bit | Withdrawn: false for `dist³ ≤ 6` with the default `G`. A new claim would need a stated distribution and a fibre-entropy bound. |
-| Uniformity of `dist³` | A derivation from a stated distribution over configurations; currently only a K–S test. |
+| Uniformity of `dist³` | Withdrawn: the K–S test rejects it. A new claim would need a derivation from a stated distribution over configurations. |
 | Cumulative saturation | The `min(S·k_step, H_max − log₂A)` formula is a modelling assumption; no process-level proof. |
 | `k_op ≥ 1−ε` | Withdrawn for the same reason. |
 | Error independence | The joint law of rounding errors across pairs and steps; currently an assumption (Lemma A3). |

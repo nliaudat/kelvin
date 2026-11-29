@@ -2,8 +2,9 @@
 
 > **Status:** Partial. The per-operation claims (gaps 1 and 4) were withdrawn on
 > 2026-11-29 because they are false, and every figure in bits built on them went
-> with them. One gap has a machine-checked *related* fact. No entropy claim is
-> proved.
+> with them. The uniformity claim (gap 2) was withdrawn the same day: its only
+> check rejects it. One gap has a machine-checked *related* fact. No entropy
+> claim is proved.
 > **Gap documents:** `gap1`–`gap7` in this directory
 > **Last updated:** 2026-11-29
 
@@ -78,7 +79,7 @@ value for $k_{\text{step}}$.
 | # | Gap | File | Status |
 |---|-----|------|--------|
 | 1 | $k_{op} \ge 1$ bit | [`gap1_kop_shannon_bound.md`](gap1_kop_shannon_bound.md) | **Withdrawn** — false |
-| 2 | Uniformity of $d^3$ | [`gap2_uniform_distribution.md`](gap2_uniform_distribution.md) | **Empirical** |
+| 2 | Uniformity of $d^3$ | [`gap2_uniform_distribution.md`](gap2_uniform_distribution.md) | **Withdrawn** — unsupported |
 | 3 | Cumulative loss saturation | [`gap3_saturation_bound.md`](gap3_saturation_bound.md) | **Open** |
 | 4 | $\varepsilon$-bound $k_{op} \ge 1-\varepsilon$ | [`gap4_epsilon_bound.md`](gap4_epsilon_bound.md) | **Withdrawn** — false |
 | 5 | Rounding error independence (Lemma A3) | [`gap5_error_independence.md`](gap5_error_independence.md) | **Empirical / assumption** |

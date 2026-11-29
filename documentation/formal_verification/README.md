@@ -14,18 +14,18 @@ cryptosystem.
 
 | Category | Gaps | Proved | Partial | Empirical | Open | Withdrawn |
 |----------|------|--------|---------|-----------|------|-----------|
-| C1 Information loss | 7 | 0 | 1 | 2 | 2 | 2 |
+| C1 Information loss | 7 | 0 | 1 | 1 | 2 | 3 |
 | C2 Lyapunov chaos | 6 | 0 | 0 | 2 | 4 | 0 |
 | C3 Quantum hardness | 3 | 0 | 0 | 0 | 3 | 0 |
 | C4 Keystream indistinguishability | 3 | 0 | 1 | 0 | 2 | 0 |
 | C5 Configuration space | 4 | 0 | 0 | 1 | 3 | 0 |
-| **Total** | **23** | **0** | **2** | **5** | **14** | **2** |
+| **Total** | **23** | **0** | **2** | **4** | **14** | **3** |
 
 - **Proved** — machine-checked artifact establishes the stated claim.
 - **Partial** — a strictly weaker related fact is machine-checked.
 - **Empirical** — measured or taken from literature, not proved.
 - **Open** — no artifact.
-- **Withdrawn** — the claim is false and is no longer made.
+- **Withdrawn** — the claim is false or unsupported and is no longer made.
 
 ## Where the artifacts are
 
@@ -59,7 +59,7 @@ Irreversibility of fixed-point rounding.
 | Gap | Claim | Status |
 |-----|-------|--------|
 | [`C1/gap1_kop_shannon_bound.md`](C1/gap1_kop_shannon_bound.md) | $k_{op} \ge 1$ bit per division | **Withdrawn** — false (`RoundingLoss.lean`) |
-| [`C1/gap2_uniform_distribution.md`](C1/gap2_uniform_distribution.md) | Uniformity of $d^3$ | **Empirical** |
+| [`C1/gap2_uniform_distribution.md`](C1/gap2_uniform_distribution.md) | Uniformity of $d^3$ | **Withdrawn** — unsupported (K–S test rejects it) |
 | [`C1/gap3_saturation_bound.md`](C1/gap3_saturation_bound.md) | Cumulative loss saturates | **Open** |
 | [`C1/gap4_epsilon_bound.md`](C1/gap4_epsilon_bound.md) | $k_{op} \ge 1-\varepsilon$ | **Withdrawn** — false (`RoundingLoss.lean`) |
 | [`C1/gap5_error_independence.md`](C1/gap5_error_independence.md) | Error independence (Lemma A3) | **Empirical / assumption** |

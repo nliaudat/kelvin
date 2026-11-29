@@ -12,7 +12,7 @@
 
 > **Date:** 2026-05-30
 > **Conjecture:** C1 — Fixed-Point Information Loss (Irreversibility)
-> **Prerequisites:** Gap 2 (uniformity), Gap 4 (ε-bound)
+> **Prerequisites:** Gap 2 (uniformity), Gap 4 (ε-bound), both withdrawn
 
 ---
 
@@ -128,7 +128,7 @@ The factor `2^{δ/2} ≈ 2^{0.01} ≈ 1.007` represents a negligible (0.7%) tigh
 | # | Gap | Status |
 |---|-----|--------|
 | 1 | `k_op >= 1` bit Shannon derivation | Withdrawn |
-| 2 | Uniformity of `dist_cubed` | Empirical |
+| 2 | Uniformity of `dist_cubed` | Withdrawn |
 | 3 | Cumulative loss saturation | Open |
 | 4 | epsilon-bound `k_op >= 1 - epsilon` | Withdrawn |
 | 5 | Error independence (Lemma A3) | Empirical / assumption |
