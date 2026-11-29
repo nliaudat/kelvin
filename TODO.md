@@ -32,7 +32,7 @@ Status vocabulary:
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 87 theorems (60 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 97 theorems (70 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -45,6 +45,7 @@ Self-contained, no Mathlib. 87 theorems (60 primary + 27 legacy adapters), no
 | `PeriodDetection.lean` | tortoise advances `k`, hare advances `2k` after `k` iterations |
 | `FloydCorrectness.lean` | `find_cycle` (transcribed): sound, complete, terminating; finds every cycle on `n` states within `n` steps |
 | `RoundingLoss.lean` | `Div` and `Mul` (modelled): which operands collide; default-`G` division injective for `dist_cubed ≤ 6` |
+| `QuotientRange.lean` | when `G / dist_cubed` fits in `i128`; the default softening does not guarantee it (open work 9) |
 
 ### Kani (`docker/run-kani.sh`)
 
@@ -175,6 +176,22 @@ real simulator.
   licences and sources all ok.
 - The remaining unmaintained dependencies are bench/test-only and are listed
   with justification in `deny.toml`.
+
+### 9. Force factor overflow in close encounters
+- Found (2026-11-29): when `dist_sq < 48,441,734` raw units (bodies closer than
+  about 1.31e-6 AU with the default softening), `G / dist_cubed` does not fit in
+  `i128` and `Div` silently keeps the low 128 bits
+  (`QuotientRange.lean`).
+- Reproduced once in Rust (throwaway probe, not committed): two bodies `2^-20`
+  AU apart pass `OrbitalConfig::new` and `detect_collapse`, and
+  `compute_accelerations` pushes them apart instead of together.
+  `MIN_SEPARATION` (about 6e-8 AU) is below the overflow range.
+- The result is the same on every run, so this is wrong physics, not
+  non-determinism. Whether a simulated trajectory gets that close has not been
+  examined.
+- Decide on a fix. Raising the softening to `2^45` raw, rejecting such
+  separations, or saturating `Div` each change the output for the affected
+  inputs, and the first changes it for every input.
 
 ## Cleanup
 

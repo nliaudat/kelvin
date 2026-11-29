@@ -18,7 +18,7 @@ download.
 A successful build ends with:
 
 ```
-Build completed successfully (35 jobs).
+Build completed successfully (37 jobs).
 ```
 
 Every theorem is closed with `omega`, `simp`, `decide`, or definitional
@@ -67,6 +67,7 @@ docs are real.
 | `src/KelvinProofs/PeriodDetection.lean` | Floyd loop invariants |
 | `src/KelvinProofs/FloydCorrectness.lean` | Correctness of a transcription of `find_cycle` |
 | `src/KelvinProofs/RoundingLoss.lean` | Which operands one `Div` or `Mul` merges |
+| `src/KelvinProofs/QuotientRange.lean` | When `G / dist_cubed` fits in Q32.64 |
 | `src/fixed_point/FixedPoint.lean` | Legacy adapter: bounds, division, sqrt postcondition |
 | `src/n_body/NewtonianGravity.lean` | Legacy adapter: dot product, action–reaction |
 | `src/dynamics/VerletIntegrator.lean` | Legacy adapter: schedule, reversibility |
@@ -74,7 +75,7 @@ docs are real.
 | `src/entropy_extraction/Shake256Extraction.lean` | Legacy adapter: framing, conditional separation |
 | `src/key_schedule/HKDFDerivation.lean` | Legacy adapter: info-string injectivity |
 
-87 theorems in total: 60 in the primary modules, 27 in the entry point and the
+97 theorems in total: 70 in the primary modules, 27 in the entry point and the
 legacy adapters.
 
 ## What is proved
@@ -108,6 +109,12 @@ These are facts about the integer model, and each one is checked by the kernel:
   `d (d + 1) ≤ g · 2^64` have distinct quotients and the divisors sharing a
   quotient form one interval; multiplying by a magnitude of at least 1.0 is
   injective on magnitudes. All for results that fit in `i128`.
+- **`QuotientRange`** — with the default `G`, `g / dist_cubed` fits in `i128`
+  exactly when `dist_cubed ≥ 79` raw units, hence whenever
+  `dist_sq ≥ 48,441,734` raw units. The default softening only guarantees
+  `dist_sq ≥ 2^24`, **below that threshold**: there `Div` keeps the low 128 bits
+  of a larger quotient. A softening of at least `2^45` raw units (twice the
+  default) would keep every quotient in range.
 - **`LyapunovExponents` (legacy)** — the Kaplan–Yorke dimension `j + S/g` is at
   least `j` and non-negative when `S ≥ 0` and `g > 0`. Nothing about the
   measured exponent.

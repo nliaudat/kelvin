@@ -1,17 +1,19 @@
 # Formal Verification — Kelvin Cryptosystem
 
 > **Status (2026-11-29):**
-> - **Lean:** 87 theorems machine-checked in `proofs/lean` (self-contained, no
->   Mathlib; 60 primary + 27 legacy adapters). They cover integer arithmetic,
+> - **Lean:** 97 theorems machine-checked in `proofs/lean` (self-contained, no
+>   Mathlib; 70 primary + 27 legacy adapters). They cover integer arithmetic,
 >   Verlet scheduling, pairwise momentum, domain framing, Kaplan–Yorke
->   arithmetic, correctness of a transcription of Floyd cycle detection, and
->   which operands one fixed-point operation merges.
+>   arithmetic, correctness of a transcription of Floyd cycle detection,
+>   which operands one fixed-point operation merges, and when the force factor
+>   `G / dist_cubed` fits in Q32.64.
 > - **Kani:** 46 harnesses: 37 compiled into `kelvin-core` (8 in
 >   `fixed_math.rs`, 29 included from `proofs/kani/`), 6 in `kelvin-kdf` and 3 in
 >   `kelvin`. The remaining `proofs/kani/*.rs` files are
 >   templates and are not compiled.
-> - **C1–C5:** **none of the 23 security gaps is machine-checked.** Three have a
->   partial arithmetic artifact, five are empirical, fifteen are open. See
+> - **C1–C5:** **none of the 23 security gaps is machine-checked.** Two have a
+>   partial arithmetic artifact, three are empirical, fifteen are open and three
+>   claims are withdrawn. See
 >   [`formal_verification/PROOF_INDEX.md`](formal_verification/PROOF_INDEX.md).
 >
 > The L0–L4 Kani proofs check code against specification for fixed-point
@@ -29,7 +31,8 @@ Lean (proofs/lean, zero dependencies)
 ├── Entropy.lean           → domain-separated framing
 ├── PeriodDetection.lean   → Floyd loop invariants
 ├── FloydCorrectness.lean  → soundness and completeness of find_cycle
-└── RoundingLoss.lean      → collisions of one Div or Mul
+├── RoundingLoss.lean      → collisions of one Div or Mul
+└── QuotientRange.lean     → when G / dist_cubed fits
         │  (link by inspection — not a verified refinement)
         ▼
 Rust (kelvin-core/src)

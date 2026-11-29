@@ -29,6 +29,7 @@ Status legend:
 | L-PD | Lean: Floyd loop invariants | [`proofs/lean/src/KelvinProofs/PeriodDetection.lean`](../../proofs/lean/src/KelvinProofs/PeriodDetection.lean) |
 | L-FC | Lean: Floyd correctness (transcription) | [`proofs/lean/src/KelvinProofs/FloydCorrectness.lean`](../../proofs/lean/src/KelvinProofs/FloydCorrectness.lean) |
 | L-RL | Lean: rounding collisions | [`proofs/lean/src/KelvinProofs/RoundingLoss.lean`](../../proofs/lean/src/KelvinProofs/RoundingLoss.lean) |
+| L-QR | Lean: range of `G / dist_cubed` | [`proofs/lean/src/KelvinProofs/QuotientRange.lean`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) |
 | K-CORE | Kani: harnesses in the crate | `kelvin-core/src/fixed_math.rs` (`#[cfg(kani)]`) |
 | K-INC | Kani: harnesses included from `proofs/kani/` | `kelvin-core/src/kani_harnesses.rs` |
 | K-KDF | Kani: key schedule and extraction framing | `kelvin-kdf/src/schedule.rs`, `kelvin-kdf/src/extractor.rs` |

@@ -19,3 +19,4 @@ import KelvinProofs.Entropy
 import KelvinProofs.PeriodDetection
 import KelvinProofs.FloydCorrectness
 import KelvinProofs.RoundingLoss
+import KelvinProofs.QuotientRange
