@@ -6,6 +6,10 @@
 
 > **Status:** Open. No machine-checked relation between Hartley and min-entropy for this system.
 
+> **Withdrawn (2026-11-29):** the `k_step` figures below, and the bound
+> `δ ≤ 0.0280`, which was derived from the withdrawn ε-bound
+> ([gap 4](gap4_epsilon_bound.md)). The text is kept as a record of the argument.
+
 > **Date:** 2026-05-30
 > **Conjecture:** C1 — Fixed-Point Information Loss (Irreversibility)
 > **Prerequisites:** Gap 2 (uniformity), Gap 4 (ε-bound)
@@ -123,10 +127,10 @@ The factor `2^{δ/2} ≈ 2^{0.01} ≈ 1.007` represents a negligible (0.7%) tigh
 
 | # | Gap | Status |
 |---|-----|--------|
-| 1 | `k_op >= 1` bit Shannon derivation | Partial (division identity only) |
+| 1 | `k_op >= 1` bit Shannon derivation | Withdrawn |
 | 2 | Uniformity of `dist_cubed` | Empirical |
 | 3 | Cumulative loss saturation | Open |
-| 4 | epsilon-bound `k_op >= 1 - epsilon` | Partial (arithmetic check) |
+| 4 | epsilon-bound `k_op >= 1 - epsilon` | Withdrawn |
 | 5 | Error independence (Lemma A3) | Empirical / assumption |
 | 6 | Hartley vs min-entropy | Open |
 

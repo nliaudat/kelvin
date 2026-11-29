@@ -2,7 +2,10 @@
 
 **Status:** Open. No proof; no formal model of entropy loss.
 
-**Claim:** for the Verlet integrator with $N$ bodies, the total information loss
+> The figures $k_{\text{step}} \ge 40$ and $T_{\text{sat}} \approx 96$ below were
+> withdrawn on 2026-11-29 with [gap 1](gap1_kop_shannon_bound.md).
+
+**Claim as it was made:** for the Verlet integrator with $N$ bodies, the total information loss
 after $S$ steps is
 
 $$L_{\text{total}}(S) = \min\bigl(S \cdot k_{\text{step}},\;
@@ -16,7 +19,7 @@ $T_{\text{sat}} \approx 96$ steps.
 
 | Ingredient | Status |
 |------------|--------|
-| $k_{\text{step}} \ge 40$ bits/step | **Open** — depends on C1 gap 1 (which is itself partial) |
+| $k_{\text{step}} \ge 40$ bits/step | **Withdrawn** — depended on C1 gap 1 |
 | $H_{\max} = 3840$ bits | Counting only; assumes every state is reachable and equally likely |
 | $\log_2 A$ from $D_{KY}$ | **Open** — see C2 gap 4 |
 | The `min` formula itself | A modelling assumption, not derived |

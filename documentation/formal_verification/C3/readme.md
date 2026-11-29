@@ -10,7 +10,7 @@
 ## Motivation
 
 C1 and C2 aim to show that the fixed-point simulation $\Phi$ is irreversible and
-chaotic. The quantum question is: given the keystream
+chaotic (C1's bound in bits per step is [withdrawn](../C1/readme.md)). The quantum question is: given the keystream
 $K = \text{SHAKE256}(\Phi^S(C))$, can an adversary recover $C$ or anything
 useful about it?
 

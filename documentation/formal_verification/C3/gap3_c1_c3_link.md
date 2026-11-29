@@ -6,11 +6,15 @@
 
 > **Status:** Open. The link between k and the C1 epsilon bound is not established.
 
+> **Withdrawn (2026-11-29):** the C1 bound this page links to is false
+> ([C1 gap 1](../C1/gap1_kop_shannon_bound.md)), so `k` has no lower bound here
+> and the values below (0.980, 39.2) are withdrawn.
+
 > **Date:** 2026-05-30
 > **Conjecture:** C3 — Sequential Simulation Hardness Against Quantum Adversaries
 > **Dependencies:** C1 Gaps 1, 4, 5
 
-## 1. Theorem Statement
+## 1. Statement as it was made
 
 The per-step information loss `k` in the quantum query lower bound `Ω(2^{S·k/2})` is:
 
@@ -34,7 +38,7 @@ where `ε ≤ 1/log₂(MAX/MIN) ≈ 0.0197` (from C1 Gap 4).
 
 ## 3. References
 
-- C1 Gap 1 (k_op ≥ 1 bit), Gap 4 (ε-bound), Gap 5 (independence), Gap 7 (Verlet counting)
+- C1 Gap 1 and Gap 4 (withdrawn), Gap 5 (independence), Gap 7 (Verlet counting)
 ---
 
 ## See Also

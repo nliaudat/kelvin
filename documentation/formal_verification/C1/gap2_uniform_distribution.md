@@ -7,14 +7,20 @@ distributed over `[MIN_DIST³, MAX_DIST³]`.
 
 ## Why this matters
 
-C1 gap 1 wants to argue that a discarded remainder carries about one bit of
-entropy. That requires the input to the division to be distributed in a
-particular way. Uniformity of `dist_cubed` is the assumption that makes the
-per-operation entropy argument go through.
+[C1 gap 1](gap1_kop_shannon_bound.md) argued that a discarded remainder carries
+at least one bit of entropy, and used uniformity of `dist_cubed` to do so. That
+claim was withdrawn on 2026-11-29: it is false on the range up to `6.0` whatever
+the distribution there. Any new bound would still need a stated distribution.
 
 ## Evidence
 
-The claim is supported empirically, not derived:
+> **Checked 2026-11-29: item 1 does not hold.** `cargo run -p information_loss`
+> reports a K–S p-value of 0.000000 and rejects uniformity (5 bodies, 1000
+> steps, 1000 samples from one trajectory). Its three entropy estimates are all
+> 9.96 bits, which is about $\log_2 1000$: they reflect the sample count, not
+> the distribution.
+
+The claim was presented as supported empirically, not derived:
 
 1. A Kolmogorov–Smirnov test in `tests/information_loss/` reports
    p > 0.05 against a uniform null.

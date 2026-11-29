@@ -69,14 +69,17 @@ here.
 The intended chain of reasoning is:
 
 ```
-C1 (k_step ≥ 40 bits/step) → information-loss estimate
+C1 (information loss; no bound in bits, see below) → irreversibility argument
   → C2 (λ > 0, Kaplan–Yorke bound) → chaos certification
   → C3 (Ω(2^960) Grover bound over Θ) → quantum search estimate
   → C5 (|Θ₅| ≥ 2^1920) → cardinality estimate
   → C4 (Adv(A) ≤ negl(n) + 2^-960) → distinguishing advantage estimate
 ```
 
-Every link in that chain is either empirical or open.
+Every link in that chain is either empirical or open. The C1 figure of at least
+40 bits lost per step was **withdrawn** on 2026-11-29: the claim of at least 1
+bit per division is false
+([C1 gap 1](formal_verification/C1/gap1_kop_shannon_bound.md)).
 
 > **Caveat on C4.** The `2⁻⁹⁶⁰` term comes from a Grover search over the
 > theoretical configuration space ($2^{1920}$). The reachable keyspace is
@@ -103,7 +106,7 @@ Empirical estimates and plausibility arguments (not proofs):
 
 | Level | Description | Type |
 |-------|-------------|------|
-| [C1: Information Loss](formal_verification/C1/readme.md) | Fixed-point rounding irreversibility | Empirical measurement |
+| [C1: Information Loss](formal_verification/C1/readme.md) | Fixed-point rounding irreversibility | Open; per-operation bound withdrawn |
 | [C2: Lyapunov](formal_verification/C2/readme.md) | Shadow-orbit error budget, Kaplan–Yorke | Chaos-theory estimate |
 | [C3: Quantum](formal_verification/C3/readme.md) | Grover bound over $\Theta$ | Quantum-search estimate |
 | [C4: Keystream](formal_verification/C4/readme.md) | Extraction, domain separation | Plausibility argument |
@@ -196,8 +199,8 @@ Pool → HKDF-SHA512(domain_sep, pool) → (KEY, NONCE, reseed_counter) → BLAK
 ## 10. C1–C5 gap documentation
 
 See [`formal_verification/PROOF_INDEX.md`](formal_verification/PROOF_INDEX.md)
-for the gap-by-gap mapping. Current totals: 0 proved, 3 partial, 5 empirical,
-15 open.
+for the gap-by-gap mapping. Current totals: 0 proved, 2 partial, 5 empirical,
+14 open, 2 withdrawn.
 
 | Section | Files | Description |
 |---------|-------|-------------|

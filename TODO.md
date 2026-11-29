@@ -24,7 +24,7 @@ Status vocabulary:
 | 1 | C2 — Lyapunov spectrum | **Open** | No formal model of the estimator. `proofs/kani/lyapunov_proofs.rs` is an unintegrated template. |
 | 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. |
 | 3 | C5 — Side-channel hardening | **Open** | Not implemented, not measured, not proved. |
-| 4 | C1 — Information-loss aggregation | **Partial** | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge. It contradicts "at least 1 bit per division" as a universal claim. No entropy accounting. |
+| 4 | C1 — Information-loss aggregation | **Partial** | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. No entropy accounting. |
 | 5 | C3 — Quantum reduction | **Open** | Informal Grover/Ambainis argument only. |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 20,000 steps on one configuration; not proved). |
 
@@ -133,11 +133,11 @@ real simulator.
   `steps * 1.0`) and its public export were deleted.
 - Done (2026-11-29): `RoundingLoss.lean` characterises the collisions of one
   `Div` and one `Mul` with the other operand fixed.
-- Open: C1 gap 1 claims every division loses at least 1 bit. With the default
-  `G` the division is injective for `dist_cubed ≤ 6` (distance up to about
-  1.8 AU), so the claim needs a distribution that excludes that range, or must
-  be withdrawn. C4 gap 3 and the 40 bits/step figure depend on it.
-- Remaining: a derived bound.
+- Done (2026-11-29): the claim that every division loses at least 1 bit (C1
+  gaps 1 and 4) is withdrawn, with the 40 bits/step and 96-step figures and the
+  C3 and C4 terms built on it. With the default `G` the division is injective
+  for `dist_cubed ≤ 6` (distance up to about 1.8 AU).
+- Remaining: whether any bound holds, for a stated distribution.
 - State the entropy model explicitly (distribution, per-operation rounding).
 
 ### 5. C3 — Quantum reduction

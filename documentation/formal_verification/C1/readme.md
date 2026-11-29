@@ -1,11 +1,11 @@
 # C1: Fixed-Point Information Loss
 
-> **Status:** Partial. Two of the seven gaps have a machine-checked *related*
-> fact; none of the entropy claims are proved. Gaps 1 and 4 are false as
-> universal statements, so figures built on them (40 bits per step) are
-> unsupported.
+> **Status:** Partial. The per-operation claims (gaps 1 and 4) were withdrawn on
+> 2026-11-29 because they are false, and every figure in bits built on them went
+> with them. One gap has a machine-checked *related* fact. No entropy claim is
+> proved.
 > **Gap documents:** `gap1`–`gap7` in this directory
-> **Last updated:** 2026-11-23
+> **Last updated:** 2026-11-29
 
 ---
 
@@ -50,36 +50,37 @@ let factor = g / dist_cubed;                         // 1 rounding op
 | Verlet | $2 \times 2 = 4$ | $N(N-1)/2$ | $2N(N-1)$ | 40 |
 | Euler | $1 \times 2 = 2$ | $N(N-1)/2$ | $N(N-1)$ | 20 |
 
-## The claimed per-operation loss
+## The withdrawn per-operation loss
 
 The division discards the remainder
-$r = (g_{\text{raw}} \cdot 2^{64}) \bmod d^3_{\text{raw}}$, which depends on the
-low bits of $d^3$. The sketch argues that for uniformly distributed input this
-carries 1 bit of Shannon entropy, giving $k_{op} \ge 1$ (with an
-$\varepsilon$-bound $k_{op} \ge 0.98$).
+$r = (g_{\text{raw}} \cdot 2^{64}) \bmod d^3_{\text{raw}}$. The sketch argued
+that this loses at least 1 bit of Shannon entropy ($k_{op} \ge 1$, or $0.98$ in
+the ε-version).
 
-**What is actually proved:** `FixedPoint.div_rem_identity`
-($a / b \cdot b + a \% b = a$) and `FixedPoint.rem_bounds`
-($0 \le a \% b < b$). These are identities about the remainder. They say nothing
-about entropy, uniformity, or independence between operations.
+**That is false.** With the default `G`, the quotient determines the divisor for
+every `dist_cubed` up to `6.0`, so nothing is lost there
+(`RoundingLoss.default_g_injective_up_to_six`). Larger divisors do share
+quotients, but no bound in bits has been derived for any stated distribution.
 
-## Claimed per-step and saturation model
+## Withdrawn per-step and saturation figures
 
-$$k_{\text{step}} = 2N(N-1) \times k_{\text{op}} \ge 2N(N-1) \text{ bits},$$
+The sketch continued with
 
-$$L_{\text{total}}(S) = \min(S \cdot k_{\text{step}},\; H_{\max} - \log_2 A).$$
+$$k_{\text{step}} = 2N(N-1) \times k_{\text{op}}, \qquad
+  L_{\text{total}}(S) = \min(S \cdot k_{\text{step}},\; H_{\max} - \log_2 A),$$
 
-For $N=5$ the sketch gives $k_{\text{step}} \ge 40$ bits and saturation at
-$T_{\text{sat}} \approx 96$ steps. Neither number has a checked derivation.
+giving 40 bits per step for $N=5$ and saturation at about 96 steps. Both numbers
+are **withdrawn**. The `min` formula remains a modelling assumption with no
+value for $k_{\text{step}}$.
 
 ## Gap status
 
 | # | Gap | File | Status |
 |---|-----|------|--------|
-| 1 | $k_{op} \ge 1$ bit | [`gap1_kop_shannon_bound.md`](gap1_kop_shannon_bound.md) | **Partial** — false as a universal claim |
+| 1 | $k_{op} \ge 1$ bit | [`gap1_kop_shannon_bound.md`](gap1_kop_shannon_bound.md) | **Withdrawn** — false |
 | 2 | Uniformity of $d^3$ | [`gap2_uniform_distribution.md`](gap2_uniform_distribution.md) | **Empirical** |
 | 3 | Cumulative loss saturation | [`gap3_saturation_bound.md`](gap3_saturation_bound.md) | **Open** |
-| 4 | $\varepsilon$-bound $k_{op} \ge 1-\varepsilon$ | [`gap4_epsilon_bound.md`](gap4_epsilon_bound.md) | **Partial** — Kani arithmetic check |
+| 4 | $\varepsilon$-bound $k_{op} \ge 1-\varepsilon$ | [`gap4_epsilon_bound.md`](gap4_epsilon_bound.md) | **Withdrawn** — false |
 | 5 | Rounding error independence (Lemma A3) | [`gap5_error_independence.md`](gap5_error_independence.md) | **Empirical / assumption** |
 | 6 | Hartley vs min-entropy | [`gap6_hartley_min_entropy.md`](gap6_hartley_min_entropy.md) | **Open** |
 | 7 | Verlet double-computation | [`gap7_verlet_double_effect.md`](gap7_verlet_double_effect.md) | **Partial** — schedule modelled |
@@ -96,7 +97,7 @@ are included from `proofs/kani/` by `kelvin-core/src/kani_harnesses.rs`:
 | `verify_c1_division_remainder` | $0 \le r < \text{den}$ for the real division, 1025 large divisors |
 | `verify_information_loss_total` | model loss never exceeds $H_{\max}$ |
 | `verify_information_loss_monotone` | model loss is monotone in $S$ |
-| `verify_saturation_point` | 96 steps saturate the $N=5$ model ($96 \times 40 = 3840$) |
+| `verify_saturation_point` | arithmetic of the model with the withdrawn rate: $96 \times 40 = 3840$ |
 | `verify_information_loss_saturating` | capped loss is the cap or the uncapped value |
 | `verify_information_loss_cap_boundary` | larger per-step loss saturates no later |
 
@@ -106,8 +107,8 @@ Run with:
 docker compose -f docker/docker-compose.yml run --rm kani --proof verify_c1_division_remainder
 ```
 
-The harnesses check fixed-point arithmetic. They do **not** check an entropy
-statement.
+The harnesses check fixed-point and model arithmetic. They do **not** check an
+entropy statement, and the model harnesses do not support the withdrawn rate.
 
 ## References
 

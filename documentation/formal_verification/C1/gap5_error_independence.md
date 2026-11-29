@@ -6,6 +6,14 @@
 
 > **Status:** Empirical / assumption. The two-regime model is an argument, not a proof.
 
+> **Withdrawn (2026-11-29):** every bound in bits on this page, including
+> `k_step ≥ N − 1` and `k_step ≥ 2N(N−1)`. Both multiply a per-operation loss of
+> at least 1 bit, which is false ([gap 1](gap1_kop_shannon_bound.md)).
+> Independence of rounding errors would not restore them. The text is kept as a
+> record of the argument. The correlation procedure in §4.1 is not implemented in
+> `tests/information_loss/`, and the program does not estimate `k_step`: the 40
+> it printed is the operation count.
+
 > **Date:** 2026-05-30
 > **Conjecture:** C1 — Fixed-Point Information Loss (Irreversibility)
 > **Kani Cross-Reference:** `verify_c1_large_divisors_collide` in `kelvin-core/src/fixed_math.rs`
@@ -79,6 +87,10 @@ By the time the simulation has reached the C1 saturation horizon (~96 steps), th
 
 ## 4. Empirical Evidence
 
+> **Checked 2026-11-29:** the table below is not reproduced by the program. Its
+> K–S p-value is 0.000000 (uniformity rejected), and it computes no correlation
+> and no `k_step` estimate.
+
 The empirical validation in `tests/information_loss/` provides supporting evidence:
 
 | Measurement | Value | Interpretation |
@@ -115,7 +127,7 @@ The full additive model (`k_step = 2N(N-1) = 40 bits`) is justified for the defa
 ## 6. References
 
 1. `kelvin-core/src/fixed_math.rs` lines 838–891 (C1 Kani harnesses)
-2. `documentation/formal_verification/C1/gap1_kop_shannon_bound.md` (`k_op` ≥ 1 bit)
+2. `documentation/formal_verification/C1/gap1_kop_shannon_bound.md` (withdrawn `k_op` claim)
 3. `documentation/formal_verification/C1/gap2_uniform_distribution.md` (uniformity)
 4. `tests/information_loss/src/main.rs` (empirical entropy measurements)
 5. `documentation/formal_verification.md` §L2' (Lyapunov mixing timescale)

@@ -1,5 +1,10 @@
 //! C1: Fixed-Point Information Loss — Bounded Preimage Proof
 //!
+//! WITHDRAWN (2026-11-29): the C1 claim of at least 1 bit lost per division
+//! (k_op ≥ 1, or 0.98) is false, and so are the per-step figures built on it.
+//! See documentation/formal_verification/C1/gap1_kop_shannon_bound.md.
+//! The text below is kept as a record. This file is not compiled.
+//!
 //! This Kani proof harness validates the worst-case preimage bound for
 //! the division `g / dist_cubed` at the softening limit.
 //!

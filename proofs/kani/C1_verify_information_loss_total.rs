@@ -13,7 +13,7 @@
 // machine-checked artifact (see C1/gap3_saturation_bound.md).
 
 const C1_H_MAX: u64 = 3840; // 6 * 5 * 128 bits for N = 5
-const C1_K_STEP: u64 = 40;  // claimed bits lost per step for N = 5
+const C1_K_STEP: u64 = 40;  // model input only; the claimed bound is withdrawn (C1 gap 1)
 
 fn c1_saturating_loss(steps: u64, k_step: u64, h_max: u64) -> u64 {
     steps.saturating_mul(k_step).min(h_max)

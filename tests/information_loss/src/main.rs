@@ -38,10 +38,6 @@ fn main() {
     let max_preimage = estimate_max_preimage(&results.factor_values);
     let (_ks_stat, ks_p) = kolmogorov_smirnov_uniform(&results.dist_cubed_values);
 
-    let range_log2: f64 = ((1i128 << 36) as f64).log2();
-    let epsilon = 1.0 / range_log2;
-    let k_op = 1.0 - epsilon;
-
     let output = format!(
         "C1 Information Loss — Empirical Validation\n\
          ===========================================\n\n\
@@ -50,12 +46,11 @@ fn main() {
          dist_sq entropy:     {ds_entropy:.4} bits\n\
          dist_cubed entropy:  {dc_entropy:.4} bits\n\
          factor entropy:      {f_entropy:.4} bits\n\n\
-         Max observed preimage count: {max_preimage}\n\
-         Theoretical bound:           ≤ 2^32 at softening limit\n\n\
+         Most samples sharing one factor: {max_preimage}\n\n\
          K-S p-value: {ks_p:.6}\n\
          Uniformity: {unif}\n\n\
-         ε-bound: ε = {epsilon:.6}, k_op ≥ {k_op:.6} bits/op\n\n\
-         RESULTS: C1 validation complete (k_step ≥ {ops_per_step} bits/step)\n",
+         These are statistics of one sampled trajectory. They give no lower bound\n\
+         on the information lost per operation or per step.\n",
         n = 2 * n_bodies * (n_bodies - 1),
         unif = if ks_p > 0.05 { "PASS (p > 0.05)" } else { "WARN (p ≤ 0.05)" },
     );

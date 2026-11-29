@@ -11,9 +11,11 @@ Status legend:
 | **Partial** | A strictly weaker related fact is machine-checked. |
 | **Empirical** | Supported by measurement/literature, not proved. |
 | **Open** | No artifact. |
+| **Withdrawn** | The claim is false and is no longer made. |
 
 > No cryptographic security claim in this repository is machine-checked. There
-> are currently **0 Proved**, **3 Partial**, **5 Empirical**, **15 Open** gaps.
+> are currently **0 Proved**, **2 Partial**, **5 Empirical**, **14 Open** and
+> **2 Withdrawn** gaps.
 
 ## Artifact legend
 
@@ -73,10 +75,10 @@ constrains, which ones exercise the crate, and the mutation results.
 
 | Gap | Claim | Artifact | Status |
 |-----|-------|----------|--------|
-| [C1/gap1](C1/gap1_kop_shannon_bound.md) | $k_{op} \ge 1$ bit per division | L-FP; L-RL contradicts it as a universal claim | Partial |
+| [C1/gap1](C1/gap1_kop_shannon_bound.md) | $k_{op} \ge 1$ bit per division | L-RL disproves it | Withdrawn |
 | [C1/gap2](C1/gap2_uniform_distribution.md) | Uniformity of $d^3$ | — | Empirical |
 | [C1/gap3](C1/gap3_saturation_bound.md) | Cumulative loss saturates | — | Open |
-| [C1/gap4](C1/gap4_epsilon_bound.md) | $k_{op} \ge 1-\varepsilon$ | K-CORE (`verify_c1_large_divisors_collide`); L-RL contradicts it as a universal claim | Partial |
+| [C1/gap4](C1/gap4_epsilon_bound.md) | $k_{op} \ge 1-\varepsilon$ | L-RL disproves it | Withdrawn |
 | [C1/gap5](C1/gap5_error_independence.md) | Error independence | — | Empirical |
 | [C1/gap6](C1/gap6_hartley_min_entropy.md) | Hartley vs min-entropy | — | Open |
 | [C1/gap7](C1/gap7_verlet_double_effect.md) | Verlet double computation | L-IN | Partial |
@@ -126,14 +128,14 @@ K-INC exponent and contraction harnesses are arithmetic only.
 
 ## Totals
 
-| Category | Proved | Partial | Empirical | Open |
-|----------|--------|---------|-----------|------|
-| C1 | 0 | 2 | 2 | 3 |
-| C2 | 0 | 0 | 2 | 4 |
-| C3 | 0 | 0 | 0 | 3 |
-| C4 | 0 | 1 | 0 | 2 |
-| C5 | 0 | 0 | 1 | 3 |
-| **Total** | **0** | **3** | **5** | **15** |
+| Category | Proved | Partial | Empirical | Open | Withdrawn |
+|----------|--------|---------|-----------|------|-----------|
+| C1 | 0 | 1 | 2 | 2 | 2 |
+| C2 | 0 | 0 | 2 | 4 | 0 |
+| C3 | 0 | 0 | 0 | 3 | 0 |
+| C4 | 0 | 1 | 0 | 2 | 0 |
+| C5 | 0 | 0 | 1 | 3 | 0 |
+| **Total** | **0** | **2** | **5** | **14** | **2** |
 
 ## What remains unproved
 
@@ -145,10 +147,10 @@ This section records, gap by gap, what a real proof would still have to supply.
 
 | Gap | What is missing |
 |-----|-----------------|
-| `k_op ≥ 1` bit | An explicit distribution over `dist³` and a fibre-entropy bound. `div_rem_identity` is a division identity, not an entropy statement. |
+| `k_op ≥ 1` bit | Withdrawn: false for `dist³ ≤ 6` with the default `G`. A new claim would need a stated distribution and a fibre-entropy bound. |
 | Uniformity of `dist³` | A derivation from a stated distribution over configurations; currently only a K–S test. |
 | Cumulative saturation | The `min(S·k_step, H_max − log₂A)` formula is a modelling assumption; no process-level proof. |
-| `k_op ≥ 1−ε` | The same fibre argument as gap 1. Kani only bounds preimage size for the implemented division. |
+| `k_op ≥ 1−ε` | Withdrawn for the same reason. |
 | Error independence | The joint law of rounding errors across pairs and steps; currently an assumption (Lemma A3). |
 | Hartley vs min-entropy | The sampling distribution needed to define `H_min` at all. |
 | Verlet double computation | The schedule is proved; converting operation counts into bits of loss is not. |
@@ -170,7 +172,7 @@ This section records, gap by gap, what a real proof would still have to supply.
 |-----|-----------------|
 | Ambainis adversary method | A formal quantum query model for the keystream predicate. |
 | `Ω(2^{Sk/2})` | Depends on C5 **and** on the predicate having few preimages; with `t` matches the bound is `Ω(√(N/t))`. |
-| Link to C1 `ε` | Depends on C1, which is itself open. |
+| Link to C1 `ε` | The C1 bound it linked to is withdrawn. |
 
 ### C4 — keystream indistinguishability
 

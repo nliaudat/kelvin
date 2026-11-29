@@ -1,10 +1,10 @@
 # C1 Gap 4: Epsilon-Bound `k_op ≥ 1 − ε`
 
-**Status:** Partial. The claim is false as a universal statement: the division
-is injective for `dist_cubed ≤ 6` with the default `G`
-([gap 1](gap1_kop_shannon_bound.md)).
+**Status:** Withdrawn (2026-11-29). The claim is false: the division is
+injective for `dist_cubed ≤ 6` with the default `G`
+([gap 1](gap1_kop_shannon_bound.md), which lists what is withdrawn with it).
 
-**Claim:** for the Q32.64 division `q = g / dist_cubed` with softening
+**Withdrawn claim:** for the Q32.64 division `q = g / dist_cubed` with softening
 $\varepsilon_{\text{soft}} = 10^9$, the per-operation information loss satisfies
 $k_{op} \ge 1-\varepsilon \approx 0.98$ bits.
 
@@ -26,15 +26,12 @@ inputs share a quotient. It evaluated $\lceil d / 2^{64} \rceil$ without calling
 the division. That number counts collisions between *dividends* for a fixed
 divisor `d`, not between divisors, and has been removed.
 
-Converting "preimage size ≤ K" into "at least $1-\varepsilon$ bits lost" needs:
+## Where the figure 0.98 came from
 
-1. a distribution over `dist_cubed`;
-2. a definition of $k_{op}$ (mutual information? min-entropy loss?);
-3. a proof that the quotient and the discarded remainder are conditionally
-   independent given the input.
-
-None of the three exists. The number $0.98$ comes from Monte-Carlo
-measurement, not from the harness.
+No measurement produced it. It is $1 - 1/\log_2(\text{MAX}/\text{MIN})$, a formula
+in the two ends of the range. `tests/information_loss/` evaluated a variant of it
+from a constant ($1 - 1/36$) and printed it next to its measurements; it no
+longer does.
 
 ## Why the earlier "proof" was removed
 

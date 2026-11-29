@@ -5,7 +5,8 @@
 //!
 //!   - Per-step collision rate (how often 1-ULP perturbations converge)
 //!   - Preimage cardinality growth over multiple steps
-//!   - Classical inversion cost estimate: 2^{S·k_step}
+//!   - Classical inversion cost estimate: 2^{S·k_step} (the C1 lower bound on
+//!     k_step is withdrawn, so this is not a security estimate)
 //!   - Comparison to Grover's √N search bound
 //!
 //! Results written to proofs/kani/results/c3_validation.log

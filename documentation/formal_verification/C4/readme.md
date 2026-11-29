@@ -52,14 +52,14 @@ depends on is itself open.
 
 **Claimed bound:** $\text{Adv}(A) \le \text{negl}(n) + 2^{-960}$ — *not proved*.
 
-> **Scope note.** The three exponents in circulation answer different questions
+> **Scope note.** The exponents that have circulated answer different questions
 > and must not be quoted interchangeably:
 >
 > | Exponent | Reading |
 > |----------|---------|
 > | $2^{-960}$ | Grover search over the representable configuration space ($\lvert\Theta\rvert = 2^{1920}$) |
 > | $2^{-128}$ | operational post-quantum security of SHAKE256 (Grover on a 256-bit preimage space) |
-> | $2^{-20{,}000{,}000}$ | a per-step-loss reading, $S\cdot k/2$ with $S=10^6$, $k=40$ |
+> | $2^{-20{,}000{,}000}$ | **withdrawn** (2026-11-29): used $k=40$ from [C1 gap 1](../C1/gap1_kop_shannon_bound.md), which is false |
 >
 > The operational claim in `COMPLIANCE.md` and
 > [`../formal_verification.md`](../../formal_verification.md) is "128-bit

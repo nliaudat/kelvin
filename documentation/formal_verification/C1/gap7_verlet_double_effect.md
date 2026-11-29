@@ -6,6 +6,10 @@
 
 > **Status:** Partial. The Verlet two-kick schedule is proved in Lean (`Integrator.lean`); the op-count accounting is not.
 
+> **Withdrawn (2026-11-29):** the conversion of operation counts into bits of
+> loss ([gap 1](gap1_kop_shannon_bound.md)). The counts below are counts of
+> rounding operations only.
+
 > **Date:** 2026-05-30
 > **Conjecture:** C1 — Fixed-Point Information Loss (Irreversibility)
 > **Kani Cross-Reference:** `verify_c1_rounding_op_count` (templated), code inspection of `kelvin-core/src/integrator.rs`
@@ -110,9 +114,8 @@ The Euler counting provides a cross-check: Verlet has exactly **twice** the roun
 | `compute_accelerations` | Contains sqrt + div | ✅ Counted (2 calls) |
 
 The `k_step = 40` figure therefore counts only the acceleration-evaluation
-rounding ops; kick/drift arithmetic adds further (smaller) rounding. The
-40-bit/step loss rate is retained as an approximate lower bound, not an
-exact op census.
+rounding ops; kick/drift arithmetic adds further (smaller) rounding. It is an
+incomplete operation count, not a number of bits.
 
 ---
 
@@ -128,7 +131,7 @@ For N=5:
 
 $$k_{\text{step}} = 2 \times 5 \times 4 = 40 \text{ rounding operations per step}$$
 
-Each rounding operation contributes at least `k_op ≥ 1` bit of information loss (Gaps 1, 4), giving a per-step loss of at least `k_step × k_op ≥ 40 × 0.980 ≈ 39.2 bits`.
+An earlier revision multiplied this count by `k_op ≥ 0.98` to obtain about 39.2 bits per step. That product is withdrawn.
 
 ---
 
@@ -137,7 +140,7 @@ Each rounding operation contributes at least `k_op ≥ 1` bit of information los
 1. `kelvin-core/src/integrator.rs` lines 124–147 (Verlet step implementation)
 2. `kelvin-core/src/integrator.rs` lines 98–116 (Euler step implementation for comparison)
 3. `proofs/kani/information_loss.rs` lines 207–244 (`verify_c1_rounding_op_count` harness)
-4. `documentation/formal_verification/C1/gap1_kop_shannon_bound.md` (k_op ≥ 1 bit)
+4. `documentation/formal_verification/C1/gap1_kop_shannon_bound.md` (withdrawn k_op claim)
 
 ---
 

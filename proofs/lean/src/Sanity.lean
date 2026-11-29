@@ -18,7 +18,8 @@ example : KelvinProofs.FixedPoint.one = 18446744073709551616 := by decide
 /-- The physical magnitude bound is `100 * 2^64` raw. -/
 example : KelvinProofs.FixedPoint.physBound = 1844674407370955161600 := by decide
 
-/-- The C1 saturation point for `N = 5`, `k_step = 40`: `96 * 40 = 3840`. -/
+/-- Arithmetic of the C1 saturation model for `k_step = 40`: `96 * 40 = 3840`.
+The claim that the simulation loses 40 bits per step is withdrawn. -/
 example : 96 * 40 = 3840 := by decide
 
 /-- The C5 exponent: `2 * 960 = 1920`. -/

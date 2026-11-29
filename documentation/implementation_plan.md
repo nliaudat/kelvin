@@ -31,7 +31,7 @@ This plan outlines the changes needed to fully address the mathematical, logical
 #### [MODIFY] [C4/readme.md](formal_verification/C4/readme.md)
 - Update distinguishing advantage bound to $\text{Adv}(A) \le \text{negl}(n) + 2^{-128}$.
 - Correct the query bound in step 6 from $\Omega(2^{960})$ to $\Omega(2^{128})$.
-- Address the gap in step 5 of the proof sketch: clarify that since the simulation function $\Phi^S$ is many-to-one (as proved in C1), multiple configuration preimages exist for a given state. Explain that while this technically makes finding *some* preimage easier, the security reduction is still bounded by the $2^{256}$ classical / $2^{128}$ quantum keyspace entropy limit.
+- Address the gap in step 5 of the proof sketch: clarify that since the simulation function $\Phi^S$ is many-to-one (argued, not proved, in C1), multiple configuration preimages exist for a given state. Explain that while this technically makes finding *some* preimage easier, the security reduction is still bounded by the $2^{256}$ classical / $2^{128}$ quantum keyspace entropy limit.
 
 #### [MODIFY] [C5/readme.md](formal_verification/C5/readme.md)
 - Explicitly note in the motivation and derivation that while the unconstrained mathematical space $\Theta_5$ has size $\ge 2^{1920}$, the generated keyspace is capped by the OS CSPRNG seed entropy at $2^{256}$ distinct configurations.

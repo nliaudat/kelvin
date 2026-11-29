@@ -56,14 +56,16 @@ properties Kani can check and document what they do not establish.
 
 ## Actual gap status
 
-| Category | Total | Proved | Partial | Empirical | Open |
-|----------|-------|--------|---------|-----------|------|
-| C1 Information loss | 7 | 0 | 2 | 2 | 3 |
-| C2 Lyapunov chaos | 6 | 0 | 0 | 2 | 4 |
-| C3 Quantum hardness | 3 | 0 | 0 | 0 | 3 |
-| C4 Keystream | 3 | 0 | 1 | 0 | 2 |
-| C5 Configuration space | 4 | 0 | 0 | 1 | 3 |
-| **Total** | **23** | **0** | **3** | **5** | **15** |
+| Category | Total | Proved | Partial | Empirical | Open | Withdrawn |
+|----------|-------|--------|---------|-----------|------|-----------|
+| C1 Information loss | 7 | 0 | 1 | 2 | 2 | 2 |
+| C2 Lyapunov chaos | 6 | 0 | 0 | 2 | 4 | 0 |
+| C3 Quantum hardness | 3 | 0 | 0 | 0 | 3 | 0 |
+| C4 Keystream | 3 | 0 | 1 | 0 | 2 | 0 |
+| C5 Configuration space | 4 | 0 | 0 | 1 | 3 | 0 |
+| **Total** | **23** | **0** | **2** | **5** | **14** | **2** |
+
+Updated 2026-11-29: C1 gaps 1 and 4 withdrawn.
 
 Source of truth: [`documentation/formal_verification/PROOF_INDEX.md`](documentation/formal_verification/PROOF_INDEX.md).
 
@@ -71,9 +73,9 @@ Source of truth: [`documentation/formal_verification/PROOF_INDEX.md`](documentat
 
 | Claim | Status |
 |-------|--------|
-| Per-operation loss `k_op ≥ 0.98` bits | empirical; no derivation |
-| Per-step loss `k_step ≥ 40` bits (N=5) | open; assumes independence |
-| Saturation at ~96 steps | open |
+| Per-operation loss `k_op ≥ 0.98` bits | **withdrawn** (false) |
+| Per-step loss `k_step ≥ 40` bits (N=5) | **withdrawn** with `k_op` |
+| Saturation at ~96 steps | **withdrawn** with `k_op` |
 | `λ > 0` for the simulator | empirical (≈ 0.7 yr⁻¹) |
 | Kaplan–Yorke `D_KY ∈ [3,4]` | empirical |
 | `|Θ| ≥ 2^1920` | open (counting sketch) |
