@@ -683,15 +683,15 @@ let tfhe_key = flare.generate_fhe_key(FlareScheme::Tfhe, 256)?;
 
 | Feature | Description |
 |---------|-------------|
-| **Scheme-specific masking** | BFV, CKKS and TFHE keys are XORed with a per-scheme mask. The mask is public, so this does **not** isolate them: see the note below |
+| **Scheme-specific derivation** | Each scheme key is derived by BLAKE3 from the scheme, the length and secret material (relies on BLAKE3 as a pseudorandom function) |
 | **Higher-dimensional chaos** | 30 DOF vs 2 DOF (Duffing) provides richer entropy for FHE secret keys |
 | **Forward secrecy** | BLAKE3 reseeding ensures past keys are not recoverable from future state |
 | **Domain isolation** | Flare keys cannot collide with Split, Prism, or V3 Photon keystream |
 | **Quantum resistance** | SHAKE256 provides 256-bit classical / 128-bit quantum security |
 
-> **Warning (2026-11-29).** With the same seed, stream position and length, the
-> key for one FHE scheme can be computed from the key for another. Do not derive
-> keys for different schemes from the same seed
+> **Compatibility (2026-11-29).** `generate_fhe_key` returns different keys than
+> earlier versions. In those versions, the key for one scheme could be computed
+> from the key for another created from the same seed
 > ([audit](side_channel_audit_2026-11-29.md), finding 1).
 
 ### Scheme-Specific Notes

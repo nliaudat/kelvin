@@ -194,14 +194,13 @@ real simulator.
   separations, or saturating `Div` each change the output for the affected
   inputs, and the first changes it for every input.
 
-### 10. Flare scheme keys are related by a public value
-- Found (2026-11-29): `generate_fhe_key` separates schemes with a mask that
-  contains no secret. With the same seed, position and length, one scheme's key
-  gives the others
-  ([audit, finding 1](documentation/side_channel_audit_2026-11-29.md)).
-- The same function hashes a `usize` length, so 32-bit and 64-bit builds would
-  produce different keys (by reading).
-- Decide on a fix; it changes the keys produced.
+### 10. Flare scheme keys — fixed
+- Fixed (2026-11-29): `generate_fhe_key` separated schemes with a mask that
+  contained no secret, so one scheme's key gave the others
+  ([audit, finding 1](documentation/side_channel_audit_2026-11-29.md)). It now
+  hashes the scheme together with secret material, and the length as `u64`.
+- All keys from this function changed; keys made earlier remain related.
+- Remaining: run the known-answer test on a 32-bit target.
 
 ### 11. Quantum (H) mode uses floating point
 - Found (2026-11-29): its orbital reseed runs in `f64`, outside the integer-only

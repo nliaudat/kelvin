@@ -29,9 +29,10 @@ No place in these paths was found that needs an additional `subtle` primitive.
 
 ## Findings
 
-### 1. Flare scheme keys are not isolated from each other
+### 1. Flare scheme keys are not isolated from each other (fixed)
 
-Not a side channel; found while reading.
+Not a side channel; found while reading. **Fixed on 2026-11-29**, after this
+audit; the text below describes the code at `82c2529`.
 
 `generate_fhe_key` produces keystream and then XORs it with a mask computed as
 BLAKE3 of the constant domain separator, the scheme suffix and the length. The
@@ -57,8 +58,16 @@ produce the keys it compared against.
   is 4 bytes on 32-bit targets and 8 on 64-bit ones, so `generate_fhe_key` would
   return different keys on the two.
 
-A fix would bind the scheme into the secret derivation (for example the HKDF
-`info`) and hash the length as `u64`. Both change the keys produced.
+**The fix:** `generate_fhe_key` now returns the BLAKE3 XOF output over a new
+domain separator, the scheme, the length as `u64`, the current seed pool (never
+output) and `len` bytes of keystream. This relies on BLAKE3 behaving as a
+pseudorandom function; nothing about it is machine-checked. Tests cover the
+cross-instance case and pin one output. The pinned output was run on a 64-bit
+target only.
+
+**All keys from `generate_fhe_key` changed.** Data protected with earlier keys
+needs the earlier version, and those earlier keys remain related as described
+above. `generate_secret_key` is unchanged.
 
 ### 2. Quantum (H) mode simulates in floating point
 

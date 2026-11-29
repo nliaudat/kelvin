@@ -76,8 +76,8 @@ use zeroize::{Zeroize, Zeroizing};
 
 use crate::error::KelvinError;
 use crate::parameters::{
-    DOMSEP_FLARE_KEYSTREAM_V1, DOMSEP_FLARE_RESEED_V1, KEYSTREAM_CHUNK_SIZE, PHOTON_BASE_SEED_SIZE,
-    XOF_SEED_SIZE,
+    DOMSEP_FLARE_FHE_KEY_V2, DOMSEP_FLARE_KEYSTREAM_V1, DOMSEP_FLARE_RESEED_V1,
+    KEYSTREAM_CHUNK_SIZE, PHOTON_BASE_SEED_SIZE, XOF_SEED_SIZE,
 };
 
 /// Supported FHE schemes for key generation.
@@ -300,13 +300,17 @@ impl KelvinFlare {
 
     /// Generate an FHE secret key formatted for a specific scheme.
     ///
-    /// The key material is XORed with a mask derived from the scheme's domain
-    /// suffix.
+    /// The key is the BLAKE3 XOF output over a domain separator, the scheme,
+    /// the length (as `u64`), the current seed pool and `len` bytes of
+    /// keystream. The call consumes `len` bytes of keystream.
     ///
-    /// **Warning:** the mask contains no secret, so schemes are **not**
-    /// isolated: with the same seed, stream position and length, the key for one
-    /// scheme can be computed from the key for another
-    /// (`documentation/side_channel_audit_2026-11-29.md`, finding 1).
+    /// Because the hash input is secret, a key for one scheme does not give the
+    /// key for another, including for instances created from the same seed.
+    /// This relies on BLAKE3 behaving as a pseudorandom function.
+    ///
+    /// **Compatibility:** earlier versions returned different keys
+    /// (`documentation/side_channel_audit_2026-11-29.md`, finding 1). Data
+    /// protected with those keys needs the earlier version.
     ///
     /// ## Scheme-Specific Notes
     ///
@@ -325,30 +329,24 @@ impl KelvinFlare {
             return Ok(FlareKey::new(Zeroizing::new(Vec::new()), scheme));
         }
 
-        // Generate key material with scheme-specific domain separation
+        let material = self.generate_secret_key(len)?;
+
+        // The seed pool is never output, so the raw keystream returned by
+        // `generate_secret_key` is not enough to compute a scheme key.
+        // The suffixes differ in their first byte and everything after them
+        // has a length fixed by `len`, so the encoding is unambiguous.
+        let mut hasher = Hasher::new();
+        hasher.update(DOMSEP_FLARE_FHE_KEY_V2);
+        hasher.update(scheme.domain_suffix());
+        hasher.update(&(len as u64).to_le_bytes());
+        hasher.update(&self.seed);
+        hasher.update(&material);
+
         let mut key = Zeroizing::new(vec![0u8; len]);
-        let mut offset = 0;
-        while offset < len {
-            let remaining = len - offset;
-            let chunk_size = std::cmp::min(remaining, Self::CHUNK_SIZE);
-            self.generate_keystream_into(&mut key[offset..offset + chunk_size])?;
-            offset += chunk_size;
-        }
-        self.bytes_processed += len as u64;
-
-        // XOR with a scheme-derived mask, so that keys for different schemes
-        // differ even if generated at the same position. The mask is public:
-        // this makes them distinct, not independent.
-        let mut scheme_hasher = Hasher::new();
-        scheme_hasher.update(DOMSEP_FLARE_KEYSTREAM_V1);
-        scheme_hasher.update(scheme.domain_suffix());
-        scheme_hasher.update(&len.to_le_bytes());
-        let mut scheme_mask = vec![0u8; len];
-        scheme_hasher.finalize_xof().fill(&mut scheme_mask);
-
-        for (k, m) in key.iter_mut().zip(scheme_mask.iter()) {
-            *k ^= m;
-        }
+        let mut reader = hasher.finalize_xof();
+        reader.fill(&mut key);
+        reader.zeroize();
+        hasher.zeroize();
 
         Ok(FlareKey::new(key, scheme))
     }
@@ -446,6 +444,71 @@ mod tests {
         assert_ne!(bfv_key.key(), ckks_key.key());
         assert_ne!(bfv_key.key(), tfhe_key.key());
         assert_ne!(ckks_key.key(), tfhe_key.key());
+    }
+
+    /// Instances created from the same seed produce keys that are not related
+    /// by any public value.
+    #[test]
+    fn test_fhe_key_schemes_isolated_across_instances() {
+        let seed = test_seed();
+        let key = |scheme: FlareScheme| {
+            KelvinFlare::new(seed, 1000).generate_fhe_key(scheme, 64).unwrap()
+        };
+        let public_mask = |scheme: FlareScheme| {
+            let mut hasher = Hasher::new();
+            hasher.update(DOMSEP_FLARE_KEYSTREAM_V1);
+            hasher.update(scheme.domain_suffix());
+            hasher.update(&64u64.to_le_bytes());
+            let mut mask = [0u8; 64];
+            hasher.finalize_xof().fill(&mut mask);
+            mask
+        };
+
+        let bfv = key(FlareScheme::Bfv);
+        for scheme in [FlareScheme::Ckks, FlareScheme::Tfhe] {
+            // The earlier construction satisfied this relation exactly.
+            let predicted: Vec<u8> = bfv
+                .key()
+                .iter()
+                .zip(public_mask(FlareScheme::Bfv))
+                .zip(public_mask(scheme))
+                .map(|((k, a), b)| k ^ a ^ b)
+                .collect();
+            assert_ne!(predicted.as_slice(), key(scheme).key());
+        }
+    }
+
+    #[test]
+    fn test_fhe_key_is_not_the_raw_keystream() {
+        let seed = test_seed();
+        let raw = KelvinFlare::new(seed, 1000).generate_secret_key(64).unwrap();
+        let fhe = KelvinFlare::new(seed, 1000).generate_fhe_key(FlareScheme::Bfv, 64).unwrap();
+        assert_ne!(fhe.key(), raw.as_slice());
+    }
+
+    #[test]
+    fn test_fhe_key_consumes_keystream() {
+        let seed = test_seed();
+        let mut a = KelvinFlare::new(seed, 1000);
+        let mut b = KelvinFlare::new(seed, 1000);
+        a.generate_fhe_key(FlareScheme::Bfv, 64).unwrap();
+        b.generate_secret_key(64).unwrap();
+        assert_eq!(a.bytes_processed(), 64);
+        assert_eq!(a.generate_secret_key(64).unwrap(), b.generate_secret_key(64).unwrap());
+    }
+
+    /// Fixed output, so that a change of construction or a platform difference
+    /// is noticed.
+    #[test]
+    fn test_fhe_key_known_answer() {
+        let key =
+            KelvinFlare::new(test_seed(), 1000).generate_fhe_key(FlareScheme::Bfv, 32).unwrap();
+        let expected: [u8; 32] = [
+            0x43, 0x22, 0x0b, 0x49, 0x44, 0x53, 0x64, 0x59, 0x37, 0xcf, 0xda, 0x69, 0xe6, 0x22,
+            0xc7, 0xe1, 0x4d, 0xfb, 0x60, 0x94, 0xc1, 0x1d, 0x02, 0x12, 0xdc, 0x7d, 0x5b, 0xe8,
+            0x2c, 0x6c, 0x37, 0xf7,
+        ];
+        assert_eq!(key.key(), expected);
     }
 
     #[test]

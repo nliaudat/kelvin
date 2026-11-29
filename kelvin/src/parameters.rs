@@ -308,6 +308,14 @@ pub const DOMSEP_SPLIT_RESEED_V1: &[u8] = b"kelvin-split-reseed-v1";
 /// **Changing this** would break compatibility with existing Flare keys.
 pub const DOMSEP_FLARE_KEYSTREAM_V1: &[u8] = b"kelvin-flare-keystream-v1";
 
+/// Domain separator for scheme-specific Flare FHE keys (BLAKE3).
+///
+/// Used in `KelvinFlare::generate_fhe_key`, which hashes it together with the
+/// scheme and secret material to derive the key.
+///
+/// **Changing this** would break compatibility with existing FHE keys.
+pub const DOMSEP_FLARE_FHE_KEY_V2: &[u8] = b"kelvin-flare-fhe-key-v2";
+
 /// Domain separator for Flare reseed (BLAKE3).
 ///
 /// Used in `KelvinFlare::generate_keystream_into` to domain-separate the
@@ -663,6 +671,7 @@ mod domain_separator_tests {
             DOMSEP_SPLIT_RESEED_V1,
             DOMSEP_FLARE_KEYSTREAM_V1,
             DOMSEP_FLARE_RESEED_V1,
+            DOMSEP_FLARE_FHE_KEY_V2,
             // Used inside kelvin-kdf and kelvin.
             b"kelvin-curve25519-v1",
             b"kelvin-ml-kem-v1",
