@@ -526,7 +526,7 @@ fn test_seven_body_determinism() {
                 ),
                 Vec3::new(
                     Fixed::from_int(i + 1),
-                    Fixed::from_int(-(i as i64)),
+                    Fixed::from_int(-i),
                     Fixed::from_int(i * 2),
                 ),
             )

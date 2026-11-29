@@ -61,7 +61,7 @@ fn golden_hash_config() -> OrbitalConfig {
 fn test_golden_hash_pipeline() {
     let config = golden_hash_config();
     let (seed, _bodies) = simulate_and_extract_seed(&config).expect("simulate_and_extract_seed");
-    let hash = Sha3_256::digest(&seed);
+    let hash = Sha3_256::digest(seed);
     let hash_bytes: [u8; 32] = hash.into();
 
     if hash_bytes != GOLDEN_HASH {

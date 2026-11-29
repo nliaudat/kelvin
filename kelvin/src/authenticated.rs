@@ -531,7 +531,6 @@ impl core::fmt::Debug for KelvinStreamingAuthenticated {
 /// step are therefore part of the HKDF info.
 fn derive_mac_key_from_bodies(
     bodies: &[OrbitalBody],
-    step: u64,
     g: Fixed,
     softening: Fixed,
     nonce: &[u8],
@@ -542,7 +541,7 @@ fn derive_mac_key_from_bodies(
     let mut extract_buf = [0u8; EXTRACT_BUF_SIZE];
     extract_shake256_into_with_nonce(
         bodies,
-        step,
+        0, // the key comes from the initial state, before any step
         g,
         softening,
         DOMSEP_STREAMING_MAC_KEY_V1,
@@ -609,10 +608,9 @@ impl KelvinStreamingAuthenticated {
             nonce,
         )?;
 
-        // Derive MAC key from initial bodies (step 0), bound to the nonce
+        // Derive MAC key from the initial bodies, bound to the nonce
         let mac_key = derive_mac_key_from_bodies(
             &bodies,
-            0,
             g,
             softening,
             nonce,

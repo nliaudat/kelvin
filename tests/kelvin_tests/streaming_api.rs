@@ -280,7 +280,7 @@ fn test_chaos_streaming_multi_chunk() {
     let mut encryptor = ChaosEncryptor::new(config.clone(), 32).unwrap();
     let mut decryptor = ChaosDecryptor::new(config, 32).unwrap();
 
-    let chunks = vec![b"First chunk".to_vec(), b"Second chunk".to_vec(), b"Third".to_vec()];
+    let chunks = [b"First chunk".to_vec(), b"Second chunk".to_vec(), b"Third".to_vec()];
     let all_plaintext: Vec<u8> = chunks.iter().flat_map(|c| c.iter().copied()).collect();
     let mut all_ciphertext = Vec::new();
     encryptor.update(&all_plaintext, &mut all_ciphertext).unwrap();

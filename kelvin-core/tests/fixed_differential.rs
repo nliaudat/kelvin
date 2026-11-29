@@ -12,6 +12,9 @@
 //! cargo test -p kelvin-core --test fixed_differential
 //! ```
 
+// `f64` is the reference these tests compare the fixed-point results against.
+#![allow(clippy::disallowed_methods)]
+
 use kelvin_core::Fixed;
 
 /// Deterministic LCG so failures are reproducible.
