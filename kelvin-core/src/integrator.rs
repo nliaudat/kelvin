@@ -29,10 +29,15 @@ use alloc::vec::Vec;
 use crate::body::{OrbitalBody, Vec3};
 use crate::Fixed;
 
+/// Smallest `dist_cubed` used for a pair, so that neither `G / dist_cubed` nor
+/// that quotient times either mass exceeds `i128`.
+///
+/// `g_mass` is `G` times the larger of the two masses and one. It must itself
+/// fit in Q32.64.
 #[inline]
-fn min_dist_cubed(g: Fixed) -> Fixed {
-    // g_raw * 2^64 / dc < 2^127  <=  dc > |g_raw| / 2^63.
-    let floor = (g.to_raw().unsigned_abs() >> 63) + 1;
+fn min_dist_cubed(g_mass: Fixed) -> Fixed {
+    // g_mass_raw * 2^64 / dc < 2^127  <=  dc > |g_mass_raw| / 2^63.
+    let floor = (g_mass.to_raw().unsigned_abs() >> 63) + 1;
     Fixed::from_raw(floor.min(i128::MAX as u128) as i128)
 }
 
@@ -61,11 +66,14 @@ pub fn compute_accelerations(bodies: &[OrbitalBody], softening: Fixed, g: Fixed)
             // (|r_ij|² + ε²)^(3/2) = dist³
             let dist_cubed = dist_sq * dist;
 
-            // G / dist³, with dist³ floored so the quotient fits in i128.
-            // Without the floor, `Div` keeps only the low 128 bits for very
-            // close encounters and the force flips sign (TODO item 9). Inputs
-            // whose quotient already fits are unaffected.
-            let factor = g / dist_cubed.max(min_dist_cubed(g));
+            // G / dist³, with dist³ floored so that `factor` and
+            // `factor * mass` fit in i128. Without the floor, `Div` and `Mul`
+            // wrap for very close encounters and the force flips sign (TODO
+            // item 9). The floor is shared by both bodies, so both use the same
+            // factor. Apart from rounding at the boundary itself, inputs whose
+            // products already fit are unaffected.
+            let heavier = bodies[i].mass.max(bodies[j].mass).max(Fixed::ONE);
+            let factor = g / dist_cubed.max(min_dist_cubed(g * heavier));
 
             // a_i += G * m_j * (r_j - r_i) / dist³
             let acc_i = diff.scale(factor * bodies[j].mass);
@@ -360,11 +368,26 @@ mod close_encounter_tests {
 
     #[test]
     fn close_pair_attracts() {
-        let d = Fixed::from_raw(1 << 44); // ~2^-20 AU
         let mk =
-            |x| OrbitalBody::new(Fixed::ONE, Vec3::new(x, Fixed::ZERO, Fixed::ZERO), Vec3::ZERO);
-        let b = [mk(Fixed::ZERO), mk(d)];
-        let a = compute_accelerations(&b, crate::SOFTENING_FACTOR, crate::DEFAULT_G);
-        assert!(a[0].x > Fixed::ZERO && a[1].x < Fixed::ZERO);
+            |mass, x| OrbitalBody::new(mass, Vec3::new(x, Fixed::ZERO, Fixed::ZERO), Vec3::ZERO);
+        // 1.25 is the largest generated sun mass; 100 is well beyond it.
+        let masses = [Fixed::ONE, Fixed::from_raw(5 << 62), Fixed::from_int(100)];
+        // From one raw unit up to ~2^-18 AU.
+        let separations = [1i128, 1 << 44, 1 << 45, 1 << 46];
+        for m0 in masses {
+            for m1 in masses {
+                for d in separations {
+                    let b = [mk(m0, Fixed::ZERO), mk(m1, Fixed::from_raw(d))];
+                    let a = compute_accelerations(&b, crate::SOFTENING_FACTOR, crate::DEFAULT_G);
+                    assert!(
+                        a[0].x > Fixed::ZERO && a[1].x < Fixed::ZERO,
+                        "masses {:?} {:?}, separation {}",
+                        m0,
+                        m1,
+                        d
+                    );
+                }
+            }
+        }
     }
 }

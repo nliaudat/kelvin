@@ -190,11 +190,16 @@ real simulator.
 - The result is the same on every run, so this is wrong physics, not
   non-determinism. Whether a simulated trajectory gets that close has not been
   examined.
-- Fixed (2026-11-29): `compute_accelerations` floors `dist_cubed` at the
-  smallest value whose `G / dist_cubed` fits in `i128`. Inputs that already fit
-  give identical output; only the previously wrapping cases change, and now
-  attract. Regression test `close_pair_attracts` fails without the floor. The
-  `QuotientRange.lean` statement is unchanged; the floor is not itself proved.
+- Fixed (2026-11-30): `compute_accelerations` floors `dist_cubed` so that both
+  `G / dist_cubed` and its product with the heavier mass of the pair fit in
+  `i128`. A first version covered only the quotient, and bodies of mass 1.25
+  still repelled (found by the Greptile review of pull request 93).
+- Apart from rounding at the boundary itself, inputs whose products already fit
+  give identical output. The previously wrapping cases change.
+- Regression test `close_pair_attracts` covers masses 1, 1.25 and 100.
+- Not covered: `G * mass` itself must fit in Q32.64. The floor is not proved
+  (`QuotientRange.lean` states only when the quotient fits), and whether the
+  `max` calls compile to branches on secret values has not been checked.
 - Superseded options: raising the softening to `2^45` raw, rejecting such
   separations, or saturating `Div` each change the output for the affected
   inputs, and the first changes it for every input.
