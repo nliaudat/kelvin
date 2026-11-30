@@ -92,7 +92,7 @@ v_i ← v_i + a_i × dt
 ### Properties
 
 - **Not symplectic**: Energy drifts secularly (grows over time)
-- **Not time-reversible**: Numerical dissipation creates one-way function
+- **Time-reversible in Q32.64**: run N steps, flip velocities, run N steps returns the initial state exactly (measured, TODO item 12); no one-way property is claimed
 - **Chaos amplification**: Lyapunov time ~10× shorter than Verlet
 - **Preferred for entropy generation**: Numerical instability is a feature
 

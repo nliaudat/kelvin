@@ -73,7 +73,7 @@ The security of Kelvin's KDF rests on the computational difficulty of inverting 
 - **Forward direction**: Given initial conditions, simulate N steps → trivial (O(N × n²) fixed-point operations).
 - **Reverse direction**: Given final state, recover initial conditions → computationally infeasible for N ≥ 3 due to:
   - Exponential divergence of nearby trajectories (Lyapunov exponent)
-  - Numerical dissipation in Euler integration (one-way information loss)
+  - (Withdrawn: Euler dissipation was claimed as one-way information loss; measurements in TODO item 12 show the integrator is invertible from enough snapshots)
   - SHAKE256 hashing of the final state (preimage resistance)
 
 ### 3.2 Entropy Source

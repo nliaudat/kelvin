@@ -230,7 +230,7 @@ impl OrbitalState {
     /// - **Numerical instability** = More entropy per step
     /// - **Energy drift** = Trajectory becomes unpredictable faster
     /// - **Chaos amplification** = Lyapunov time shorter (more entropy)
-    /// - **Harder to reverse** = One-way function property
+    /// - **Reversibility** = not shown to be hard (TODO item 12); one-wayness must come from output hashing/truncation
     ///
     /// Uses a smaller timestep (dt=0.001) than Verlet (dt=0.01) to maintain
     /// stability for ~1000+ steps while still amplifying chaos ~10x faster.

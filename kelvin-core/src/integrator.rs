@@ -109,7 +109,7 @@ pub fn compute_accelerations(bodies: &[OrbitalBody], softening: Fixed, g: Fixed)
 ///
 /// - **Numerical instability** = More entropy per step (energy drift amplifies chaos)
 /// - **Chaos amplification** = Lyapunov time ~10x shorter than Verlet
-/// - **Harder to reverse** = Numerical dissipation creates one-way function property
+/// - **Reversibility** = NOT shown to be hard: measurements (TODO item 12) invert both integrators from enough position snapshots; one-wayness must come from output hashing/truncation
 /// - **Faster divergence** = Same number of steps produces more trajectory divergence
 ///
 /// Verlet remains the default for backward compatibility. Use `--euler` to opt in.

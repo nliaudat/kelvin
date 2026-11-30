@@ -256,7 +256,7 @@ real simulator.
   from what the output reveals per step (hashing, truncation), which is
   the next thing to test.
 - Remaining:
-  - Fix the comments that claim otherwise: `kelvin-core/src/integrator.rs`
+  - Done (2026-11-30): the comments that claimed otherwise were corrected. Originally: `kelvin-core/src/integrator.rs`
     (`euler_step`, "Harder to reverse"), `kelvin-kdf/src/orbital_state.rs`
     ("Harder to reverse = One-way function property"),
     `proofs/specs/verlet_spec.md` ("Not time-reversible"), `THREAT_MODEL.md`
