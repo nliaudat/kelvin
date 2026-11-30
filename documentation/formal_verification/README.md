@@ -4,7 +4,7 @@ This directory documents what is and is not formally verified about the Kelvin
 cryptosystem.
 
 > **Read this first.** No cryptographic security claim in this repository is
-> currently machine-checked. What *is* machine-checked is 97 Lean theorems
+> currently machine-checked. What *is* machine-checked is 103 Lean theorems
 > (arithmetic, scheduling, framing, cycle detection and the behaviour of single
 > fixed-point operations) plus 46 Kani harnesses over fixed-point arithmetic,
 > model arithmetic, key derivation inputs, framing and loop invariants.
@@ -31,7 +31,7 @@ cryptosystem.
 
 ## What Lean checks
 
-97 theorems (70 in these modules, 27 in the entry point and legacy adapters),
+103 theorems (76 in these modules, 27 in the entry point and legacy adapters),
 with no `sorry`, `admit`, `axiom` or `native_decide`. The modules model the Rust
 code; the link between the two is by reading, not a verified refinement.
 
@@ -45,13 +45,13 @@ code; the link between the two is by reading, not a verified refinement.
 | [`PeriodDetection`](../../proofs/lean/src/KelvinProofs/PeriodDetection.lean) | Floyd loop invariants |
 | [`FloydCorrectness`](../../proofs/lean/src/KelvinProofs/FloydCorrectness.lean) | A transcription of `find_cycle` is sound, complete and terminating |
 | [`RoundingLoss`](../../proofs/lean/src/KelvinProofs/RoundingLoss.lean) | Which operands one `Div` or `Mul` merges |
-| [`QuotientRange`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) | When `G / dist_cubed` fits in Q32.64 |
+| [`QuotientRange`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) | When `G / dist_cubed` fits in Q32.64; the `dist_cubed` floor keeps the force factor and its products with the masses in range |
 
-## Latest results (2026-11-29)
+## Latest results (2026-11-30)
 
 | Check | Result |
 |-------|--------|
-| `lake build` | passes, 97 theorems |
+| `lake build` | passes, 103 theorems (2026-11-30) |
 | `docker/run-kani.sh --all` | 46 of 46 successful ([record](../../proofs/kani/RESULTS_2026-11-25.md)). Run on `0232d4e` plus the C1 harness changes; later edits to files with harnesses changed comments only |
 
 ## Findings (2026-11-29)
@@ -59,9 +59,9 @@ code; the link between the two is by reading, not a verified refinement.
 | Finding | State |
 |---------|-------|
 | "At least 1 bit lost per division" is false: with the default `G` the division is injective for `dist_cubed ≤ 6` (`RoundingLoss`) | C1 gaps 1 and 4 **withdrawn**, with the figures built on them; gap 2 (uniformity) too, because its test rejects it |
-| In very close encounters `G / dist_cubed` does not fit and `Div` keeps the low bits, so the force is wrong (`QuotientRange`; reproduced once in Rust) | **Not fixed**: [`TODO.md`](../../TODO.md), item 9 |
+| In very close encounters `G / dist_cubed` does not fit and `Div` keeps the low bits, so the force is wrong (`QuotientRange`; reproduced once in Rust) | **Fixed** by a floor on `dist_cubed` (pull request 93); the floor is proved in the model (`floor_mul_fits`), and `G * mass` is now checked at validation: [`TODO.md`](../../TODO.md), item 9 |
 | Flare scheme keys were related by a public value ([audit](../side_channel_audit_2026-11-29.md), by reading and one test) | **Fixed**; keys from `generate_fhe_key` changed. Not machine-checked |
-| The orbital reseed of Quantum (H) mode uses `f64` ([audit](../side_channel_audit_2026-11-29.md)) | **Open**: [`TODO.md`](../../TODO.md), item 11 |
+| Quantum (H) mode simulates its orbits in `f64`, not only the reseed ([audit](../side_channel_audit_2026-11-29.md)) | **Open**; a known-answer test now pins the x86_64 output: [`TODO.md`](../../TODO.md), item 11 |
 
 The side-channel audit measured no timing; no path is shown to be constant-time.
 

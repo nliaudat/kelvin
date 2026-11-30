@@ -32,7 +32,7 @@ Status vocabulary:
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 97 theorems (70 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 103 theorems (76 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -45,7 +45,7 @@ Self-contained, no Mathlib. 97 theorems (70 primary + 27 legacy adapters), no
 | `PeriodDetection.lean` | tortoise advances `k`, hare advances `2k` after `k` iterations |
 | `FloydCorrectness.lean` | `find_cycle` (transcribed): sound, complete, terminating; finds every cycle on `n` states within `n` steps |
 | `RoundingLoss.lean` | `Div` and `Mul` (modelled): which operands collide; default-`G` division injective for `dist_cubed ≤ 6` |
-| `QuotientRange.lean` | when `G / dist_cubed` fits in `i128`; the default softening does not guarantee it (open work 9) |
+| `QuotientRange.lean` | when `G / dist_cubed` fits in `i128`; the default softening does not guarantee it; the `dist_cubed` floor keeps `G / D` and its product with either mass in range when `G * mass` fits (`floor_mul_fits`, open work 9) |
 
 ### Kani (`docker/run-kani.sh`)
 
@@ -197,9 +197,17 @@ real simulator.
 - Apart from rounding at the boundary itself, inputs whose products already fit
   give identical output. The previously wrapping cases change.
 - Regression test `close_pair_attracts` covers masses 1, 1.25 and 100.
-- Not covered: `G * mass` itself must fit in Q32.64. The floor is not proved
-  (`QuotientRange.lean` states only when the quotient fits), and whether the
-  `max` calls compile to branches on secret values has not been checked.
+- Proved (2026-11-30): `floor_mul_fits` in `QuotientRange.lean`. For a divisor
+  at least the floor, `G / D` and its product with any mass up to the heavier
+  one fit in `i128`, provided `G * heavier` fits. The link to the Rust code
+  (`min_dist_cubed`, `Fixed::div`, `Fixed::mul`) is by reading.
+- Done (2026-11-30): `OrbitalConfig::validate` rejects a configuration where
+  `G` times any mass does not fit in Q32.64 (`ConfigError::GravityMassOverflow`),
+  which discharges that hypothesis for validated configurations.
+- Checked (2026-11-30): in a release build (rustc 1.97, x86_64) the `max` calls
+  compile to conditional moves (`cmovl`, `cmovle`, `cmovge`); the only jumps in
+  the pair loop are the fixed-count loops of `sqrt` and `Div`. Other targets and
+  compilers are not checked, and no timing was measured.
 - Superseded options: raising the softening to `2^45` raw, rejecting such
   separations, or saturating `Div` each change the output for the affected
   inputs, and the first changes it for every input.
@@ -215,8 +223,17 @@ real simulator.
 ### 11. Quantum (H) mode uses floating point
 - Found (2026-11-29): its orbital reseed runs in `f64`, outside the integer-only
   statement of `SECURITY.md` assumption 4.
-- Remaining: check bit-for-bit reproducibility across targets, or move the
-  reseed to Q32.64.
+- Found (2026-11-30): not only the reseed. The whole orbital simulation behind
+  Quantum mode (`kelvin-kdf/src/orbital_state.rs`) is `f64`. On the keystream
+  path it uses only `+`, `-`, `*`, `/` and `sqrt`, which IEEE 754 rounds
+  exactly, and Rust does not fuse them into FMA. So the output should match on
+  every target with binary64 hardware arithmetic; x87-only targets (i586) round
+  differently. `ln` appears only in `estimate_lyapunov`, which the keystream does
+  not call. This is an argument, not a test.
+- Done (2026-11-30): `test_known_answer_across_reseeds` pins the keystream across
+  eight orbital reseeds (x86_64 value).
+- Remaining: run that test on another target (aarch64, i686), or move the
+  simulation to Q32.64.
 
 ### 12. Neither integrator is hard to reverse
 - Found (2026-11-30): Q32.64 Verlet reverses bit for bit. Run N steps, flip

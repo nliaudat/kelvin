@@ -522,6 +522,26 @@ mod tests {
         assert_ne!(buf1, buf2);
     }
 
+    /// Known answer for the Quantum keystream, across orbital reseeds.
+    ///
+    /// The orbital simulation runs in `f64` (TODO item 11). It uses only
+    /// `+`, `-`, `*`, `/` and `sqrt`, which IEEE 754 rounds exactly, so the
+    /// output should be the same on every target with binary64 hardware
+    /// arithmetic. Running this test on another target checks that; a failure
+    /// there means the keystream is not portable.
+    #[test]
+    fn test_known_answer_across_reseeds() {
+        let mut q = KelvinQuantum::with_config(test_seed(), 100, 512, 10, 1024).unwrap();
+        let mut out = vec![0u8; 8192];
+        q.keystream_bytes(&mut out).unwrap();
+        assert!(q.reseed_count() > 2, "the test must cross orbital reseeds");
+        let digest = blake3::hash(&out);
+        assert_eq!(
+            digest.to_hex().as_str(),
+            "4aaf6eff98662fd18b34d762f52b6311ba4d9590c9af725245970714ec2dca3c"
+        );
+    }
+
     #[test]
     fn test_with_config_custom_params() {
         let quantum = KelvinQuantum::with_config(

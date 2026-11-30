@@ -322,6 +322,16 @@ impl OrbitalConfig {
             return Err(ConfigError::InvalidG { g: self.g, min_g: self.min_g, max_g: self.max_g });
         }
 
+        // ── G times each mass must fit in Q32.64 ──
+        // `compute_accelerations` floors `dist_cubed` from `G * mass`; that
+        // floor keeps the force factor in range only if this product itself
+        // fits (`floor_mul_fits` in proofs/lean/src/KelvinProofs/QuotientRange.lean).
+        for (i, body) in self.bodies.iter().enumerate() {
+            if !q64_product_fits(self.g, body.mass) {
+                return Err(ConfigError::GravityMassOverflow { body_index: i });
+            }
+        }
+
         // ── Stability thresholds ──
         if self.min_separation <= Fixed::ZERO {
             return Err(ConfigError::InvalidMinSeparation(self.min_separation));
@@ -724,6 +734,13 @@ pub enum ConfigError {
         /// Index of the offending body.
         body_index: usize,
     },
+
+    /// `G` times this body's mass does not fit in Q32.64.
+    #[error("G times the mass of body {body_index} exceeds the Q32.64 range")]
+    GravityMassOverflow {
+        /// Index of the offending body.
+        body_index: usize,
+    },
     /// Time step is outside acceptable bounds.
     #[error("time step {dt} is outside acceptable range [{min_dt}, {max_dt}]")]
     InvalidDt {
@@ -841,6 +858,123 @@ pub enum ConfigError {
         /// Index of the ejected body.
         body_index: usize,
     },
+}
+
+/// Whether the Q32.64 product `a * b`, rounded as `Fixed::mul` rounds it, has a
+/// magnitude below `2^127` raw, so that `Fixed::mul` returns it exactly.
+///
+/// Computes `|a| * |b| + 2^63` exactly in 256 bits. The rounded product is that
+/// value shifted right by 64, and it is below `2^127` exactly when the high
+/// 128-bit word is below `2^63`. Used only during validation, on public
+/// parameters, so it need not be constant-time.
+fn q64_product_fits(a: Fixed, b: Fixed) -> bool {
+    let a = a.to_raw().unsigned_abs();
+    let b = b.to_raw().unsigned_abs();
+    let mask = u128::from(u64::MAX);
+    let (a_hi, a_lo) = (a >> 64, a & mask);
+    let (b_hi, b_lo) = (b >> 64, b & mask);
+
+    // Each partial product is below 2^128 and the total below 2^254, so `hi`
+    // cannot overflow.
+    let mut lo = a_lo * b_lo;
+    let mut hi = a_hi * b_hi;
+    for mid in [a_hi * b_lo, a_lo * b_hi] {
+        let (sum, carry) = lo.overflowing_add(mid << 64);
+        lo = sum;
+        hi += (mid >> 64) + u128::from(carry);
+    }
+    let (_, carry) = lo.overflowing_add(1u128 << 63);
+    hi += u128::from(carry);
+    hi < (1u128 << 63)
+}
+
+#[cfg(test)]
+mod product_fit_tests {
+    use super::*;
+
+    /// Reference: the exact rounded product, computed in 256 bits by hand
+    /// with four u64 limbs.
+    fn reference_fits(a: Fixed, b: Fixed) -> bool {
+        let a = a.to_raw().unsigned_abs();
+        let b = b.to_raw().unsigned_abs();
+        let al = [a as u64, (a >> 64) as u64];
+        let bl = [b as u64, (b >> 64) as u64];
+        let mut limbs = [0u128; 5];
+        for (i, &x) in al.iter().enumerate() {
+            for (j, &y) in bl.iter().enumerate() {
+                let p = u128::from(x) * u128::from(y);
+                limbs[i + j] += p & u128::from(u64::MAX);
+                limbs[i + j + 1] += p >> 64;
+            }
+        }
+        limbs[0] += 1u128 << 63;
+        for k in 0..4 {
+            let c = limbs[k] >> 64;
+            limbs[k] &= u128::from(u64::MAX);
+            limbs[k + 1] += c;
+        }
+        // value >> 64 < 2^127  <=>  value < 2^191  <=>  limbs 3 and 4 are zero
+        // and limb 2 (bits 128..191) is below 2^63.
+        limbs[4] == 0 && limbs[3] == 0 && limbs[2] < (1u128 << 63)
+    }
+
+    #[test]
+    fn product_fit_matches_reference() {
+        let samples: [i128; 10] = [
+            0,
+            1,
+            1 << 63,
+            1 << 64,
+            (1 << 64) + 12345,
+            i128::MAX,
+            i128::MAX >> 1,
+            (1 << 127) / 40,
+            0x277A_7993_7C8B_BC00_00, // default G
+            -(1 << 70),
+        ];
+        for &a in &samples {
+            for &b in &samples {
+                let (fa, fb) = (Fixed::from_raw(a), Fixed::from_raw(b));
+                assert_eq!(
+                    q64_product_fits(fa, fb),
+                    reference_fits(fa, fb),
+                    "a = {a:#x}, b = {b:#x}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn product_fit_agrees_with_fixed_mul_when_it_fits() {
+        let g = Fixed::from_raw(0x277A_7993_7C8B_BC00_00);
+        for m in [1i64, 100, 1 << 20, 1 << 40] {
+            let mass = Fixed::from_int(m);
+            assert!(q64_product_fits(g, mass));
+            assert!((g * mass).to_raw() > 0);
+        }
+        // About 2^63 / 39.5 is the largest integer mass for the default G.
+        assert!(!q64_product_fits(g, Fixed::from_int(1i64 << 60)));
+    }
+
+    #[test]
+    fn validate_rejects_gravity_mass_overflow() {
+        let big = Fixed::from_int(1i64 << 60);
+        let mut bodies = alloc::vec![OrbitalBody::new(big, Vec3::ZERO, Vec3::ZERO)];
+        for k in 1..5 {
+            let p = Vec3::new(Fixed::from_int(10 * k), Fixed::from_int(k), Fixed::ZERO);
+            bodies.push(OrbitalBody::new(Fixed::ONE, p, Vec3::ZERO));
+        }
+        let err = OrbitalConfig::new(
+            bodies,
+            100,
+            10,
+            kelvin_core::DEFAULT_DT,
+            Fixed::from_raw(1 << 44),
+            Fixed::from_int(40),
+        )
+        .unwrap_err();
+        assert!(matches!(err, ConfigError::GravityMassOverflow { body_index: 0 }), "{err:?}");
+    }
 }
 
 // ============================================================================

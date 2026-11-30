@@ -75,7 +75,7 @@ docs are real.
 | `src/entropy_extraction/Shake256Extraction.lean` | Legacy adapter: framing, conditional separation |
 | `src/key_schedule/HKDFDerivation.lean` | Legacy adapter: info-string injectivity |
 
-97 theorems in total: 70 in the primary modules, 27 in the entry point and the
+103 theorems in total: 76 in the primary modules, 27 in the entry point and the
 legacy adapters.
 
 ## What is proved
@@ -114,7 +114,10 @@ These are facts about the integer model, and each one is checked by the kernel:
   `dist_sq ≥ 48,441,734` raw units. The default softening only guarantees
   `dist_sq ≥ 2^24`, **below that threshold**: there `Div` keeps the low 128 bits
   of a larger quotient. A softening of at least `2^45` raw units (twice the
-  default) would keep every quotient in range.
+  default) would keep every quotient in range. The floor that
+  `compute_accelerations` now puts on `dist_cubed`, `(G·m >> 63) + 1` with `m`
+  the heavier mass (at least 1.0), keeps `G / D` and its product with either
+  mass in range whenever `G·m` fits (`floor_mul_fits`).
 - **`LyapunovExponents` (legacy)** — the Kaplan–Yorke dimension `j + S/g` is at
   least `j` and non-negative when `S ≥ 0` and `g > 0`. Nothing about the
   measured exponent.
