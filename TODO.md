@@ -255,8 +255,9 @@ real simulator.
 - Consequence: one-wayness cannot come from the integrator. It has to come
   from what the output reveals per step (hashing, truncation), which is
   the next thing to test.
+- Done (2026-12-01): comments claiming otherwise fixed in the places below.
 - Remaining:
-  - Fix the comments that claim otherwise: `kelvin-core/src/integrator.rs`
+  - (done) Fix the comments that claim otherwise: `kelvin-core/src/integrator.rs`
     (`euler_step`, "Harder to reverse"), `kelvin-kdf/src/orbital_state.rs`
     ("Harder to reverse = One-way function property"),
     `proofs/specs/verlet_spec.md` ("Not time-reversible"), `THREAT_MODEL.md`
