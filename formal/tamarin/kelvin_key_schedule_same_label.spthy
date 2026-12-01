@@ -1,0 +1,56 @@
+theory KelvinKeyScheduleSameLabel
+begin
+
+/*
+  Control for kelvin_key_schedule.spthy: identical, except that the nonce is
+  derived with the key label. The public nonce then equals the key, and
+  Tamarin must falsify the secrecy lemmas. If it did not, the main model would
+  be too weak to show domain separation.
+*/
+
+builtins: hashing
+functions: kdf/2
+
+rule Schedule:
+    let s1 = ~s
+        s2 = h(<'kelvin-reseed-v1', s1>)
+        s3 = h(<'kelvin-reseed-v1', s2>)
+    in
+    [ Fr(~s) ]
+  --[ Keys(kdf(s1, 'kelvin-hkdf-key-v1'),
+           kdf(s2, 'kelvin-hkdf-key-v1'),
+           kdf(s3, 'kelvin-hkdf-key-v1')),
+      Seeds(s1, s2, s3) ]->
+    [ Out(kdf(s1, 'kelvin-hkdf-key-v1')),
+      Out(kdf(s2, 'kelvin-hkdf-key-v1')),
+      Out(kdf(s3, 'kelvin-hkdf-key-v1')),
+      !S1(s1), !S2(s2), !S3(s3) ]
+
+rule RevealSeed1: [ !S1(s) ] --[ Reveal1(s) ]-> [ Out(s) ]
+rule RevealSeed2: [ !S2(s) ] --[ Reveal2(s) ]-> [ Out(s) ]
+rule RevealSeed3: [ !S3(s) ] --[ Reveal3(s) ]-> [ Out(s) ]
+
+lemma seed1_needs_seed1:
+  "All s1 s2 s3 #i #k. Seeds(s1, s2, s3) @ i & K(s1) @ k ==>
+     Ex #r. Reveal1(s1) @ r"
+
+lemma key1_needs_seed1:
+  "All k1 k2 k3 #i #k. Keys(k1, k2, k3) @ i & K(k1) @ k ==>
+     Ex s #r. Reveal1(s) @ r"
+
+lemma key2_needs_seed1_or_2:
+  "All k1 k2 k3 #i #k. Keys(k1, k2, k3) @ i & K(k2) @ k ==>
+     (Ex s #r. Reveal1(s) @ r) | (Ex s #r. Reveal2(s) @ r)"
+
+lemma key3_needs_any_seed:
+  "All k1 k2 k3 #i #k. Keys(k1, k2, k3) @ i & K(k3) @ k ==>
+     (Ex s #r. Reveal1(s) @ r) | (Ex s #r. Reveal2(s) @ r)
+     | (Ex s #r. Reveal3(s) @ r)"
+
+lemma executable:
+  exists-trace
+  "Ex k1 k2 k3 #i. Keys(k1, k2, k3) @ i
+     & not (Ex s #r. Reveal1(s) @ r) & not (Ex s #r. Reveal2(s) @ r)
+     & not (Ex s #r. Reveal3(s) @ r)"
+
+end

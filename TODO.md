@@ -198,8 +198,16 @@ real simulator.
   EasyCrypt, Z3/CVC5, Rust analysis).
 - Smoke tests: `formal/` and `scripts/formal-tools.ps1`.
 - Tamarin nonce models: reuse is falsified (attack), fresh nonces verified.
-- Remaining: write Kelvin-specific models for the handshake, domain tags, and
-  orbital-state compromise. Smoke tests are not proofs.
+- Done (2026-12-01): `formal/tamarin/kelvin_key_schedule.spthy` models
+  `KeySchedule::next_key` (HKDF key and nonce labels, BLAKE3 reseed) over three
+  epochs, with every nonce public and any seed stealable. Tamarin 1.12 verifies
+  forward secrecy (stealing seed i exposes keys i, i+1, …, never an earlier key
+  or seed) and that public nonces do not give keys. The control model with one
+  label for key and nonce is falsified, as it should be. The model is symbolic
+  (perfect hash and PRF) and bounded to three epochs; an unbounded version with
+  an induction lemma did not terminate.
+- Remaining: models for the handshake (`kelvin-kdf/src/asymmetric.rs`) and
+  for orbital-state compromise. Smoke tests are not proofs.
 
 ### 8. Dependency advisories — resolved
 - `pyo3` bumped to 0.29.3 (`kelvin-pyo3`); `ml-dsa 0.0.4` removed as an unused

@@ -1,0 +1,83 @@
+theory KelvinKeySchedule
+begin
+
+/*
+  Symbolic model of KeySchedule::next_key (kelvin-kdf/src/schedule.rs),
+  unrolled for three keys.
+
+    key_i    = HKDF-SHA3-512(seed_i, "kelvin-hkdf-key-v1"   || i)
+    nonce_i  = HKDF-SHA3-512(seed_i, "kelvin-hkdf-nonce-v1" || i)
+    seed_i+1 = BLAKE3("kelvin-reseed-v1" || seed_i || step)
+
+  Modelling choices:
+  - HKDF-Expand is a free function `kdf/2`: the adversary can apply it only to
+    a seed it knows. BLAKE3 is the one-way function `h`.
+  - The index i and the step counter are public; they are left out of the
+    terms because they add no secrecy in the symbolic model.
+  - Every nonce is sent in the clear.
+  - The adversary may steal any of the three seeds (RevealSeed1..3).
+  - Three epochs, not an unbounded chain: an unbounded version with an
+    induction lemma did not terminate in Tamarin 1.12. The step from one
+    epoch to the next is the same for every i, so three epochs show the
+    pattern; the general claim is by that argument, not machine-checked.
+
+  Lemmas (all-traces):
+  - key1_needs_seed1, key2_needs_seed1_or_2, key3_needs_any_seed: forward
+    secrecy. Stealing seed i exposes keys i, i+1, ...; never an earlier key.
+  - seed1_needs_seed1: stealing seed 2 or 3 does not give seed 1 (one-way
+    reseeding).
+  Lemma (exists-trace):
+  - executable: all three keys are derived with no seed stolen.
+
+  The nonce of every epoch is public in all lemmas, so they also show that the
+  two HKDF labels keep keys and nonces apart. The control model
+  kelvin_key_schedule_same_label.spthy uses one label for both, and there
+  key1_needs_seed1 is falsified.
+*/
+
+builtins: hashing
+functions: kdf/2
+
+rule Schedule:
+    let s1 = ~s
+        s2 = h(<'kelvin-reseed-v1', s1>)
+        s3 = h(<'kelvin-reseed-v1', s2>)
+    in
+    [ Fr(~s) ]
+  --[ Keys(kdf(s1, 'kelvin-hkdf-key-v1'),
+           kdf(s2, 'kelvin-hkdf-key-v1'),
+           kdf(s3, 'kelvin-hkdf-key-v1')),
+      Seeds(s1, s2, s3) ]->
+    [ Out(kdf(s1, 'kelvin-hkdf-nonce-v1')),
+      Out(kdf(s2, 'kelvin-hkdf-nonce-v1')),
+      Out(kdf(s3, 'kelvin-hkdf-nonce-v1')),
+      !S1(s1), !S2(s2), !S3(s3) ]
+
+rule RevealSeed1: [ !S1(s) ] --[ Reveal1(s) ]-> [ Out(s) ]
+rule RevealSeed2: [ !S2(s) ] --[ Reveal2(s) ]-> [ Out(s) ]
+rule RevealSeed3: [ !S3(s) ] --[ Reveal3(s) ]-> [ Out(s) ]
+
+lemma seed1_needs_seed1:
+  "All s1 s2 s3 #i #k. Seeds(s1, s2, s3) @ i & K(s1) @ k ==>
+     Ex #r. Reveal1(s1) @ r"
+
+lemma key1_needs_seed1:
+  "All k1 k2 k3 #i #k. Keys(k1, k2, k3) @ i & K(k1) @ k ==>
+     Ex s #r. Reveal1(s) @ r"
+
+lemma key2_needs_seed1_or_2:
+  "All k1 k2 k3 #i #k. Keys(k1, k2, k3) @ i & K(k2) @ k ==>
+     (Ex s #r. Reveal1(s) @ r) | (Ex s #r. Reveal2(s) @ r)"
+
+lemma key3_needs_any_seed:
+  "All k1 k2 k3 #i #k. Keys(k1, k2, k3) @ i & K(k3) @ k ==>
+     (Ex s #r. Reveal1(s) @ r) | (Ex s #r. Reveal2(s) @ r)
+     | (Ex s #r. Reveal3(s) @ r)"
+
+lemma executable:
+  exists-trace
+  "Ex k1 k2 k3 #i. Keys(k1, k2, k3) @ i
+     & not (Ex s #r. Reveal1(s) @ r) & not (Ex s #r. Reveal2(s) @ r)
+     & not (Ex s #r. Reveal3(s) @ r)"
+
+end

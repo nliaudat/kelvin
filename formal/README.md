@@ -9,6 +9,8 @@ are deliberately trivial.
 | `tamarin/kelvin_smoke.spthy` | Tamarin | a generated key is never learned by the adversary |
 | `tamarin/nonce_reuse.spthy` | Tamarin | reusing `(config, nonce)` leaks the message (expected **falsified**) |
 | `tamarin/nonce_fresh.spthy` | Tamarin | fresh nonces keep the message secret (expected **verified**) |
+| `tamarin/kelvin_key_schedule.spthy` | Tamarin | `KeySchedule::next_key`, three epochs: forward secrecy (a stolen seed never gives an earlier seed or key) and key/nonce domain separation with public nonces (expected **verified**, 5 lemmas) |
+| `tamarin/kelvin_key_schedule_same_label.spthy` | Tamarin | control: one HKDF label for key and nonce (expected key lemmas **falsified**) |
 | `easycrypt/smoke.ec` | EasyCrypt | the prover and SMT backend run |
 
 The two `nonce_*` models are a matched pair: the first demonstrates the
