@@ -117,6 +117,25 @@ real simulator.
 - Formalise the Padé error bound against a reference `ln`.
 - Alternatively, state the discrete-vs-continuous bound as an assumption and
   document it as such.
+- Found (2026-12-01): the `ln(10)` constant in `LyapunovEstimator::estimate`
+  (`kelvin-kdf/src/lyapunov.rs`, `Fixed::from_parts(2, 0x4D763776AAA2C000)`) is
+  above the true `ln(10)` by about 4,004 raw units (2.2e-16); it looks like an
+  `f64` value rounded up. The comment says the estimate always underestimates
+  `ln(ratio)` (fail-closed). That holds for the other parts:
+  - Padé `2(x-1)/(x+1) ≤ ln x` for `x ≥ 1`: with `z = (x-1)/(x+1)`,
+    `ln x = 2(z + z³/3 + z⁵/5 + …)`, and every term is non-negative
+    (argument, not machine-checked: the Lean suite has no real `ln`);
+  - `x /= 10` and the final division both round down, and Padé increases
+    with `x`, so rounding only lowers the estimate.
+
+  It fails for the constant: for a ratio just above a power of ten (≥ 100),
+  the Padé error `≈ δ³/12` at `x = 1 + δ` can be smaller than `k · 2.2e-16`, so the
+  estimate exceeds `ln(ratio)` by at most `k · 2.2e-16`. The effect on the
+  Lyapunov time is at most about one step.
+- Fix (not applied; needs `cargo test`): use the floor of `ln(10) · 2^64`,
+  `Fixed::from_parts(2, 0x4D763776AAA2B05B)` (computed to 60 digits). It can
+  change `min_chaos_steps`, and with it `safe_steps` in the key schedule, by
+  one step for the affected configurations.
 
 ### 2. C4 — Keystream indistinguishability
 - Write the game sequence and the two hybrid bounds explicitly.
