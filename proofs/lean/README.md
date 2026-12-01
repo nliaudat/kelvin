@@ -75,7 +75,7 @@ docs are real.
 | `src/entropy_extraction/Shake256Extraction.lean` | Legacy adapter: framing, conditional separation |
 | `src/key_schedule/HKDFDerivation.lean` | Legacy adapter: info-string injectivity |
 
-107 theorems in total: 80 in the primary modules, 27 in the entry point and the
+114 theorems in total: 87 in the primary modules, 27 in the entry point and the
 legacy adapters.
 
 ## What is proved

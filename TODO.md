@@ -32,7 +32,7 @@ Status vocabulary:
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 107 theorems (80 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 114 theorems (87 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -149,9 +149,13 @@ real simulator.
   min-entropy drops by at most `log2` of that. Default `G`: at most 1 bit up to
   `dist_cubed = 8.0`, under 35 bits up to `2^20`. The step from the count to
   min-entropy is by reading.
-- Remaining: this is one division with `G` fixed. Nothing yet composes it over
-  the operations of a Verlet step or a trajectory, where operands depend on
-  each other. A lower bound (that information *is* lost) is not claimed.
+- Done (2026-12-01): along a chain of steps that each have one varying input,
+  the first monotone, fibre widths multiply, so the min-entropy losses add
+  (`fibreWidth_comp`).
+- Remaining: a Verlet step is not such a chain. `dx * factor` and the sums over
+  bodies take two inputs that both depend on the state, which this does not
+  cover; nor does it cover an antitone first step (`G / dist_cubed`, varying
+  the divisor). A lower bound (that information *is* lost) is not claimed.
 
 ### 5. C3 — Quantum reduction
 - Keep the argument in prose; it depends on Grover optimality and the

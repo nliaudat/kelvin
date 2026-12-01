@@ -40,7 +40,12 @@ With the dividend `g` fixed and the divisor `d` varying, as in
   fewer than `2^35` up to `2^20` (`default_g_span_up_to_8`,
   `default_g_span_up_to_2_20`). For any distribution of `dist_cubed` on that
   range, one division lowers the min-entropy by at most the log of that count
-  (this last step by reading).
+  (this last step by reading);
+* along a chain of steps with one varying input, where the first is monotone,
+  fibre widths multiply, so min-entropy losses add (`fibreWidth_comp`); `Mul`
+  and `Div` are monotone in the varying operand (`mulMag_monotone`,
+  `divMag_monotone`), and division by an integer `k` has width `k`
+  (`divMag_integer_width`, `two_integer_divisions_width`).
 
 ## What is not proved
 
@@ -295,5 +300,105 @@ theorem default_g_span_up_to_2_20 {d₁ d₂ : Nat} (hd₁ : 0 < d₁) (h12 : d�
     (by decide) hq
   have e : (2 ^ 84 - 1) / 694511667235003 < 2 ^ 35 := by decide
   omega
+
+/-! ## Losses along a chain of one-input steps add (open item C1)
+
+A step `f` that is monotone in its input, and whose fibres span fewer than `W`
+inputs, is the shape of `Mul` by a fixed factor and of `Div` by a fixed divisor.
+Running two such steps one after the other gives fibres spanning fewer than
+`W₁ * W₂` inputs: in bits, the min-entropy losses add. Only the first step has
+to be monotone. A first step that is antitone (`Div` with the divisor as input)
+needs the mirror-image argument, which is not written here.
+
+This covers chains where each step has one varying input. It does not cover a
+step whose operands both depend on the state, as in `dx * factor` within a
+Verlet step. -/
+
+/-- `f` never decreases. -/
+def Monotone (f : Nat → Nat) : Prop := ∀ a b, a ≤ b → f a ≤ f b
+
+/-- Every fibre of `f` spans fewer than `W` inputs. -/
+def FibreWidth (f : Nat → Nat) (W : Nat) : Prop :=
+  ∀ a b, a ≤ b → f a = f b → b - a < W
+
+/-- Inputs whose images differ by at most `n` span at most `(n + 1) * W`
+points. -/
+theorem span_of_image_gap {f : Nat → Nat} {W : Nat} (hf : Monotone f)
+    (hw : FibreWidth f W) :
+    ∀ n a b, a ≤ b → f b - f a ≤ n → b - a + 1 ≤ (n + 1) * W := by
+  intro n
+  induction n with
+  | zero =>
+    intro a b hab hgap
+    have : f a = f b := by have := hf a b hab; omega
+    have := hw a b hab this
+    omega
+  | succ n ih =>
+    intro a b hab hgap
+    by_cases hb : b < a + W
+    · have : W ≤ (n + 1 + 1) * W := Nat.le_mul_of_pos_left W (by omega)
+      omega
+    · -- the point `a + W` already has a larger image than `a`
+      have hc : a + W ≤ b := by omega
+      have hfa : f a < f (a + W) := by
+        have h1 := hf a (a + W) (by omega)
+        rcases Nat.lt_or_eq_of_le h1 with h | h
+        · exact h
+        · have := hw a (a + W) (by omega) h
+          omega
+      have hfb := hf (a + W) b hc
+      have := ih (a + W) b hc (by omega)
+      have e : (n + 1 + 1) * W = (n + 1) * W + W := by
+        rw [Nat.add_mul, Nat.one_mul]
+      omega
+
+/-- **Composition.** A monotone step with fibre width `W₁` followed by any step
+with fibre width `W₂` gives a chain with fibre width `W₁ * W₂`. -/
+theorem fibreWidth_comp {f g : Nat → Nat} {W₁ W₂ : Nat}
+    (hf : Monotone f) (hwf : FibreWidth f W₁) (hwg : FibreWidth g W₂) :
+    FibreWidth (fun x => g (f x)) (W₁ * W₂) := by
+  intro a b hab hgf
+  have hfab := hf a b hab
+  have hgap : f b - f a < W₂ := by
+    have := hwg (f a) (f b) hfab hgf
+    exact this
+  have := span_of_image_gap hf hwf (W₂ - 1) a b hab (by omega)
+  have e : (W₂ - 1 + 1) * W₁ = W₁ * W₂ := by
+    rw [Nat.sub_add_cancel (by omega), Nat.mul_comm]
+  omega
+
+/-- Monotone steps compose to a monotone step. -/
+theorem monotone_comp {f g : Nat → Nat} (hf : Monotone f) (hg : Monotone g) :
+    Monotone (fun x => g (f x)) :=
+  fun a b h => hg _ _ (hf a b h)
+
+/-- `Mul` by a fixed factor is monotone in the other operand. -/
+theorem mulMag_monotone (c : Nat) : Monotone (fun a => mulMag a c) := by
+  intro a₁ a₂ h
+  unfold mulMag
+  exact Nat.div_le_div_right (Nat.add_le_add_right (Nat.mul_le_mul_right c h) _)
+
+/-- `Div` by a fixed divisor is monotone in the dividend. -/
+theorem divMag_monotone (b : Nat) : Monotone (fun a => divMag a b) := by
+  intro a₁ a₂ h
+  unfold divMag
+  exact Nat.div_le_div_right (Nat.mul_le_mul_right _ h)
+
+/-- Division by an integer `k` has fibres of width `k`. -/
+theorem divMag_integer_width {k : Nat} (hk : 0 < k) :
+    FibreWidth (fun a => divMag a (k * scale)) k := by
+  intro a b hab h
+  simp only [divMag_integer] at h
+  have h1 : a / k * k ≤ a := Nat.div_mul_le_self a k
+  have h2 : b < k * (b / k + 1) := Nat.lt_mul_div_succ b hk
+  rw [← h, Nat.mul_add, Nat.mul_one, Nat.mul_comm k] at h2
+  omega
+
+/-- Example: dividing by `k₁` and then by `k₂` (as integers) has fibres of width
+`k₁ * k₂`, so at most `log2 (k₁ * k₂)` bits are lost. -/
+theorem two_integer_divisions_width {k₁ k₂ : Nat} (h₁ : 0 < k₁) (h₂ : 0 < k₂) :
+    FibreWidth (fun a => divMag (divMag a (k₁ * scale)) (k₂ * scale)) (k₁ * k₂) :=
+  fibreWidth_comp (divMag_monotone _) (divMag_integer_width h₁)
+    (divMag_integer_width h₂)
 
 end KelvinProofs.RoundingLoss
