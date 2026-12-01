@@ -24,7 +24,7 @@ Status vocabulary:
 | 1 | C2 — Lyapunov spectrum | **Open** | No formal model of the estimator. `proofs/kani/lyapunov_proofs.rs` is an unintegrated template. |
 | 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. |
 | 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). Not measured, not proved. |
-| 4 | C1 — Information-loss aggregation | **Partial** | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. No accounting over a Verlet step. |
+| 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. No accounting over a Verlet step. |
 | 5 | C3 — Quantum reduction | **Open** | Informal Grover/Ambainis argument only. |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 20,000 steps on one configuration; not proved). |
 
@@ -32,13 +32,13 @@ Status vocabulary:
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 119 theorems (92 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 123 theorems (96 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
 |--------|--------|
 | `FixedPoint.lean` | `i128` overflow-freedom for bounded add/sub; `a / b * b + a % b = a`; remainder range |
-| `Integrator.lean` | drift uses post-kick velocity; half-step kicks; exact reversibility; `simulate 0 = id` |
+| `Integrator.lean` | drift uses post-kick velocity; half-step kicks; exact reversibility; `simulate 0 = id`; with rounding and any acceleration function, the step has an exact inverse, so any number of steps is injective, and velocity reversal runs it backwards when the drift rounds symmetrically |
 | `Gravity.lean` | pairwise momentum cancellation; zero-mass body exerts no force |
 | `KeySchedule.lean` | distinct indices ⇒ distinct info strings; conditional key uniqueness |
 | `Entropy.lean` | distinct tags ⇒ distinct framed inputs; conditional XOF separation |
@@ -174,6 +174,22 @@ real simulator.
 - Remaining: a Verlet step is not such a chain. `dx * factor` and the sums over
   bodies take two inputs that both depend on the state, which this does not
   cover. A lower bound (that information *is* lost) is not claimed.
+- Done (2026-12-01): **at the level of the whole state, a Verlet step loses
+  nothing.** `Integrator.lean` (`unstepR_stepR`, `iterate_stepR_injective`)
+  proves that the step as the Rust code rounds it, with the acceleration,
+  half-kick and drift as arbitrary functions, has an exact inverse, so any
+  number of steps is injective on the full state (positions and velocities of
+  every body). The rounding losses inside one operation, bounded above, are
+  recovered from the variables the step keeps. They do not aggregate across
+  steps: the min-entropy of the full state is preserved exactly. Information can
+  only be lost where the state is reduced: the extraction that hashes or
+  truncates it. This matches the bit-for-bit reversal observed on 2026-11-30
+  over 1,000,000 steps on a chaotic 5-body configuration (the test,
+  `verlet_reversal.rs`, was written in a cloud clone and is not in the
+  repository).
+- Consequence: any claim that the integration itself is one-way, or that
+  information loss accumulates with the number of steps, is false for the full
+  state. One-wayness has to come from the extraction.
 - Done (2026-12-01): an antitone first step on a range (`fibreWidth_comp_anti`).
   `(G / dist_cubed) * mass` with mass at least 1.0 merges no more values of
   `dist_cubed` than the division alone (`force_factor_times_mass_span`).
