@@ -4,7 +4,7 @@ This directory documents what is and is not formally verified about the Kelvin
 cryptosystem.
 
 > **Read this first.** No cryptographic security claim in this repository is
-> currently machine-checked. What *is* machine-checked is 114 Lean theorems
+> currently machine-checked. What *is* machine-checked is 119 Lean theorems
 > (arithmetic, scheduling, framing, cycle detection and the behaviour of single
 > fixed-point operations) plus 46 Kani harnesses over fixed-point arithmetic,
 > model arithmetic, key derivation inputs, framing and loop invariants.
@@ -31,7 +31,7 @@ cryptosystem.
 
 ## What Lean checks
 
-114 theorems (87 in these modules, 27 in the entry point and legacy adapters),
+119 theorems (92 in these modules, 27 in the entry point and legacy adapters),
 with no `sorry`, `admit`, `axiom` or `native_decide`. The modules model the Rust
 code; the link between the two is by reading, not a verified refinement.
 
@@ -51,7 +51,7 @@ code; the link between the two is by reading, not a verified refinement.
 
 | Check | Result |
 |-------|--------|
-| `lake build` | passes, 114 theorems (2026-12-01) |
+| `lake build` | passes, 119 theorems (2026-12-01) |
 | `docker/run-kani.sh --all` | 46 of 46 successful ([record](../../proofs/kani/RESULTS_2026-11-25.md)). Run on `0232d4e` plus the C1 harness changes; later edits to files with harnesses changed comments only |
 
 ## Findings (2026-11-29)

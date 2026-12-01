@@ -45,7 +45,11 @@ With the dividend `g` fixed and the divisor `d` varying, as in
   fibre widths multiply, so min-entropy losses add (`fibreWidth_comp`); `Mul`
   and `Div` are monotone in the varying operand (`mulMag_monotone`,
   `divMag_monotone`), and division by an integer `k` has width `k`
-  (`divMag_integer_width`, `two_integer_divisions_width`).
+  (`divMag_integer_width`, `two_integer_divisions_width`);
+* the same with an antitone first step on a range (`fibreWidth_comp_anti`). For
+  the force factor times a mass of at least 1.0, as in `compute_accelerations`,
+  the result merges no more values of `dist_cubed` than the division alone
+  (`force_factor_times_mass_span`).
 
 ## What is not proved
 
@@ -307,8 +311,8 @@ A step `f` that is monotone in its input, and whose fibres span fewer than `W`
 inputs, is the shape of `Mul` by a fixed factor and of `Div` by a fixed divisor.
 Running two such steps one after the other gives fibres spanning fewer than
 `W₁ * W₂` inputs: in bits, the min-entropy losses add. Only the first step has
-to be monotone. A first step that is antitone (`Div` with the divisor as input)
-needs the mirror-image argument, which is not written here.
+to be monotone. A first step that is antitone on a range (`Div` with the divisor
+as input, on `1 .. U`) is handled by the mirror-image argument further down.
 
 This covers chains where each step has one varying input. It does not cover a
 step whose operands both depend on the state, as in `dx * factor` within a
@@ -400,5 +404,84 @@ theorem two_integer_divisions_width {k₁ k₂ : Nat} (h₁ : 0 < k₁) (h₂ : 
     FibreWidth (fun a => divMag (divMag a (k₁ * scale)) (k₂ * scale)) (k₁ * k₂) :=
   fibreWidth_comp (divMag_monotone _) (divMag_integer_width h₁)
     (divMag_integer_width h₂)
+
+/-- Mirror image of `span_of_image_gap`, for a step that never increases on
+`L .. U`. -/
+theorem span_of_image_gap_anti {f : Nat → Nat} {W L U : Nat}
+    (hf : ∀ a b, L ≤ a → a ≤ b → b ≤ U → f b ≤ f a)
+    (hw : ∀ a b, L ≤ a → a ≤ b → b ≤ U → f a = f b → b - a < W) :
+    ∀ n a b, L ≤ a → a ≤ b → b ≤ U → f a - f b ≤ n → b - a + 1 ≤ (n + 1) * W := by
+  intro n
+  induction n with
+  | zero =>
+    intro a b hL hab hU hgap
+    have : f a = f b := by have := hf a b hL hab hU; omega
+    have := hw a b hL hab hU this
+    omega
+  | succ n ih =>
+    intro a b hL hab hU hgap
+    by_cases hb : b < a + W
+    · have : W ≤ (n + 1 + 1) * W := Nat.le_mul_of_pos_left W (by omega)
+      omega
+    · have hc : a + W ≤ b := by omega
+      have hfa : f (a + W) < f a := by
+        have h1 := hf a (a + W) hL (by omega) (by omega)
+        rcases Nat.lt_or_eq_of_le h1 with h | h
+        · exact h
+        · have := hw a (a + W) hL (by omega) (by omega) h.symm
+          omega
+      have hfb := hf (a + W) b (by omega) hc hU
+      have := ih (a + W) b (by omega) hc hU (by omega)
+      have e : (n + 1 + 1) * W = (n + 1) * W + W := by
+        rw [Nat.add_mul, Nat.one_mul]
+      omega
+
+/-- **Composition with an antitone first step.** If `f` never increases on
+`L .. U` and its fibres there span fewer than `W₁` inputs, and `g` has fibre
+width `W₂`, then the fibres of `g ∘ f` on `L .. U` span fewer than `W₁ * W₂`. -/
+theorem fibreWidth_comp_anti {f g : Nat → Nat} {W₁ W₂ L U : Nat}
+    (hf : ∀ a b, L ≤ a → a ≤ b → b ≤ U → f b ≤ f a)
+    (hwf : ∀ a b, L ≤ a → a ≤ b → b ≤ U → f a = f b → b - a < W₁)
+    (hwg : FibreWidth g W₂) :
+    ∀ a b, L ≤ a → a ≤ b → b ≤ U → g (f a) = g (f b) → b - a < W₁ * W₂ := by
+  intro a b hL hab hU hgf
+  have hfab := hf a b hL hab hU
+  have hgap : f a - f b < W₂ := hwg (f b) (f a) hfab hgf.symm
+  have := span_of_image_gap_anti hf hwf (W₂ - 1) a b hL hab hU (by omega)
+  have e : (W₂ - 1 + 1) * W₁ = W₁ * W₂ := by
+    rw [Nat.sub_add_cancel (by omega), Nat.mul_comm]
+  omega
+
+/-- `G / d` never increases as the divisor `d` grows. -/
+theorem divMag_antitone (g : Nat) {a b : Nat} (ha : 0 < a) (hab : a ≤ b) :
+    divMag g b ≤ divMag g a := by
+  unfold divMag
+  exact Nat.div_le_div_left hab ha
+
+/-- `Mul` by a factor of at least `1.0` has fibres of width 1. -/
+theorem mulMag_width_one {c : Nat} (hc : scale ≤ c) :
+    FibreWidth (fun a => mulMag a c) 1 := by
+  intro a b _ h
+  have := mul_injective hc h
+  omega
+
+/-- **The force factor times a mass**, as in `compute_accelerations`:
+`(G / dist_cubed) * m` with `m ≥ 1.0` and `dist_cubed` in `1 .. U`. Two values
+of `dist_cubed` with the same result differ by at most `(U - 1) / k`, where
+`k * U ≤ G * 2^64`: multiplying by the mass loses nothing more than the
+division. -/
+theorem force_factor_times_mass_span {G U k c d₁ d₂ : Nat} (hk : 0 < k)
+    (hkU : k * U ≤ G * scale) (hc : scale ≤ c)
+    (hd₁ : 1 ≤ d₁) (h12 : d₁ ≤ d₂) (hU : d₂ ≤ U)
+    (h : mulMag (divMag G d₁) c = mulMag (divMag G d₂) c) :
+    d₂ - d₁ ≤ (U - 1) / k := by
+  have hw := fibreWidth_comp_anti (f := fun d => divMag G d)
+    (g := fun a => mulMag a c) (W₁ := (U - 1) / k + 1) (W₂ := 1) (L := 1) (U := U)
+    (fun a b hL hab _ => divMag_antitone G (by omega) hab)
+    (fun a b hL hab hb hq => by
+      have := divisor_fibre_span (N := G * scale) hk (by omega) hab hb hkU hq
+      omega)
+    (mulMag_width_one hc) d₁ d₂ hd₁ h12 hU h
+  omega
 
 end KelvinProofs.RoundingLoss

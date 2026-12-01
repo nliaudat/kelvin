@@ -32,7 +32,7 @@ Status vocabulary:
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 114 theorems (87 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 119 theorems (92 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -154,8 +154,10 @@ real simulator.
   (`fibreWidth_comp`).
 - Remaining: a Verlet step is not such a chain. `dx * factor` and the sums over
   bodies take two inputs that both depend on the state, which this does not
-  cover; nor does it cover an antitone first step (`G / dist_cubed`, varying
-  the divisor). A lower bound (that information *is* lost) is not claimed.
+  cover. A lower bound (that information *is* lost) is not claimed.
+- Done (2026-12-01): an antitone first step on a range (`fibreWidth_comp_anti`).
+  `(G / dist_cubed) * mass` with mass at least 1.0 merges no more values of
+  `dist_cubed` than the division alone (`force_factor_times_mass_span`).
 
 ### 5. C3 — Quantum reduction
 - Keep the argument in prose; it depends on Grover optimality and the
