@@ -11,6 +11,8 @@ are deliberately trivial.
 | `tamarin/nonce_fresh.spthy` | Tamarin | fresh nonces keep the message secret (expected **verified**) |
 | `tamarin/kelvin_key_schedule.spthy` | Tamarin | `KeySchedule::next_key`, three epochs: forward secrecy (a stolen seed never gives an earlier seed or key) and key/nonce domain separation with public nonces (expected **verified**, 5 lemmas) |
 | `tamarin/kelvin_key_schedule_same_label.spthy` | Tamarin | control: one HKDF label for key and nonce (expected key lemmas **falsified**) |
+| `tamarin/kelvin_hybrid_keys.spthy` | Tamarin | `HybridKeyPair::from_bodies`: breaking one of Curve25519, ML-KEM-768, ML-DSA-65, Ed25519 never gives another's private key; revealing the orbital state gives all four (expected **verified**, 6 lemmas) |
+| `tamarin/kelvin_hybrid_keys_same_tag.spthy` | Tamarin | control: ML-KEM seed extracted with the Curve25519 tag (expected those two lemmas **falsified**) |
 | `easycrypt/smoke.ec` | EasyCrypt | the prover and SMT backend run |
 
 The two `nonce_*` models are a matched pair: the first demonstrates the

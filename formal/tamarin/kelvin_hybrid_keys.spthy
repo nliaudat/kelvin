@@ -1,0 +1,81 @@
+theory KelvinHybridKeys
+begin
+
+/*
+  Symbolic model of HybridKeyPair::from_bodies (kelvin-kdf/src/asymmetric.rs).
+
+  The four private keys come from one orbital state through extract_seed with
+  a different tag each:
+    "kelvin-curve25519-v1", "kelvin-ml-kem-v1", "kelvin-ml-dsa-v1",
+    "kelvin-ed25519-v1".
+
+  Modelling choices:
+  - extract_seed is a free function `xs/2` (SHAKE256 as a random oracle).
+  - Public keys are `pk(seed)`, published; `pk` is one-way.
+  - BreakScheme(tag) gives the adversary the private seed of one scheme, as a
+    broken primitive would (Curve25519 against a quantum adversary, say).
+  - RevealState gives the adversary the orbital state itself.
+
+  Lemmas:
+  - <scheme>_independent (four lemmas): a private seed is known only if that
+    scheme was broken or the state was revealed. Breaking the other three
+    does not help.
+  - state_compromise_exposes_all (exists-trace): revealing the state gives all
+    four private seeds, without breaking any scheme. This is by design, and
+    is the reason the orbital state must be kept secret.
+  - executable: the derivation runs with nothing revealed.
+
+  Control: kelvin_hybrid_keys_same_tag.spthy uses one tag for ML-KEM and
+  Curve25519; there ml_kem_independent is falsified.
+*/
+
+builtins: hashing
+functions: xs/2, pk/1
+
+rule Derive:
+    let ecc = xs(~st, 'kelvin-curve25519-v1')
+        kem = xs(~st, 'kelvin-ml-kem-v1')
+        dsa = xs(~st, 'kelvin-ml-dsa-v1')
+        ed  = xs(~st, 'kelvin-ed25519-v1')
+    in
+    [ Fr(~st) ]
+  --[ Derived(ecc, kem, dsa, ed) ]->
+    [ Out(pk(ecc)), Out(pk(kem)), Out(pk(dsa)), Out(pk(ed)),
+      !Priv('kelvin-curve25519-v1', ecc), !Priv('kelvin-ml-kem-v1', kem),
+      !Priv('kelvin-ml-dsa-v1', dsa), !Priv('kelvin-ed25519-v1', ed),
+      !State(~st) ]
+
+rule BreakScheme:
+    [ !Priv(tag, s) ] --[ Broken(tag) ]-> [ Out(s) ]
+
+rule RevealState:
+    [ !State(st) ] --[ StateRevealed() ]-> [ Out(st) ]
+
+lemma curve25519_independent:
+  "All ecc kem dsa ed #i #k. Derived(ecc, kem, dsa, ed) @ i & K(ecc) @ k ==>
+     (Ex #b. Broken('kelvin-curve25519-v1') @ b) | (Ex #r. StateRevealed() @ r)"
+
+lemma ml_kem_independent:
+  "All ecc kem dsa ed #i #k. Derived(ecc, kem, dsa, ed) @ i & K(kem) @ k ==>
+     (Ex #b. Broken('kelvin-ml-kem-v1') @ b) | (Ex #r. StateRevealed() @ r)"
+
+lemma ml_dsa_independent:
+  "All ecc kem dsa ed #i #k. Derived(ecc, kem, dsa, ed) @ i & K(dsa) @ k ==>
+     (Ex #b. Broken('kelvin-ml-dsa-v1') @ b) | (Ex #r. StateRevealed() @ r)"
+
+lemma ed25519_independent:
+  "All ecc kem dsa ed #i #k. Derived(ecc, kem, dsa, ed) @ i & K(ed) @ k ==>
+     (Ex #b. Broken('kelvin-ed25519-v1') @ b) | (Ex #r. StateRevealed() @ r)"
+
+lemma state_compromise_exposes_all:
+  exists-trace
+  "Ex ecc kem dsa ed #i #r #a #b #c #d. Derived(ecc, kem, dsa, ed) @ i
+     & StateRevealed() @ r & K(ecc) @ a & K(kem) @ b & K(dsa) @ c & K(ed) @ d
+     & not (Ex t #x. Broken(t) @ x)"
+
+lemma executable:
+  exists-trace
+  "Ex ecc kem dsa ed #i. Derived(ecc, kem, dsa, ed) @ i
+     & not (Ex t #x. Broken(t) @ x) & not (Ex #r. StateRevealed() @ r)"
+
+end

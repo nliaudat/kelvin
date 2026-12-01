@@ -206,8 +206,15 @@ real simulator.
   label for key and nonce is falsified, as it should be. The model is symbolic
   (perfect hash and PRF) and bounded to three epochs; an unbounded version with
   an induction lemma did not terminate.
-- Remaining: models for the handshake (`kelvin-kdf/src/asymmetric.rs`) and
-  for orbital-state compromise. Smoke tests are not proofs.
+- Done (2026-12-01): `formal/tamarin/kelvin_hybrid_keys.spthy` models
+  `HybridKeyPair::from_bodies`. There is no handshake protocol in
+  `asymmetric.rs`, only the derivation of four key pairs from one orbital state
+  with one `extract_seed` tag each. Tamarin verifies that breaking one scheme
+  never gives another's private key, and records that revealing the orbital
+  state gives all four (by design). The control with a shared tag falsifies
+  exactly the two affected lemmas.
+- Remaining: ProVerif and CryptoVerif versions (computational, rather than
+  symbolic, for CryptoVerif); a protocol model if a handshake is added.
 
 ### 8. Dependency advisories — resolved
 - `pyo3` bumped to 0.29.3 (`kelvin-pyo3`); `ml-dsa 0.0.4` removed as an unused

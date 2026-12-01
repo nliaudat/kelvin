@@ -1,0 +1,59 @@
+theory KelvinHybridKeysSameTag
+begin
+
+/*
+  Control for kelvin_hybrid_keys.spthy: identical, except that the ML-KEM
+  seed is extracted with the Curve25519 tag. Breaking Curve25519 then gives
+  the ML-KEM key, and Tamarin must falsify ml_kem_independent.
+*/
+
+builtins: hashing
+functions: xs/2, pk/1
+
+rule Derive:
+    let ecc = xs(~st, 'kelvin-curve25519-v1')
+        kem = xs(~st, 'kelvin-curve25519-v1')
+        dsa = xs(~st, 'kelvin-ml-dsa-v1')
+        ed  = xs(~st, 'kelvin-ed25519-v1')
+    in
+    [ Fr(~st) ]
+  --[ Derived(ecc, kem, dsa, ed) ]->
+    [ Out(pk(ecc)), Out(pk(kem)), Out(pk(dsa)), Out(pk(ed)),
+      !Priv('kelvin-curve25519-v1', ecc), !Priv('kelvin-ml-kem-v1', kem),
+      !Priv('kelvin-ml-dsa-v1', dsa), !Priv('kelvin-ed25519-v1', ed),
+      !State(~st) ]
+
+rule BreakScheme:
+    [ !Priv(tag, s) ] --[ Broken(tag) ]-> [ Out(s) ]
+
+rule RevealState:
+    [ !State(st) ] --[ StateRevealed() ]-> [ Out(st) ]
+
+lemma curve25519_independent:
+  "All ecc kem dsa ed #i #k. Derived(ecc, kem, dsa, ed) @ i & K(ecc) @ k ==>
+     (Ex #b. Broken('kelvin-curve25519-v1') @ b) | (Ex #r. StateRevealed() @ r)"
+
+lemma ml_kem_independent:
+  "All ecc kem dsa ed #i #k. Derived(ecc, kem, dsa, ed) @ i & K(kem) @ k ==>
+     (Ex #b. Broken('kelvin-ml-kem-v1') @ b) | (Ex #r. StateRevealed() @ r)"
+
+lemma ml_dsa_independent:
+  "All ecc kem dsa ed #i #k. Derived(ecc, kem, dsa, ed) @ i & K(dsa) @ k ==>
+     (Ex #b. Broken('kelvin-ml-dsa-v1') @ b) | (Ex #r. StateRevealed() @ r)"
+
+lemma ed25519_independent:
+  "All ecc kem dsa ed #i #k. Derived(ecc, kem, dsa, ed) @ i & K(ed) @ k ==>
+     (Ex #b. Broken('kelvin-ed25519-v1') @ b) | (Ex #r. StateRevealed() @ r)"
+
+lemma state_compromise_exposes_all:
+  exists-trace
+  "Ex ecc kem dsa ed #i #r #a #b #c #d. Derived(ecc, kem, dsa, ed) @ i
+     & StateRevealed() @ r & K(ecc) @ a & K(kem) @ b & K(dsa) @ c & K(ed) @ d
+     & not (Ex t #x. Broken(t) @ x)"
+
+lemma executable:
+  exists-trace
+  "Ex ecc kem dsa ed #i. Derived(ecc, kem, dsa, ed) @ i
+     & not (Ex t #x. Broken(t) @ x) & not (Ex #r. StateRevealed() @ r)"
+
+end
