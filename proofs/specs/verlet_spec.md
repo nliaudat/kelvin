@@ -69,9 +69,10 @@ Energy drift is bounded and does not grow secularly (symplectic property).
 
 ### Time Reversibility
 
-The Verlet integrator is exactly time-reversible: applying the integrator
-with `dt → -dt` returns the system to its initial state (within numerical
-precision).
+The Verlet integrator is exactly time-reversible: run N steps, negate every
+velocity, run N steps and negate again, and the initial state returns. In
+Q32.64 this holds bit for bit (`+` is exact and `Mul` rounds symmetrically),
+measured up to N = 1,000,000 (TODO item 12).
 
 ## Explicit Euler Integrator (Alternative)
 
@@ -92,7 +93,7 @@ v_i ← v_i + a_i × dt
 ### Properties
 
 - **Not symplectic**: Energy drifts secularly (grows over time)
-- **Time-reversible in Q32.64**: run N steps, flip velocities, run N steps returns the initial state exactly (measured, TODO item 12); no one-way property is claimed
+- **Reversal in Q32.64**: a velocity flip does not undo explicit Euler. Fixed-point iteration recovered earlier states exactly in the measured sample-key run, but rounding can produce multiple valid predecessors and prevent convergence (TODO item 12); no one-way property is claimed
 - **Chaos amplification**: Lyapunov time ~10× shorter than Verlet
 - **Preferred for entropy generation**: Numerical instability is a feature
 

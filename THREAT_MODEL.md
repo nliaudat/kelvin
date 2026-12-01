@@ -66,15 +66,31 @@ Kelvin provides:
 
 ## 3. Cryptographic Assumptions
 
-### 3.1 N-Body Chaos as a One-Way Function
+### 3.1 Where the One-Way Property Comes From
 
-The security of Kelvin's KDF rests on the computational difficulty of inverting an n-body gravitational simulation:
+The security of Kelvin's KDF rests on the difficulty of recovering the
+initial conditions from the KDF **output**, not from the simulation state.
+The two must be kept apart:
 
 - **Forward direction**: Given initial conditions, simulate N steps → trivial (O(N × n²) fixed-point operations).
-- **Reverse direction**: Given final state, recover initial conditions → computationally infeasible for N ≥ 3 due to:
-  - Exponential divergence of nearby trajectories (Lyapunov exponent)
-  - (Withdrawn: Euler dissipation was claimed as one-way information loss; measurements in TODO item 12 show the integrator is invertible from enough snapshots)
-  - SHAKE256 hashing of the final state (preimage resistance)
+- **Reversing the simulation is not hard.** Given the full final state
+  (positions and velocities), Q32.64 Verlet returns to the initial state bit
+  for bit by negating the velocities and running N more steps. Explicit Euler
+  inverts step by step by fixed-point iteration, apart from rare rounding
+  collisions. Given positions only, a few thousand consecutive snapshots
+  rebuild the full state. Chaotic divergence does not prevent any of this,
+  because the arithmetic is exact (TODO item 12). The earlier claims that
+  Lyapunov divergence or Euler dissipation make the reverse direction
+  infeasible are withdrawn.
+- **What protection remains**: the attacker sees only SHAKE256 output, not
+  the state. Recovering the initial conditions then requires inverting
+  SHAKE256 (preimage resistance) or searching forward over candidate
+  configurations, each costing a full simulation. Chaos matters here only in
+  that nearby candidates give unrelated outputs, so the search cannot be
+  narrowed incrementally; this is a conjecture, not a proved property.
+- **Consequence**: any leak of raw state (positions or velocities) at any
+  step, or of enough unhashed intermediate values, breaks the KDF. The
+  extraction step, not the integrator, is the one-way component.
 
 ### 3.2 Entropy Source
 
