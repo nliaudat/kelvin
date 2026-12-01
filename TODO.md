@@ -32,7 +32,7 @@ Status vocabulary:
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 123 theorems (96 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 130 theorems (103 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -45,6 +45,7 @@ Self-contained, no Mathlib. 123 theorems (96 primary + 27 legacy adapters), no
 | `PeriodDetection.lean` | tortoise advances `k`, hare advances `2k` after `k` iterations |
 | `FloydCorrectness.lean` | `find_cycle` (transcribed): sound, complete, terminating; finds every cycle on `n` states within `n` steps |
 | `RoundingLoss.lean` | `Div` and `Mul` (modelled): which operands collide; default-`G` division injective for `dist_cubed ≤ 6`; how many divisors up to `U` share a quotient (`divisor_fibre_span`) |
+| `LyapunovLn.lean` | the `ln` estimate of `LyapunovEstimator::estimate`: the Padé term is computed rounding down and never decreases with its argument; `k` divisions by 10 leave exactly `⌊ratio / 10^k⌋` (C2) |
 | `QuotientRange.lean` | when `G / dist_cubed` fits in `i128`; the default softening does not guarantee it; the `dist_cubed` floor keeps `G / D` and its product with either mass in range when `G * mass` fits (`floor_mul_fits`, open work 9) |
 
 ### Kani (`docker/run-kani.sh`)
@@ -132,6 +133,12 @@ real simulator.
   the Padé error `≈ δ³/12` at `x = 1 + δ` can be smaller than `k · 2.2e-16`, so the
   estimate exceeds `ln(ratio)` by at most `k · 2.2e-16`. The effect on the
   Lyapunov time is at most about one step.
+- Proved (2026-12-01, `LyapunovLn.lean`): the integer parts of that argument.
+  `2 * num` is exact, the Padé term is `⌊2(x-1)·2^64/(x+1)⌋` and so at most
+  the exact value, it never decreases as `x` grows, and `k` divisions by 10
+  leave exactly `⌊ratio / 10^k⌋`. So the estimate is at most
+  `k·c + Padé(ratio / 10^k)`. Padé ≤ ln stays in prose (no real `ln` in
+  the Lean library).
 - Fix (not applied; needs `cargo test`): use the floor of `ln(10) · 2^64`,
   `Fixed::from_parts(2, 0x4D763776AAA2B05B)` (computed to 60 digits). It can
   change `min_chaos_steps`, and with it `safe_steps` in the key schedule, by

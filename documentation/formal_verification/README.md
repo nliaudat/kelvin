@@ -4,7 +4,7 @@ This directory documents what is and is not formally verified about the Kelvin
 cryptosystem.
 
 > **Read this first.** No cryptographic security claim in this repository is
-> currently machine-checked. What *is* machine-checked is 123 Lean theorems
+> currently machine-checked. What *is* machine-checked is 130 Lean theorems
 > (arithmetic, scheduling, framing, cycle detection and the behaviour of single
 > fixed-point operations) plus 46 Kani harnesses over fixed-point arithmetic,
 > model arithmetic, key derivation inputs, framing and loop invariants.
@@ -31,7 +31,7 @@ cryptosystem.
 
 ## What Lean checks
 
-123 theorems (96 in these modules, 27 in the entry point and legacy adapters),
+130 theorems (103 in these modules, 27 in the entry point and legacy adapters),
 with no `sorry`, `admit`, `axiom` or `native_decide`. The modules model the Rust
 code; the link between the two is by reading, not a verified refinement.
 
@@ -44,6 +44,7 @@ code; the link between the two is by reading, not a verified refinement.
 | [`Entropy`](../../proofs/lean/src/KelvinProofs/Entropy.lean) | Distinct domain tags give distinct framed inputs |
 | [`PeriodDetection`](../../proofs/lean/src/KelvinProofs/PeriodDetection.lean) | Floyd loop invariants |
 | [`FloydCorrectness`](../../proofs/lean/src/KelvinProofs/FloydCorrectness.lean) | A transcription of `find_cycle` is sound, complete and terminating |
+| [`LyapunovLn`](../../proofs/lean/src/KelvinProofs/LyapunovLn.lean) | The integer parts of the Lyapunov `ln` estimate |
 | [`RoundingLoss`](../../proofs/lean/src/KelvinProofs/RoundingLoss.lean) | Which operands one `Div` or `Mul` merges; how many divisors share a quotient, which caps the min-entropy one division removes; losses along a chain of one-input steps add |
 | [`QuotientRange`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) | When `G / dist_cubed` fits in Q32.64; the `dist_cubed` floor keeps the force factor and its products with the masses in range |
 
@@ -51,7 +52,7 @@ code; the link between the two is by reading, not a verified refinement.
 
 | Check | Result |
 |-------|--------|
-| `lake build` | passes, 123 theorems (2026-12-01) |
+| `lake build` | passes, 130 theorems (2026-12-01) |
 | `docker/run-kani.sh --all` | 46 of 46 successful ([record](../../proofs/kani/RESULTS_2026-11-25.md)). Run on `0232d4e` plus the C1 harness changes; later edits to files with harnesses changed comments only |
 
 ## Findings (2026-11-29)

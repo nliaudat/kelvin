@@ -1,8 +1,8 @@
 # Formal Verification — Kelvin Cryptosystem
 
 > **Status (2026-11-30):**
-> - **Lean:** 123 theorems machine-checked in `proofs/lean` (self-contained, no
->   Mathlib; 96 primary + 27 legacy adapters). They cover integer arithmetic,
+> - **Lean:** 130 theorems machine-checked in `proofs/lean` (self-contained, no
+>   Mathlib; 103 primary + 27 legacy adapters). They cover integer arithmetic,
 >   Verlet scheduling, pairwise momentum, domain framing, Kaplan–Yorke
 >   arithmetic, correctness of a transcription of Floyd cycle detection,
 >   which operands one fixed-point operation merges, and when the force factor
