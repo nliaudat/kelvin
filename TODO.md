@@ -24,7 +24,7 @@ Status vocabulary:
 | 1 | C2 — Lyapunov spectrum | **Open** | No formal model of the estimator. `proofs/kani/lyapunov_proofs.rs` is an unintegrated template. |
 | 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. |
 | 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). Not measured, not proved. |
-| 4 | C1 — Information-loss aggregation | **Partial** | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. No entropy accounting. |
+| 4 | C1 — Information-loss aggregation | **Partial** | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. No accounting over a Verlet step. |
 | 5 | C3 — Quantum reduction | **Open** | Informal Grover/Ambainis argument only. |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 20,000 steps on one configuration; not proved). |
 
@@ -32,7 +32,7 @@ Status vocabulary:
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 103 theorems (76 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 107 theorems (80 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -44,7 +44,7 @@ Self-contained, no Mathlib. 103 theorems (76 primary + 27 legacy adapters), no
 | `Entropy.lean` | distinct tags ⇒ distinct framed inputs; conditional XOF separation |
 | `PeriodDetection.lean` | tortoise advances `k`, hare advances `2k` after `k` iterations |
 | `FloydCorrectness.lean` | `find_cycle` (transcribed): sound, complete, terminating; finds every cycle on `n` states within `n` steps |
-| `RoundingLoss.lean` | `Div` and `Mul` (modelled): which operands collide; default-`G` division injective for `dist_cubed ≤ 6` |
+| `RoundingLoss.lean` | `Div` and `Mul` (modelled): which operands collide; default-`G` division injective for `dist_cubed ≤ 6`; how many divisors up to `U` share a quotient (`divisor_fibre_span`) |
 | `QuotientRange.lean` | when `G / dist_cubed` fits in `i128`; the default softening does not guarantee it; the `dist_cubed` floor keeps `G / D` and its product with either mass in range when `G * mass` fits (`floor_mul_fits`, open work 9) |
 
 ### Kani (`docker/run-kani.sh`)
@@ -143,8 +143,15 @@ real simulator.
   gap 2) is withdrawn. `tests/information_loss` rejects it (K–S p = 0.000000).
 - Done (2026-11-29): C1 gap 5 (independence of rounding errors) is relabelled
   Open, since no measurement supports it.
-- Remaining: whether any bound holds, for a stated distribution.
-- State the entropy model explicitly (distribution, per-operation rounding).
+- Done (2026-12-01): an upper bound on the loss of one division, for every
+  distribution of `dist_cubed` on `1 .. U`. Each quotient has at most
+  `(U - 1) / m + 1` preimages, `m = ⌊G·2^64 / U⌋` (`divisor_fibre_span`), so the
+  min-entropy drops by at most `log2` of that. Default `G`: at most 1 bit up to
+  `dist_cubed = 8.0`, under 35 bits up to `2^20`. The step from the count to
+  min-entropy is by reading.
+- Remaining: this is one division with `G` fixed. Nothing yet composes it over
+  the operations of a Verlet step or a trajectory, where operands depend on
+  each other. A lower bound (that information *is* lost) is not claimed.
 
 ### 5. C3 — Quantum reduction
 - Keep the argument in prose; it depends on Grover optimality and the

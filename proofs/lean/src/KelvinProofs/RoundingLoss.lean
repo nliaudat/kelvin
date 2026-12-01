@@ -32,7 +32,15 @@ With the dividend `g` fixed and the divisor `d` varying, as in
 * for the default `G`, this makes the division injective up to `dist_cubed = 6.0`
   (`default_g_injective_up_to_six`), while just below `dist_cubed = 8,000,000`
   two divisors `10^12` apart share a quotient, and so does everything between
-  them (`default_g_large_divisors_collide`).
+  them (`default_g_large_divisors_collide`);
+* with every divisor at most `U` and `m * U ≤ g * 2^64`, two divisors with the
+  same quotient differ by less than `U / m`, so each quotient has at most
+  `(U - 1) / m + 1` preimages (`divisor_fibre_width`, `divisor_fibre_span`).
+  For the default `G` that is at most 2 preimages up to `dist_cubed = 8.0` and
+  fewer than `2^35` up to `2^20` (`default_g_span_up_to_8`,
+  `default_g_span_up_to_2_20`). For any distribution of `dist_cubed` on that
+  range, one division lowers the min-entropy by at most the log of that count
+  (this last step by reading).
 
 ## What is not proved
 
@@ -220,5 +228,72 @@ theorem default_g_large_divisors_collide :
     divMag defaultG (8000000 * scale - 2 * 10 ^ 12) =
       divMag defaultG (8000000 * scale - 10 ^ 12) := by
   decide
+
+/-! ## How wide a fibre can be (open item C1)
+
+For `factor = G / dist_cubed`, with `N = G * 2^64` and every divisor at most `U`,
+two divisors with the same quotient are close: if `m * U ≤ N`, they differ by
+less than `U / m` raw units. A quotient therefore has at most `(U - 1) / m + 1`
+preimages in `1 .. U`.
+
+This bounds what one division can forget, for *any* distribution of
+`dist_cubed` on `1 .. U`: the probability of a quotient is at most that many
+times the largest probability of a divisor, so the min-entropy drops by at most
+`log2 ((U - 1) / m + 1)` bits. The step from the count to min-entropy is by
+reading, not machine-checked. -/
+
+/-- **Fibre width.** Two divisors up to `U` with the same quotient differ by
+less than `U / m`, where `m * U ≤ N`. -/
+theorem divisor_fibre_width {N U m d₁ d₂ : Nat} (hd₁ : 0 < d₁) (h12 : d₁ ≤ d₂)
+    (hU : d₂ ≤ U) (hm : m * U ≤ N) (hq : N / d₁ = N / d₂) :
+    m * (d₂ - d₁) < U := by
+  have a1 : N / d₂ * d₂ ≤ N := Nat.div_mul_le_self N d₂
+  have a2 : N < d₁ * (N / d₁ + 1) := Nat.lt_mul_div_succ N hd₁
+  rw [← hq] at a1
+  generalize N / d₁ = q at a1 a2
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h12
+  rw [Nat.add_sub_cancel_left]
+  rw [Nat.mul_add] at a1
+  rw [Nat.mul_add, Nat.mul_one, Nat.mul_comm d₁ q] at a2
+  -- q * k < d₁
+  have b : q * k < d₁ := by omega
+  -- m ≤ q, from m * U ≤ N < (q + 1) * d₁ ≤ (q + 1) * U
+  have c1 : (q + 1) * d₁ ≤ (q + 1) * U := Nat.mul_le_mul_left _ (by omega)
+  have c2 : m * U < (q + 1) * U := by
+    simp only [Nat.add_mul, Nat.one_mul] at c1 ⊢
+    omega
+  have c3 : m < q + 1 := Nat.lt_of_mul_lt_mul_right c2
+  have c4 : m * k ≤ q * k := Nat.mul_le_mul_right _ (by omega)
+  omega
+
+/-- The same bound as a count: every fibre in `1 .. U` spans at most
+`(U - 1) / m + 1` divisors. -/
+theorem divisor_fibre_span {N U m d₁ d₂ : Nat} (hm0 : 0 < m) (hd₁ : 0 < d₁)
+    (h12 : d₁ ≤ d₂) (hU : d₂ ≤ U) (hm : m * U ≤ N) (hq : N / d₁ = N / d₂) :
+    d₂ - d₁ ≤ (U - 1) / m := by
+  have h := divisor_fibre_width hd₁ h12 hU hm hq
+  rw [Nat.le_div_iff_mul_le hm0, Nat.mul_comm]
+  omega
+
+/-- Default `G`, `dist_cubed ≤ 8.0` (distance up to 2 AU): fibres span at most
+one step, so at most 1 bit is lost (`default_g_injective_up_to_six` sharpens this
+below `6.0`). -/
+theorem default_g_span_up_to_8 {d₁ d₂ : Nat} (hd₁ : 0 < d₁) (h12 : d₁ ≤ d₂)
+    (hU : d₂ ≤ 2 ^ 67) (hq : defaultG * scale / d₁ = defaultG * scale / d₂) :
+    d₂ - d₁ ≤ 1 := by
+  have := divisor_fibre_span (m := 91031033247826411520) (by decide) hd₁ h12 hU
+    (by decide) hq
+  have e : (2 ^ 67 - 1) / 91031033247826411520 = 1 := by decide
+  omega
+
+/-- Default `G`, `dist_cubed ≤ 2^20` (distance up to about 101 AU): fibres span
+at most `2^35` raw units, so at most 35 bits are lost per division. -/
+theorem default_g_span_up_to_2_20 {d₁ d₂ : Nat} (hd₁ : 0 < d₁) (h12 : d₁ ≤ d₂)
+    (hU : d₂ ≤ 2 ^ 84) (hq : defaultG * scale / d₁ = defaultG * scale / d₂) :
+    d₂ - d₁ < 2 ^ 35 := by
+  have := divisor_fibre_span (m := 694511667235003) (by decide) hd₁ h12 hU
+    (by decide) hq
+  have e : (2 ^ 84 - 1) / 694511667235003 < 2 ^ 35 := by decide
+  omega
 
 end KelvinProofs.RoundingLoss

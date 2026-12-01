@@ -66,7 +66,7 @@ docs are real.
 | `src/KelvinProofs/Entropy.lean` | Domain-separated framing; conditional XOF separation |
 | `src/KelvinProofs/PeriodDetection.lean` | Floyd loop invariants |
 | `src/KelvinProofs/FloydCorrectness.lean` | Correctness of a transcription of `find_cycle` |
-| `src/KelvinProofs/RoundingLoss.lean` | Which operands one `Div` or `Mul` merges |
+| `src/KelvinProofs/RoundingLoss.lean` | Which operands one `Div` or `Mul` merges; how many divisors share a quotient |
 | `src/KelvinProofs/QuotientRange.lean` | When `G / dist_cubed` fits in Q32.64 |
 | `src/fixed_point/FixedPoint.lean` | Legacy adapter: bounds, division, sqrt postcondition |
 | `src/n_body/NewtonianGravity.lean` | Legacy adapter: dot product, action–reaction |
@@ -75,7 +75,7 @@ docs are real.
 | `src/entropy_extraction/Shake256Extraction.lean` | Legacy adapter: framing, conditional separation |
 | `src/key_schedule/HKDFDerivation.lean` | Legacy adapter: info-string injectivity |
 
-103 theorems in total: 76 in the primary modules, 27 in the entry point and the
+107 theorems in total: 80 in the primary modules, 27 in the entry point and the
 legacy adapters.
 
 ## What is proved
