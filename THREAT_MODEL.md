@@ -77,8 +77,10 @@ The two must be kept apart:
   (positions and velocities), Q32.64 Verlet returns to the initial state bit
   for bit by negating the velocities and running N more steps. Explicit Euler
   inverts step by step by fixed-point iteration, apart from rare rounding
-  collisions. Given positions only, a few thousand consecutive snapshots
-  rebuild the full state. Chaotic divergence does not prevent any of this,
+  collisions. Given positions only, with masses, `G`, `dt` and softening
+  known, a few thousand consecutive snapshots rebuilt the full state in
+  most measured cases; one case still left 2^9 candidates after 10,000
+  snapshots. Chaotic divergence does not prevent any of this,
   because the arithmetic is exact (TODO item 12). The earlier claims that
   Lyapunov divergence or Euler dissipation make the reverse direction
   infeasible are withdrawn.
@@ -88,8 +90,13 @@ The two must be kept apart:
   configurations, each costing a full simulation. Chaos matters here only in
   that nearby candidates give unrelated outputs, so the search cannot be
   narrowed incrementally; this is a conjecture, not a proved property.
-- **Consequence**: any leak of raw state (positions or velocities) at any
-  step, or of enough unhashed intermediate values, breaks the KDF. The
+- **Consequence**: disclosure of the full raw state (positions and
+  velocities) at any step breaks the KDF, given the simulation settings.
+  Positions alone break it under the tested assumptions (known masses and
+  settings, thousands of consecutive snapshots). A smaller partial leak,
+  such as a few snapshots or some coordinates, has not been shown to recover
+  the state: two snapshots left 2^90 to 2^150 candidates. The extractor
+  hashes both positions and velocities, so its output exposes neither. The
   extraction step, not the integrator, is the one-way component.
 
 ### 3.2 Entropy Source
