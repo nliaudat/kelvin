@@ -190,10 +190,8 @@ real simulator.
   recovered from the variables the step keeps. They do not aggregate across
   steps: the min-entropy of the full state is preserved exactly. Information can
   only be lost where the state is reduced: the extraction that hashes or
-  truncates it. This matches the bit-for-bit reversal observed on 2026-11-30
-  over 1,000,000 steps on a chaotic 5-body configuration (the test,
-  `verlet_reversal.rs`, was written in a cloud clone and is not in the
-  repository).
+  truncates it. This is the proof of the bit-for-bit Verlet reversal measured
+  in item 12.
 - Consequence: any claim that the integration itself is one-way, or that
   information loss accumulates with the number of steps, is false for the full
   state. One-wayness has to come from the extraction.
@@ -312,6 +310,12 @@ real simulator.
   13 orders of magnitude. Reasons: `+` on `i128` is exact, accelerations
   depend only on positions, and `Mul` rounds symmetrically
   (`round(-y) = -round(y)`). The same scheme in `f64` ends 7 AU off.
+- Proved (2026-12-01): `Integrator.lean` shows, for any acceleration function
+  and any rounding, that the Verlet step has an exact inverse
+  (`unstepR_stepR`, so `iterate_stepR_injective`) and that a velocity flip
+  runs it backwards whenever the drift rounds symmetrically
+  (`stepR_time_reversal`). The measurement above is now a theorem. Euler is
+  not covered: its stages are not of that form.
 - Explicit Euler is not undone by a velocity flip, but each step inverts by
   fixed-point iteration (guess x, set v = v' - a(x)·dt, then x = x' - v·dt;
   3–7 iterations per step). At the fixed point the forward step reproduces
