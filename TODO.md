@@ -171,6 +171,14 @@ real simulator.
   of the encrypt/decrypt paths. It found no place there that needs an additional
   `subtle` primitive. Dependencies, parsing, CLI and bindings were not covered.
 - Add dudect/ctgrind measurement before claiming constant-time behaviour.
+- Done (2026-12-02): NIST SP 800-90B `ea_iid` / `ea_non_iid` (official tool,
+  Docker) on 1,000,000 bytes of keystream per mode, `documentation/nist_ea_2026-12-02.md`.
+  IID min-entropy 7.865 (photon), 7.874 (quantum), 7.878 (secure) bits per byte;
+  non-IID 7.315 / 7.126 / 7.250. All IID tests pass. An OS-random control gives
+  7.882 / 7.276, so the values are in the control's range. One key per mode.
+  This is a statistical check of the conditioned output, not a side-channel
+  result (filed here as requested; it belongs with item 4 as well) and says
+  nothing about the entropy of the orbital state.
 
 ### 4. C1 — Entropy accounting
 - Done: the placeholder `kelvin-core/src/information_loss.rs` (which returned
@@ -229,6 +237,15 @@ real simulator.
 - Done (2026-11-27): `kelvin-core/tests/period_observed.rs` runs it on the 3-body
   config: no repeat within 20,000 steps (`None`). This is an observation, not a
   proof of a long period.
+- Done (2026-12-02): `long_observation_1e7_steps` (ignored test in the same
+  file; `cargo test --release -p kelvin-core --test period_observed -- --ignored
+  --nocapture`, 255 s) ran Floyd with a budget of 10^7 steps on four 3-body
+  configurations in parallel: the default 3-body config, the same with dt/2,
+  `sample_key.json` with its own dt, softening and g, and its bodies with the
+  default softening. All four: **no period found within 10,000,000 steps**
+  (the hare ran 2x10^7). This is an observation, not a proof: a period longer
+  than 10^7 steps, or none within what a 128-bit-per-field state allows, is not
+  excluded. Details in `documentation/period_observed_2026-12-02.md`.
 
 ### 7. Protocol-level proofs (tooling in place)
 - Images: `docker/docker-compose.formal.yml` (ProVerif, Tamarin, CryptoVerif,

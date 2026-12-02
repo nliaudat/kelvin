@@ -1,0 +1,71 @@
+Opening file: 'ks_ctrl.bin' (SHA-256 hash 9e0dbe4caa1389c27a111fefabc047d09ada541e8557680bc465dd5e44c6453e)
+Loaded 1000000 samples of 256 distinct 8-bit-wide symbols
+Number of Binary samples: 8000000
+Calculating baseline statistics...
+	Raw Mean: 127.564655
+	Median: 128.000000
+	Binary: false
+Literal MCV Estimate: mode = 4076, p-hat = 0.0040759999999999998, p_u = 0.0042401147001139283
+Bitstring MCV Estimate: mode = 4001485, p-hat = 0.50018562499999997, p_u = 0.50064097158900933
+H_original: 7.881681
+H_bitstring: 0.998152
+min(H_original, 8 X H_bitstring): 7.881681
+Chi square independence
+	score = 65356.401335
+	degrees of freedom = 65280
+	p-value = 0.415583
+Chi square goodness of fit
+	score = 2244.303795
+	degrees of freedom = 2295
+	p-value = 0.771565
+** Passed chi square tests
+Literal Longest Repeated Substring results
+	P_col: 0.003907
+	Length of LRS: 5
+	Pr(X >= 1): 0.365821
+** Passed length of longest repeated substring test
+Beginning initial tests...
+Initial test results
+              excursion: 43221.8
+     numDirectionalRuns: 666665
+     lenDirectionalRuns: 10
+  numIncreasesDecreases: 502283
+          numRunsMedian: 500099
+          lenRunsMedian: 24
+           avgCollision: 20.7275
+           maxCollision: 70
+         periodicity(1): 3983
+         periodicity(2): 3899
+         periodicity(8): 3871
+        periodicity(16): 3907
+        periodicity(32): 3876
+          covariance(1): 1.62737e+10
+          covariance(2): 1.62767e+10
+          covariance(8): 1.62671e+10
+         covariance(16): 1.6271e+10
+         covariance(32): 1.62774e+10
+            compression: 1.06766e+06
+Beginning permutation tests... these may take some time
+                statistic  C[i][0]  C[i][1]  C[i][2]
+----------------------------------------------------
+                excursion      71       0       6
+       numDirectionalRuns       6       0       6
+       lenDirectionalRuns       0       6     179
+    numIncreasesDecreases       6       0      43
+            numRunsMedian       6       0       7
+            lenRunsMedian       2       4      67
+             avgCollision       6       0       9
+             maxCollision      13       4       2
+           periodicity(1)       6       0      37
+           periodicity(2)       6       0       6
+           periodicity(8)      21       0       6
+          periodicity(16)      12       0       6
+          periodicity(32)       7       0       6
+            covariance(1)       6       0       6
+            covariance(2)       6       0      34
+            covariance(8)       9       0       6
+           covariance(16)       6       0      11
+           covariance(32)       6       0      40
+              compression       6       0       8
+(* denotes failed test)
+** Passed IID permutation tests
