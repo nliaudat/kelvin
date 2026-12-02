@@ -53,11 +53,10 @@ theorem about this implementation.
 
 ## Kani harnesses
 
-`proofs/kani/lyapunov_proofs.rs` contains sketches named
-`verify_pade_ln_bound`, `verify_lyapunov_division`, and
-`verify_perturbation_linear_regime`. **They are templates:** the file is not
-included by `kani_harnesses.rs` and has never been compiled. Do not cite them as
-verified.
+`proofs/kani/lyapunov_proofs.rs` contains sketches with the same names as
+three harnesses in `kelvin-kdf/src/lyapunov.rs`. **The sketches are templates**
+(not compiled; do not cite them). The `kelvin-kdf` versions run and verify
+(2026-12-02; `verify_pade_ln_bound` was corrected, see `HARNESS_REVIEW.md`).
 
 What *does* run is a set of arithmetic harnesses over the quantities the
 estimator manipulates, in `C2_verify_lyapunov_spectrum.rs` and

@@ -59,7 +59,7 @@ robustness figure should be quoted from it.
 
 ## 4. References
 
-- verify_pade_ln_bound (Kani: Padé monotonicity)
+- verify_pade_ln_bound (Kani: Padé non-negative, at most x-1)
 - verify_perturbation_linear_regime (Kani: O(δ) divergence)
 - kelvin-kdf/src/lyapunov.rs (λ computation)
 ---

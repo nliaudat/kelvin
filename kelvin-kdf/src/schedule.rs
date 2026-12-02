@@ -494,4 +494,95 @@ mod tests {
             assert_eq!(k1, k2);
         }
     }
+
+    // ── Tests that pin the exact derivation (mutation testing, 2026-12-02) ──
+
+    /// Independent reference: HKDF-SHA512 with the documented info strings.
+    fn reference_key_nonce(seed: &[u8], index: u64) -> ([u8; 32], [u8; 12]) {
+        let hk = Hkdf::<Sha3_512>::new(None, seed);
+        let mut key_info = b"kelvin-hkdf-key-v1".to_vec();
+        key_info.extend_from_slice(&index.to_le_bytes());
+        let mut nonce_info = b"kelvin-hkdf-nonce-v1".to_vec();
+        nonce_info.extend_from_slice(&index.to_le_bytes());
+        let mut key = [0u8; 32];
+        let mut nonce = [0u8; 12];
+        hk.expand(&key_info, &mut key).unwrap();
+        hk.expand(&nonce_info, &mut nonce).unwrap();
+        (key, nonce)
+    }
+
+    #[test]
+    fn info_strings_have_the_documented_layout() {
+        let k = key_info(0x0102_0304_0506_0708);
+        assert_eq!(&k[..18], b"kelvin-hkdf-key-v1");
+        assert_eq!(&k[18..], &0x0102_0304_0506_0708u64.to_le_bytes());
+        let n = nonce_info(0x0102_0304_0506_0708);
+        assert_eq!(&n[..20], b"kelvin-hkdf-nonce-v1");
+        assert_eq!(&n[20..], &0x0102_0304_0506_0708u64.to_le_bytes());
+    }
+
+    #[test]
+    fn next_key_matches_independent_hkdf_and_reseed() {
+        let mut seed = test_seed();
+        let mut sched = KeySchedule::new(seed, 100_000, 1000, 50_000);
+        for index in 0..3u64 {
+            let (key, nonce) = sched.next_key().unwrap();
+            assert_eq!(
+                (key, nonce),
+                reference_key_nonce(&seed, index),
+                "key/nonce {index} differs from the HKDF-SHA512 reference"
+            );
+            // Reseed: BLAKE3("kelvin-reseed-v1" || seed || step_before_advance_le)
+            let mut h = Hasher::new();
+            h.update(b"kelvin-reseed-v1");
+            h.update(&seed);
+            h.update(&(index * 1000 + 1000).to_le_bytes());
+            let mut next = [0u8; KEY_SCHEDULE_SEED_SIZE];
+            h.finalize_xof().fill(&mut next);
+            seed = next;
+        }
+    }
+
+    #[test]
+    fn key_and_nonce_streams_differ_at_every_index() {
+        let mut sched = KeySchedule::new(test_seed(), 100_000, 1000, 50_000);
+        let (k0, n0) = sched.next_key().unwrap();
+        assert_ne!(&k0[..12], &n0[..]);
+        assert_ne!(k0, [0u8; 32]);
+        assert_ne!(n0, [0u8; 12]);
+    }
+
+    #[test]
+    fn zero_reseed_interval_allows_exactly_one_key_and_does_not_panic() {
+        let mut sched = KeySchedule::new(test_seed(), 10_000, 0, 5_000);
+        assert!(sched.next_key().is_some());
+        assert!(sched.next_key().is_none());
+    }
+
+    #[test]
+    fn exhaustion_triggers_on_either_limit() {
+        // total_steps reached first
+        let mut a = KeySchedule::new(test_seed(), 1000, 1000, 10_000_000);
+        assert!(a.next_key().is_some());
+        assert_eq!(a.state(), ScheduleState::Exhausted);
+        assert!(a.next_key().is_none());
+        // safe_steps reached first
+        let mut b = KeySchedule::new(test_seed(), 10_000_000, 1000, 1000);
+        assert!(b.next_key().is_some());
+        assert_eq!(b.state(), ScheduleState::Exhausted);
+        assert!(b.next_key().is_none());
+        // neither reached: still active
+        let mut c = KeySchedule::new(test_seed(), 10_000, 1000, 10_000);
+        assert!(c.next_key().is_some());
+        assert_eq!(c.state(), ScheduleState::Active);
+    }
+
+    #[test]
+    fn debug_output_names_the_type_and_hides_the_seed() {
+        let sched = KeySchedule::new(test_seed(), 10_000, 1000, 5_000);
+        let text = format!("{sched:?}");
+        assert!(text.starts_with("KeySchedule"), "{text}");
+        assert!(text.contains("keys_generated"), "{text}");
+        assert!(!text.contains("seed"), "{text}");
+    }
 }

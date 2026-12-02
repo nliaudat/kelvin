@@ -13,11 +13,11 @@ Three independent setups:
 ```bash
 docker compose -f docker/docker-compose.yml build kani
 docker compose -f docker/docker-compose.yml run --rm kani --list
-docker compose -f docker/docker-compose.yml run --rm kani            # all 46
+docker compose -f docker/docker-compose.yml run --rm kani            # all 49
 docker compose -f docker/docker-compose.yml run --rm kani --proof verify_add_no_overflow
 ```
 
-46 harnesses run: 6 in `kelvin-kdf` (`src/schedule.rs`, `src/extractor.rs`), 3
+49 harnesses run: 9 in `kelvin-kdf` (`src/schedule.rs`, `src/extractor.rs`, `src/lyapunov.rs`), 3
 in `kelvin` (`src/authenticated.rs`) and 37 compiled into `kelvin-core`:
 
 - **8** in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`

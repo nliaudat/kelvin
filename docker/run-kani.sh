@@ -2,14 +2,18 @@
 # =============================================================================
 # run-kani.sh — Run Kani proofs inside Docker container
 #
-# Runs 46 harnesses:
+# Runs 49 harnesses:
 #   - 8 integrated in kelvin-core/src/fixed_math.rs under #[cfg(kani)]
 #   - 29 in proofs/kani/*.rs, included by kelvin-core/src/kani_harnesses.rs
-#   - 4 in kelvin-kdf/src/schedule.rs and 2 in kelvin-kdf/src/extractor.rs
+#   - 4 in kelvin-kdf/src/schedule.rs, 2 in kelvin-kdf/src/extractor.rs and 3 in
+#     kelvin-kdf/src/lyapunov.rs
 #   - 3 in kelvin/src/authenticated.rs (chunk protocol)
 #
-# kelvin-kdf also contains older #[cfg(kani)] harnesses that are not in this
-# list; they have no recorded verdict.
+# kelvin-kdf also contains two older extractor harnesses
+# (verify_extraction_deterministic, verify_domain_separation_functional) that
+# are not in this list: they push symbolic input through SHA3 and had no verdict
+# after hours (see TODO.md, item 13). The three verify_c5_* harnesses were
+# removed (unsupported constructs, no symbolic input); config.rs has unit tests.
 #
 # The included files were corrected on 2026-11-23: they previously sat outside
 # every Cargo target, used `rand`/`Instant::now()`, or asserted constants chosen
@@ -87,7 +91,8 @@ draw_progress_bar() {
 # The crate that contains a harness.
 package_for() {
     case "$1" in
-        verify_schedule_* | verify_extraction_header_injective | verify_extraction_body_injective)
+        verify_schedule_* | verify_extraction_header_injective | verify_extraction_body_injective \
+        | verify_pade_ln_bound | verify_lyapunov_division | verify_perturbation_linear_regime)
             echo kelvin-kdf ;;
         verify_chunk_*) echo kelvin ;;
         *) echo kelvin-core ;;
@@ -161,7 +166,7 @@ print_banner() {
     echo ""
     echo "╔═══════════════════════════════════════════════════════════════╗"
     echo "║       KELVIN FORMAL VERIFICATION — Kani Model Checker       ║"
-    echo "║      46 harnesses (37 core + 6 kdf + 3 kelvin)              ║"
+    echo "║      49 harnesses (37 core + 9 kdf + 3 kelvin)              ║"
     echo "╚═══════════════════════════════════════════════════════════════╝"
     echo ""
     echo "  Kani:   $(cargo kani --version 2>/dev/null || echo 'unknown')"
@@ -247,6 +252,9 @@ run_proofs() {
         "verify_schedule_limit_invariant:no overflow or excess keys (16-bit parameters)"
         "verify_extraction_header_injective:distinct arguments give distinct hash input"
         "verify_extraction_body_injective:distinct bodies give distinct hash input"
+        "verify_pade_ln_bound:Pade value is non-negative, at most x-1, below ln(10) at 10"
+        "verify_lyapunov_division:lambda = ln_ratio / time does not overflow"
+        "verify_perturbation_linear_regime:perturbation stays in the linear regime"
 
         # Authenticated chunk protocol (kelvin), with an ideal tag instead of KMAC128
         "verify_chunk_prefix_injective:index and final flag are bound unambiguously"
@@ -318,6 +326,9 @@ list_harnesses() {
         verify_schedule_limit_invariant \
         verify_extraction_header_injective \
         verify_extraction_body_injective \
+        verify_pade_ln_bound \
+        verify_lyapunov_division \
+        verify_perturbation_linear_regime \
         verify_chunk_prefix_injective \
         verify_chunk_open_all_or_nothing \
         verify_chunk_opens_only_in_place \

@@ -19,7 +19,7 @@
 
 ## What runs
 
-46 harnesses run: 6 in `kelvin-kdf` and 3 in `kelvin` (see below), and 37
+49 harnesses run: 9 in `kelvin-kdf` and 3 in `kelvin` (see below), and 37
 compiled into `kelvin-core`:
 
 - **8** in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`;
@@ -30,7 +30,7 @@ compiled into `kelvin-core`:
 docker compose -f docker/docker-compose.yml build kani
 docker compose -f docker/docker-compose.yml run --rm kani --list
 docker compose -f docker/docker-compose.yml run --rm kani --proof <name>
-docker compose -f docker/docker-compose.yml run --rm kani          # all 46
+docker compose -f docker/docker-compose.yml run --rm kani          # all 49
 ```
 
 Per-harness logs land in `proofs/kani/results/`.

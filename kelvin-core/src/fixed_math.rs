@@ -194,28 +194,58 @@ impl Fixed {
         self.0 < 0
     }
 
-    /// Checked multiplication. Returns None on overflow.
+    /// Checked multiplication. Returns `None` if the result does not fit.
+    ///
+    /// Same rounding as `*` (round half away from zero). The product is formed
+    /// from 64-bit limbs, so every result that fits is returned; the former
+    /// `i128` product overflowed for almost all inputs (even `1 * 1`).
     #[inline]
     pub fn checked_mul(self, rhs: Self) -> Option<Self> {
-        let a = self.0;
-        let b = rhs.0;
-        // (a * b) >> 64 with rounding
-        let product = a.checked_mul(b)?;
-        let rounded = if product >= 0 { product + (SCALE >> 1) } else { product - (SCALE >> 1) };
-        Some(Fixed(rounded >> 64))
+        let negative = (self.0 < 0) ^ (rhs.0 < 0);
+        let a_abs = self.0.unsigned_abs();
+        let b_abs = rhs.0.unsigned_abs();
+        let (a_hi, a_lo) = ((a_abs >> 64), (a_abs as u64) as u128);
+        let (b_hi, b_lo) = ((b_abs >> 64), (b_abs as u64) as u128);
+        let hi_hi = a_hi * b_hi;
+        let hi_lo = a_hi * b_lo;
+        let lo_hi = a_lo * b_hi;
+        let lo_lo = a_lo * b_lo;
+        // hi_hi is shifted left by 64: it must fit in 64 bits.
+        let top = u64::try_from(hi_hi).ok()?;
+        let magnitude = (u128::from(top) << 64)
+            .checked_add(hi_lo)?
+            .checked_add(lo_hi)?
+            .checked_add((lo_lo + (1u128 << 63)) >> 64)?;
+        if negative {
+            if magnitude > (1u128 << 127) {
+                return None;
+            }
+            Some(Fixed((magnitude as i128).wrapping_neg()))
+        } else {
+            i128::try_from(magnitude).ok().map(Fixed)
+        }
     }
 
-    /// Checked division. Returns None on overflow or division by zero.
+    /// Checked division. Returns `None` on division by zero or if the quotient
+    /// does not fit.
+    ///
+    /// The result equals `self / rhs`. (The former `checked_shl(64)` only
+    /// rejected shift counts, so it silently wrapped: `12 / 4` returned 0.)
     #[inline]
     pub fn checked_div(self, rhs: Self) -> Option<Self> {
         if rhs.0 == 0 {
             return None;
         }
-        let a = self.0;
-        let b = rhs.0;
-        // (a << 64) / b
-        let shifted = a.checked_shl(64)?;
-        Some(Fixed(shifted / b))
+        // |quotient| = |a| * 2^64 / |b| fits in i128 iff |a| < |b| * 2^63.
+        let fits = match rhs.0.unsigned_abs().checked_mul(1u128 << 63) {
+            Some(limit) => self.0.unsigned_abs() < limit,
+            None => true,
+        };
+        if fits {
+            Some(self / rhs)
+        } else {
+            None
+        }
     }
 }
 
@@ -557,10 +587,11 @@ mod tests {
 
     #[test]
     fn test_checked_mul_overflow() {
-        // 1000 * 1000 = 1,000,000 which fits in Q32.64 but overflows i128
-        // during the intermediate (a * b) computation, so checked_mul returns None.
+        // 1000 * 1000 = 1,000,000 fits; the limb product no longer overflows.
         let result = Fixed::from_int(1000).checked_mul(Fixed::from_int(1000));
-        assert!(result.is_none());
+        assert_eq!(result, Some(Fixed::from_int(1_000_000)));
+        // A result beyond the i128 range is reported.
+        assert!(Fixed::from_int(1 << 40).checked_mul(Fixed::from_int(1 << 40)).is_none());
         // The regular mul handles this via the fallback path
         let result2 = Fixed::from_int(1000) * Fixed::from_int(1000);
         assert_eq!(result2, Fixed::from_int(1_000_000));

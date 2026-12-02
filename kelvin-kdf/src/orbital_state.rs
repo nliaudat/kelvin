@@ -797,4 +797,200 @@ mod tests {
 
         ke + pe
     }
+
+    // ── Mutation-testing additions (2026-12-02): the f64 integrators feed the
+    //    quantum entropy path, so their arithmetic is pinned against an
+    //    independent per-body formulation. ──
+
+    /// a_i = sum_{j != i} g * m_j * (r_j - r_i) / (|r_j - r_i|^2 + eps^2)^(3/2)
+    fn reference_accel(s: &OrbitalState, g: f64, eps: f64) -> [[f64; 3]; 5] {
+        let mut out = [[0.0; 3]; 5];
+        for i in 0..5 {
+            for j in 0..5 {
+                if i == j {
+                    continue;
+                }
+                let d: Vec<f64> = (0..3).map(|k| s.positions[j][k] - s.positions[i][k]).collect();
+                let r2 = d.iter().map(|x| x * x).sum::<f64>() + eps * eps;
+                let f = g * s.masses[j] / r2.powf(1.5);
+                for k in 0..3 {
+                    out[i][k] += f * d[k];
+                }
+            }
+        }
+        out
+    }
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() <= 1e-12 * (1.0 + a.abs().max(b.abs()))
+    }
+
+    #[test]
+    fn compute_accelerations_matches_the_per_body_reference() {
+        let s = OrbitalState::chaotic_default();
+        let mut acc = [[1.0; 3]; 5]; // must be zeroed first
+        OrbitalState::compute_accelerations(&s.positions, &s.masses, &mut acc, 1.0, 1e-6);
+        let reference = reference_accel(&s, 1.0, 1e-6);
+        for i in 0..5 {
+            for k in 0..3 {
+                assert!(close(acc[i][k], reference[i][k]), "body {i} axis {k}: {} vs {}", acc[i][k], reference[i][k]);
+            }
+        }
+        // Different G scales linearly.
+        let mut acc2 = [[0.0; 3]; 5];
+        OrbitalState::compute_accelerations(&s.positions, &s.masses, &mut acc2, 2.0, 1e-6);
+        for i in 0..5 {
+            for k in 0..3 {
+                assert!(close(acc2[i][k], 2.0 * acc[i][k]));
+            }
+        }
+    }
+
+    #[test]
+    fn euler_step_is_explicit_euler_with_dt_0_001() {
+        let before = OrbitalState::chaotic_default();
+        let a = reference_accel(&before, 1.0, 1e-6);
+        let mut s = before.clone();
+        s.euler_step().unwrap();
+        for i in 0..5 {
+            for k in 0..3 {
+                // position uses the OLD velocity; velocity uses the acceleration at the old positions
+                assert!(close(s.positions[i][k], before.positions[i][k] + before.velocities[i][k] * 0.001));
+                assert!(close(s.velocities[i][k], before.velocities[i][k] + a[i][k] * 0.001));
+            }
+        }
+        assert_eq!((s.step, s.euler_steps, s.verlet_steps), (1, 1, 0));
+    }
+
+    #[test]
+    fn verlet_step_is_velocity_verlet_with_dt_0_01() {
+        let before = OrbitalState::chaotic_default();
+        let a0 = reference_accel(&before, 1.0, 1e-6);
+        let mut moved = before.clone();
+        for i in 0..5 {
+            for k in 0..3 {
+                moved.positions[i][k] += before.velocities[i][k] * 0.01 + 0.5 * a0[i][k] * 0.01 * 0.01;
+            }
+        }
+        let a1 = reference_accel(&moved, 1.0, 1e-6);
+        let mut s = before.clone();
+        s.verlet_step().unwrap();
+        for i in 0..5 {
+            for k in 0..3 {
+                assert!(close(s.positions[i][k], moved.positions[i][k]));
+                assert!(close(s.velocities[i][k], before.velocities[i][k] + 0.5 * (a0[i][k] + a1[i][k]) * 0.01));
+            }
+        }
+        assert_eq!((s.step, s.euler_steps, s.verlet_steps), (1, 0, 1));
+    }
+
+    #[test]
+    fn step_limits_are_enforced_exactly() {
+        let mut s = OrbitalState::chaotic_default();
+        s.euler_steps = MAX_EULER_STEPS - 1;
+        assert!(s.euler_step().is_ok());
+        assert!(matches!(
+            s.euler_step(),
+            Err(OrbitalError::OrbitalOverflow { step, max_steps }) if step == MAX_EULER_STEPS && max_steps == MAX_EULER_STEPS
+        ));
+        let mut s = OrbitalState::chaotic_default();
+        s.verlet_steps = MAX_VERLET_STEPS - 1;
+        assert!(s.verlet_step().is_ok());
+        assert!(matches!(
+            s.verlet_step(),
+            Err(OrbitalError::OrbitalOverflow { step, max_steps }) if step == MAX_VERLET_STEPS && max_steps == MAX_VERLET_STEPS
+        ));
+    }
+
+    #[test]
+    fn body_total_energy_matches_the_definition() {
+        let s = OrbitalState::chaotic_default();
+        for i in 0..5 {
+            let v2: f64 = s.velocities[i].iter().map(|x| x * x).sum();
+            let mut potential = 0.0;
+            for j in 0..5 {
+                if j == i {
+                    continue;
+                }
+                let r2: f64 = (0..3).map(|k| (s.positions[j][k] - s.positions[i][k]).powi(2)).sum::<f64>() + 1e-12;
+                potential -= 1.0 * s.masses[j] / r2.sqrt();
+            }
+            assert!(close(s.body_total_energy(i, 1.0, 1e-6), 0.5 * v2 + potential), "body {i}");
+        }
+        // g scales only the potential term.
+        let e1 = s.body_total_energy(2, 1.0, 1e-6);
+        let e2 = s.body_total_energy(2, 2.0, 1e-6);
+        assert!(e2 < e1);
+    }
+
+    /// The default positions with all velocities zero: every body is bound.
+    fn quiet() -> OrbitalState {
+        let mut s = OrbitalState::chaotic_default();
+        s.velocities = [[0.0; 3]; 5];
+        s
+    }
+
+    #[test]
+    fn check_stability_detects_collision_ejection_and_nan() {
+        assert!(quiet().check_stability().is_ok());
+        // Finding (2026-12-02): the default state is already unbound at step 0
+        // (the moon-like body has v ~ 2 at 1.4 from the star), so euler_steps
+        // on it fails at its first stability check.
+        assert!(matches!(
+            OrbitalState::chaotic_default().check_stability(),
+            Err(OrbitalError::BodyEjected { .. })
+        ));
+
+        let mut s = quiet();
+        s.positions[3] = s.positions[2];
+        s.positions[3][0] += 5e-9; // closer than MIN_SEPARATION = 1e-8
+        assert!(matches!(
+            s.check_stability(),
+            Err(OrbitalError::BodyCollision { body_i: 2, body_j: 3, .. })
+        ));
+        let mut s = quiet();
+        s.positions[3] = s.positions[2];
+        s.positions[3][0] += 2e-8; // just outside
+        assert!(!matches!(s.check_stability(), Err(OrbitalError::BodyCollision { .. })));
+
+        let mut s = quiet();
+        s.velocities[4] = [100.0, 0.0, 0.0];
+        assert!(matches!(s.check_stability(), Err(OrbitalError::BodyEjected { body_index: 4, .. })));
+
+        let mut s = quiet();
+        s.positions[1][0] = f64::NAN;
+        assert!(s.check_stability().is_err());
+        let mut s = quiet();
+        s.velocities[0][0] = f64::NAN;
+        assert!(matches!(s.check_stability(), Err(OrbitalError::BodyEjected { body_index: 0, .. })));
+    }
+
+    #[test]
+    fn euler_steps_checks_stability_every_1000_steps_and_at_the_end() {
+        let mut s = quiet();
+        s.velocities[4] = [100.0, 0.0, 0.0];
+        // The check fires after step 1000, not before and not only at the end.
+        match s.euler_steps(2_500) {
+            Err(OrbitalError::BodyEjected { step, .. }) => assert_eq!(step, 1000),
+            other => panic!("expected ejection at step 1000, got {other:?}"),
+        }
+        let mut s = quiet();
+        s.velocities[4] = [100.0, 0.0, 0.0];
+        match s.euler_steps(3) {
+            Err(OrbitalError::BodyEjected { step, .. }) => assert_eq!(step, 3),
+            other => panic!("expected ejection at the final step, got {other:?}"),
+        }
+        let mut s = quiet();
+        assert!(s.euler_steps(0).is_ok());
+        assert_eq!(s.step, 0);
+    }
+
+    #[test]
+    fn chaotic_default_is_pinned() {
+        let s = OrbitalState::chaotic_default();
+        assert_eq!(s.masses, [1.0, 0.001, 0.000003, 0.000000037, 0.00000000001]);
+        assert_eq!(s.positions[1], [5.2, 0.1, 0.05]);
+        assert_eq!(s.positions[4], [42.0, -13.0, 7.0]);
+        assert_eq!(s.velocities[3], [2.01, 0.05, 0.11]);
+    }
 }

@@ -201,3 +201,95 @@ impl<'de> serde::Deserialize<'de> for OrbitalConfig {
         )
     }
 }
+
+// ── Mutation-testing additions (2026-12-02) ──
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::product_fit_tests::distinctive;
+
+    #[test]
+    fn json_round_trip_preserves_every_field() {
+        let c = distinctive();
+        let json = c.to_json().unwrap();
+        assert!(json.contains("\"max_bytes_per_key\":1234567"), "{json}");
+        let d = OrbitalConfig::from_json(&json).unwrap();
+        // The binary encoding covers every field, in order.
+        assert_eq!(c.to_binary(), d.to_binary());
+        assert_eq!(d.expansion_factor, 6);
+        assert_eq!(d.min_bodies, 3);
+        assert_eq!(d.max_bodies, 0x0001_0211);
+    }
+
+    #[test]
+    fn missing_optional_fields_take_the_documented_defaults() {
+        let json = distinctive().to_json().unwrap();
+        let end = json.find(",\"total_steps\"").unwrap();
+        let bodies_part = &json[json.find("\"bodies\":").unwrap()..end];
+        let only = format!("{{{bodies_part},\"total_steps\":10000000}}");
+        let d = OrbitalConfig::from_json(&only).unwrap();
+        assert_eq!(d.total_steps, 10_000_000);
+        assert_eq!(d.reseed_interval, DEFAULT_RESEED_INTERVAL);
+        assert_eq!(d.dt.to_raw(), DEFAULT_DT.to_raw());
+        assert_eq!(d.softening.to_raw(), SOFTENING_FACTOR.to_raw());
+        assert_eq!(d.g.to_raw(), DEFAULT_G.to_raw());
+        assert_eq!(d.min_separation.to_raw(), MIN_SEPARATION.to_raw());
+        assert_eq!(d.ejection_energy_threshold.to_raw(), EJECTION_ENERGY_THRESHOLD.to_raw());
+        assert_eq!(d.monitor_interval, MONITOR_INTERVAL);
+        assert_eq!(d.min_bodies, MIN_BODIES);
+        assert_eq!(d.max_bodies, MAX_BODIES);
+        assert_eq!(d.min_dt.to_raw(), MIN_DT.to_raw());
+        assert_eq!(d.max_dt.to_raw(), MAX_DT.to_raw());
+        assert_eq!(d.min_g.to_raw(), Fixed::from_int(1).to_raw());
+        assert_eq!(d.max_g.to_raw(), Fixed::from_int(1000).to_raw());
+        assert_eq!(d.expansion_factor, 1);
+        assert_eq!(d.max_bytes_per_key, 1u64 << 32);
+    }
+
+    #[test]
+    fn wrong_json_type_reports_the_expected_struct() {
+        let err = OrbitalConfig::from_json("42").unwrap_err();
+        assert!(format!("{err:?}").contains("struct OrbitalConfig"), "{err:?}");
+    }
+
+    #[test]
+    fn json_rejects_missing_required_fields_and_invalid_values() {
+        let json = distinctive().to_json().unwrap();
+        assert!(json.contains("\"total_steps\":123456"));
+        // no total_steps
+        assert!(OrbitalConfig::from_json(&json.replace("\"total_steps\":123456,", "")).is_err());
+        // no bodies
+        assert!(OrbitalConfig::from_json("{\"total_steps\":123456}").is_err());
+        // zero steps fails validation
+        assert!(OrbitalConfig::from_json(&json.replace("\"total_steps\":123456", "\"total_steps\":0"))
+            .is_err());
+        assert!(OrbitalConfig::from_json("not json").is_err());
+        assert!(OrbitalConfig::from_json("{}").is_err());
+        // unknown fields are ignored
+        let extra = json.replacen("{", "{\"unknown_extra\":{\"a\":[1,2,3]},", 1);
+        assert!(OrbitalConfig::from_json(&extra).is_ok());
+    }
+
+    #[test]
+    fn each_json_field_is_read_into_its_own_slot() {
+        // Changing one JSON field must change exactly the matching field.
+        let base = distinctive();
+        let json = base.to_json().unwrap();
+        let base_bin = base.to_binary();
+        for (old, new) in [
+            ("\"reseed_interval\":789", "\"reseed_interval\":788"),
+            ("\"monitor_interval\":12321848580485677087", "\"monitor_interval\":12321848580485677088"),
+            ("\"min_bodies\":3", "\"min_bodies\":4"),
+            ("\"max_bodies\":66065", "\"max_bodies\":66066"),
+            ("\"expansion_factor\":6", "\"expansion_factor\":7"),
+            ("\"max_bytes_per_key\":1234567", "\"max_bytes_per_key\":1234568"),
+        ] {
+            assert!(json.contains(old), "{old} missing from {json}");
+            let changed = OrbitalConfig::from_json(&json.replace(old, new))
+                .unwrap_or_else(|e| panic!("{new}: {e:?}"))
+                .to_binary();
+            let diff = changed.iter().zip(base_bin.iter()).filter(|(a, b)| a != b).count();
+            assert_eq!(diff, 1, "{new} changed {diff} bytes");
+        }
+    }
+}

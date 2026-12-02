@@ -363,7 +363,7 @@ mod kani_proofs {
     // ── Harness 1: Padé ln numerical behavior ─────────────────────────
     //
     // Prove: For x ∈ [1, 10], the Padé approximation 2*(x-1)/(x+1)
-    // is non-negative, monotonically increasing, and does not overflow.
+    // is non-negative, at most x - 1, below ln(10) at x = 10, and does not overflow.
     // This validates the core of the ln computation in lyapunov.rs lines 218-251.
     #[kani::proof]
     fn verify_pade_ln_bound() {
@@ -378,7 +378,10 @@ mod kani_proofs {
         let pade = two * num / den;
 
         kani::assert(pade >= Fixed::ZERO, "C2-Pade: non-negative for x ≥ 1");
-        kani::assert(x == Fixed::ONE || pade > Fixed::ZERO, "C2-Pade: positive for x > 1");
+        // 2/(x+1) <= 1 for x >= 1, so the Pade value never exceeds x - 1 (ln x <= x - 1).
+        // Strict positivity is NOT claimed: at x = 1 + 2^-64 the division truncates to 0
+        // (Kani counterexample, 2026-12-02).
+        kani::assert(pade <= num, "C2-Pade: at most x - 1");
 
         let pade_at_10 =
             two * (Fixed::from_int(10) - Fixed::ONE) / (Fixed::from_int(10) + Fixed::ONE);

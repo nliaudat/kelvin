@@ -39,8 +39,11 @@ fn compute_accelerations_f64(
     masses: &[f64; 5],
     softening: f64,
     g: f64,
-) -> [[f64; 3]; 5] {
+) -> ([[f64; 3]; 5], [[f64; 3]; 5]) {
     let mut accel = [[0.0; 3]; 5];
+    // Sum of |contribution| per component: rounding error scales with this,
+    // not with the (possibly cancelled) result.
+    let mut abs_sum = [[0.0; 3]; 5];
     let softening_sq = softening * softening;
 
     for i in 0..5 {
@@ -64,10 +67,14 @@ fn compute_accelerations_f64(
             accel[j][0] -= factor * masses[i] * dx;
             accel[j][1] -= factor * masses[i] * dy;
             accel[j][2] -= factor * masses[i] * dz;
+            for (a, d) in [dx, dy, dz].into_iter().enumerate() {
+                abs_sum[i][a] += (factor * masses[j] * d).abs();
+                abs_sum[j][a] += (factor * masses[i] * d).abs();
+            }
         }
     }
 
-    accel
+    (accel, abs_sum)
 }
 
 /// Maximum relative error threshold.
@@ -121,7 +128,7 @@ fn check_case(
         [pos_x[3], pos_y[3], pos_z[3]],
         [pos_x[4], pos_y[4], pos_z[4]],
     ];
-    let accel_f64 = compute_accelerations_f64(&positions_f64, &masses, softening, g);
+    let (accel_f64, abs_sum) = compute_accelerations_f64(&positions_f64, &masses, softening, g);
 
     // ── Singular reference ──
     // With (near-)zero softening and coincident bodies the f64 reference
@@ -168,7 +175,8 @@ fn check_case(
             }
 
             // Check sign agreement
-            let sign_same = (a == 0.0 && b == 0.0) || (a.signum() == b.signum());
+            // Below the fixed-point noise floor the sign is meaningless (Fixed may be 0).
+            let sign_same = a.abs() <= ABS_TOL || b.abs() <= ABS_TOL || a.signum() == b.signum();
             assert!(
                 sign_same,
                 "Sign mismatch at body {i}, axis {j}: Fixed={a}, f64={b}"
@@ -177,9 +185,10 @@ fn check_case(
             // Check relative error
             let max_abs = a.abs().max(b.abs()).max(1e-30);
             // Fixed-point output carries an absolute noise of a few 2^-64
-            // per operation; allow ABS_TOL so tiny accelerations are not
-            // judged by relative error alone.
-            let rel_err = ((a - b).abs() - ABS_TOL).max(0.0) / max_abs;
+            // per operation, and cancellation between pairs scales the error with
+            // the sum of |contributions| (abs_sum), not with the result.
+            let scale = max_abs.max(abs_sum[i][j]);
+            let rel_err = ((a - b).abs() - ABS_TOL).max(0.0) / scale;
             assert!(
                 rel_err < MAX_REL_ERROR,
                 "Relative error {rel_err} exceeds {MAX_REL_ERROR} at body {i}, axis {j}: Fixed={a}, f64={b}"
@@ -210,6 +219,39 @@ fn regression_tiny_acceleration_absolute_noise() {
         [1.0 / 65537.0, 1.0 / 65537.0, 7681.0 / 65537.0, 1.0 / 65537.0, 1.0 / 65537.0],
         30.0 / 65536.0,
         0.1,
+    );
+}
+
+/// Regression: libFuzzer found a 2.4e-14 absolute error on an acceleration of
+/// 9e-7 where contributions from the other bodies cancel; the error scales with
+/// the sum of |contributions|, not with the result.
+#[test]
+fn regression_cancelling_contributions() {
+    let s = |v: f64| v / 327.68;
+    let m = |v: f64| (v + 1.0) / 65537.0;
+    check_case(
+        [s(17476.0); 5],
+        [s(17418.0), s(17476.0), s(17477.0), s(17476.0), s(17534.0)],
+        [s(17476.0), s(17476.0), s(1092.0), s(17476.0), s(17476.0)],
+        [m(17476.0), m(17476.0), m(9215.0), m(17663.0), m(17476.0)],
+        17476.0 / 65536.0,
+        0.1 + 17476.0 / 65536.0 * 999.9,
+    );
+}
+
+/// Regression: libFuzzer found Fixed = 0 against f64 = -8.9e-16, a sign
+/// "mismatch" far below the fixed-point noise floor.
+#[test]
+fn regression_sign_below_noise_floor() {
+    let s = |v: f64| v / 327.68;
+    let m = |v: f64| (v + 1.0) / 65537.0;
+    check_case(
+        [s(17418.0), s(17476.0), s(17476.0), s(17476.0), s(17534.0)],
+        [s(20036.0), s(20036.0), s(18756.0), s(17476.0), s(17476.0)],
+        [s(17476.0), s(17476.0), s(17408.0), s(17476.0), s(17476.0)],
+        [m(17476.0), m(17476.0), m(50244.0), m(17476.0), m(17476.0)],
+        17476.0 / 65536.0,
+        0.1 + 17476.0 / 65536.0 * 999.9,
     );
 }
 

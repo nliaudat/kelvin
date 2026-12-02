@@ -889,7 +889,7 @@ fn q64_product_fits(a: Fixed, b: Fixed) -> bool {
 }
 
 #[cfg(test)]
-mod product_fit_tests {
+pub(crate) mod product_fit_tests {
     use super::*;
 
     /// Reference: the exact rounded product, computed in 256 bits by hand
@@ -975,47 +975,20 @@ mod product_fit_tests {
         .unwrap_err();
         assert!(matches!(err, ConfigError::GravityMassOverflow { body_index: 0 }), "{err:?}");
     }
-}
 
-// ============================================================================
-// Kani formal verification harnesses for C5: Configuration Space
-// ============================================================================
-//
-// These harnesses verify that the OrbitalConfig::validate() method correctly
-// rejects invalid configurations. This ensures the valid configuration set
-// is well-formed.
-//
-// Run with: cargo kani -p kelvin-kdf
-#[cfg(kani)]
-mod kani_proofs {
-    use crate::{ConfigError, OrbitalConfig};
-    use kelvin_core::{Fixed, OrbitalBody, Vec3};
+    // ── Rejection paths (these were concrete Kani harnesses that Kani could not
+    //    verify; they carry no symbolic input, so ordinary tests are equivalent) ──
 
-    // ── Harness 1: Non-positive mass rejected ────────────────────────
-    #[kani::proof]
-    fn verify_c5_non_positive_mass() {
-        let body = OrbitalBody::new(Fixed::ZERO, Vec3::ZERO, Vec3::ZERO);
-        let result = create_config(vec![body]);
-        assert!(result.is_err());
+    fn five_bodies() -> alloc::vec::Vec<OrbitalBody> {
+        (0..5)
+            .map(|k| {
+                let p = Vec3::new(Fixed::from_int(10 * k), Fixed::from_int(k), Fixed::ZERO);
+                OrbitalBody::new(Fixed::ONE, p, Vec3::ZERO)
+            })
+            .collect()
     }
 
-    // ── Harness 2: Identical positions rejected ──────────────────────
-    #[kani::proof]
-    fn verify_c5_identical_positions() {
-        let b1 = OrbitalBody::new(Fixed::ONE, Vec3::ZERO, Vec3::ZERO);
-        let b2 = OrbitalBody::new(Fixed::ONE, Vec3::ZERO, Vec3::ZERO);
-        let result = create_config(vec![b1, b2]);
-        assert!(result.is_err());
-    }
-
-    // ── Harness 3: Too few bodies rejected (N < min_bodies) ─────────
-    #[kani::proof]
-    fn verify_c5_too_few_bodies() {
-        let result = create_config(vec![]);
-        assert!(result.is_err());
-    }
-
-    fn create_config(bodies: Vec<OrbitalBody>) -> Result<OrbitalConfig, ConfigError> {
+    fn build(bodies: alloc::vec::Vec<OrbitalBody>) -> Result<OrbitalConfig, ConfigError> {
         OrbitalConfig::new(
             bodies,
             1000,
@@ -1024,5 +997,307 @@ mod kani_proofs {
             Fixed::from_raw(1 << 44),
             Fixed::from_raw(0x277A79937C8BBC0000),
         )
+    }
+
+    #[test]
+    fn five_distinct_positive_mass_bodies_are_accepted() {
+        build(five_bodies()).expect("baseline configuration must validate");
+    }
+
+    #[test]
+    fn validate_rejects_too_few_bodies() {
+        let err = build(alloc::vec![]).unwrap_err();
+        assert!(matches!(err, ConfigError::TooFewBodies { count: 0, .. }), "{err:?}");
+        let mut four = five_bodies();
+        four.pop();
+        let err = build(four).unwrap_err();
+        assert!(matches!(err, ConfigError::TooFewBodies { count: 4, .. }), "{err:?}");
+    }
+
+    #[test]
+    fn validate_rejects_non_positive_mass() {
+        for (idx, mass) in [(0usize, Fixed::ZERO), (3, Fixed::ZERO), (2, Fixed::from_int(-1))] {
+            let mut bodies = five_bodies();
+            bodies[idx].mass = mass;
+            let err = build(bodies).unwrap_err();
+            assert!(
+                matches!(err, ConfigError::NonPositiveMass { body_index } if body_index == idx),
+                "{err:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn validate_rejects_identical_positions() {
+        let mut bodies = five_bodies();
+        bodies[3].position = bodies[1].position;
+        let err = build(bodies).unwrap_err();
+        assert!(
+            matches!(err, ConfigError::IdenticalPositions { body_i: 1, body_j: 3 }),
+            "{err:?}"
+        );
+    }
+
+    // ── Mutation-testing additions (2026-12-02): binary format and bounds ──
+
+    fn one_ulp() -> Fixed {
+        Fixed::from_raw(1)
+    }
+
+    /// Validate a valid base configuration after `f` has modified it.
+    fn check(f: impl FnOnce(&mut OrbitalConfig)) -> Result<(), ConfigError> {
+        let mut c = build(five_bodies()).unwrap();
+        f(&mut c);
+        c.validate()
+    }
+
+    /// A configuration in which every field has a distinct, recognisable value.
+    pub(crate) fn distinctive() -> OrbitalConfig {
+        let mut bodies = alloc::vec::Vec::new();
+        for k in 0..5i64 {
+            let raw = |n: i128| Fixed::from_raw((k as i128 + 1) * 0x1_0000_0001 * n);
+            bodies.push(OrbitalBody::new(
+                Fixed::from_int(k + 1),
+                Vec3::new(Fixed::from_int(10 * k), Fixed::from_int(k) + raw(2), raw(3)),
+                Vec3::new(raw(5), raw(7), raw(11)),
+            ));
+        }
+        let mut c = build(bodies).unwrap();
+        c.total_steps = 123_456;
+        c.reseed_interval = 789;
+        c.dt = Fixed::from_raw(3 << 52);
+        c.softening = Fixed::from_raw(5 << 44);
+        c.g = Fixed::from_int(41);
+        c.min_separation = Fixed::from_raw(1 << 60);
+        c.ejection_energy_threshold = Fixed::from_int(77);
+        c.monitor_interval = (0xABu64 << 56) | 31;
+        c.min_bodies = 3;
+        c.max_bodies = 0x0001_0211;
+        c.min_dt = Fixed::from_raw(1 << 50);
+        c.max_dt = Fixed::from_raw(1 << 56);
+        c.min_g = Fixed::from_int(2);
+        c.max_g = Fixed::from_int(99);
+        c.expansion_factor = 6;
+        c.max_bytes_per_key = 1_234_567;
+        c.validate().expect("distinctive configuration must validate");
+        c
+    }
+
+    #[test]
+    fn binary_round_trip_preserves_every_field() {
+        let c = distinctive();
+        let bytes = c.to_binary();
+        let expected_len =
+            4 + 5 * 112 + (8 + 8 + 16 + 16 + 16) + (16 + 16 + 8) + (4 + 4 + 16 * 4) + (8 + 8);
+        assert_eq!(bytes.len(), expected_len);
+        assert_eq!(&bytes[..4], &5u32.to_le_bytes());
+        let d = OrbitalConfig::from_binary(&bytes).unwrap();
+        assert_eq!(d.bodies.len(), 5);
+        for (a, b) in c.bodies.iter().zip(d.bodies.iter()) {
+            assert_eq!(a.mass.to_raw(), b.mass.to_raw());
+            assert_eq!(a.position.x.to_raw(), b.position.x.to_raw());
+            assert_eq!(a.position.y.to_raw(), b.position.y.to_raw());
+            assert_eq!(a.position.z.to_raw(), b.position.z.to_raw());
+            assert_eq!(a.velocity.x.to_raw(), b.velocity.x.to_raw());
+            assert_eq!(a.velocity.y.to_raw(), b.velocity.y.to_raw());
+            assert_eq!(a.velocity.z.to_raw(), b.velocity.z.to_raw());
+        }
+        assert_eq!(c.total_steps, d.total_steps);
+        assert_eq!(c.reseed_interval, d.reseed_interval);
+        assert_eq!(c.dt.to_raw(), d.dt.to_raw());
+        assert_eq!(c.softening.to_raw(), d.softening.to_raw());
+        assert_eq!(c.g.to_raw(), d.g.to_raw());
+        assert_eq!(c.min_separation.to_raw(), d.min_separation.to_raw());
+        assert_eq!(c.ejection_energy_threshold.to_raw(), d.ejection_energy_threshold.to_raw());
+        assert_eq!(c.monitor_interval, d.monitor_interval);
+        assert_eq!(c.min_bodies, d.min_bodies);
+        assert_eq!(c.max_bodies, d.max_bodies);
+        assert_eq!(c.min_dt.to_raw(), d.min_dt.to_raw());
+        assert_eq!(c.max_dt.to_raw(), d.max_dt.to_raw());
+        assert_eq!(c.min_g.to_raw(), d.min_g.to_raw());
+        assert_eq!(c.max_g.to_raw(), d.max_g.to_raw());
+        assert_eq!(c.expansion_factor, d.expansion_factor);
+        assert_eq!(c.max_bytes_per_key, d.max_bytes_per_key);
+        assert_eq!(bytes, d.to_binary());
+    }
+
+    #[test]
+    fn binary_rejects_every_truncation_and_trailing_bytes() {
+        let bytes = distinctive().to_binary();
+        for len in 0..bytes.len() {
+            assert!(OrbitalConfig::from_binary(&bytes[..len]).is_err(), "prefix of {len} bytes");
+        }
+        let mut longer = bytes.clone();
+        longer.push(0);
+        assert!(matches!(
+            OrbitalConfig::from_binary(&longer),
+            Err(ConfigError::InvalidBinary(_))
+        ));
+    }
+
+    #[test]
+    fn debug_output_names_the_type_and_hides_body_data() {
+        let c = distinctive();
+        let text = format!("{c:?}");
+        assert!(text.starts_with("OrbitalConfig"), "{text}");
+        assert!(!text.contains("mass"), "{text}");
+    }
+
+    #[test]
+    fn binary_with_a_wrong_body_count_is_rejected() {
+        let mut bytes = distinctive().to_binary();
+        bytes[..4].copy_from_slice(&6u32.to_le_bytes());
+        assert!(OrbitalConfig::from_binary(&bytes).is_err());
+        bytes[..4].copy_from_slice(&4u32.to_le_bytes());
+        assert!(OrbitalConfig::from_binary(&bytes).is_err());
+    }
+
+    #[test]
+    fn binary_decoding_validates_the_configuration() {
+        let mut c = distinctive();
+        c.total_steps = 0;
+        // to_binary does not validate; from_binary must.
+        assert!(matches!(
+            OrbitalConfig::from_binary(&c.to_binary()),
+            Err(ConfigError::ZeroSteps)
+        ));
+    }
+
+    #[test]
+    fn validate_bounds_are_exact() {
+        // body bounds
+        assert!(matches!(check(|c| c.min_bodies = 1), Err(ConfigError::InvalidMinBodies(1))));
+        assert!(check(|c| c.min_bodies = 2).is_ok());
+        assert!(check(|c| c.min_bodies = 5).is_ok());
+        assert!(matches!(check(|c| c.min_bodies = 6), Err(ConfigError::TooFewBodies { .. })));
+        assert!(check(|c| c.max_bodies = 5).is_ok());
+        assert!(matches!(
+            check(|c| {
+                c.min_bodies = 2;
+                c.max_bodies = 4;
+            }),
+            Err(ConfigError::TooManyBodies { .. })
+        ));
+        assert!(matches!(
+            check(|c| {
+                c.min_bodies = 5;
+                c.max_bodies = 4;
+            }),
+            Err(ConfigError::InvalidMaxBodies { .. })
+        ));
+        // dt
+        assert!(matches!(check(|c| c.min_dt = Fixed::ZERO), Err(ConfigError::InvalidMinDt(_))));
+        assert!(matches!(check(|c| c.min_dt = -Fixed::ONE), Err(ConfigError::InvalidMinDt(_))));
+        assert!(matches!(
+            check(|c| c.max_dt = c.min_dt - one_ulp()),
+            Err(ConfigError::InvalidMaxDt { .. })
+        ));
+        assert!(check(|c| {
+            c.min_dt = c.dt;
+            c.max_dt = c.dt;
+        })
+        .is_ok());
+        assert!(check(|c| {
+            c.min_g = c.g;
+            c.max_g = c.g;
+        })
+        .is_ok());
+        assert!(check(|c| c.min_dt = c.dt).is_ok());
+        assert!(check(|c| c.max_dt = c.dt).is_ok());
+        assert!(matches!(
+            check(|c| c.min_dt = c.dt + one_ulp()),
+            Err(ConfigError::InvalidDt { .. })
+        ));
+        assert!(matches!(
+            check(|c| c.max_dt = c.dt - one_ulp()),
+            Err(ConfigError::InvalidDt { .. })
+        ));
+        // G
+        assert!(matches!(check(|c| c.min_g = Fixed::ZERO), Err(ConfigError::InvalidMinG(_))));
+        assert!(matches!(
+            check(|c| c.max_g = c.min_g - one_ulp()),
+            Err(ConfigError::InvalidMaxG { .. })
+        ));
+        assert!(check(|c| c.min_g = c.g).is_ok());
+        assert!(check(|c| c.max_g = c.g).is_ok());
+        assert!(matches!(check(|c| c.min_g = c.g + one_ulp()), Err(ConfigError::InvalidG { .. })));
+        assert!(matches!(check(|c| c.max_g = c.g - one_ulp()), Err(ConfigError::InvalidG { .. })));
+        // simulation parameters
+        assert!(matches!(check(|c| c.softening = Fixed::ZERO), Err(ConfigError::InvalidSoftening)));
+        assert!(matches!(check(|c| c.softening = -one_ulp()), Err(ConfigError::InvalidSoftening)));
+        assert!(check(|c| c.softening = one_ulp()).is_ok());
+        assert!(matches!(check(|c| c.total_steps = 0), Err(ConfigError::ZeroSteps)));
+        assert!(matches!(
+            check(|c| c.reseed_interval = 0),
+            Err(ConfigError::InvalidReseedInterval)
+        ));
+        assert!(check(|c| c.reseed_interval = c.total_steps).is_ok());
+        assert!(matches!(
+            check(|c| c.reseed_interval = c.total_steps + 1),
+            Err(ConfigError::InvalidReseedInterval)
+        ));
+        // stability thresholds
+        assert!(matches!(
+            check(|c| c.min_separation = Fixed::ZERO),
+            Err(ConfigError::InvalidMinSeparation(_))
+        ));
+        assert!(matches!(
+            check(|c| c.ejection_energy_threshold = Fixed::ZERO),
+            Err(ConfigError::InvalidEjectionThreshold(_))
+        ));
+        assert!(matches!(
+            check(|c| c.monitor_interval = 0),
+            Err(ConfigError::InvalidMonitorInterval)
+        ));
+        // key schedule limits
+        assert!(matches!(
+            check(|c| c.expansion_factor = 0),
+            Err(ConfigError::InvalidExpansionFactor(0))
+        ));
+        assert!(check(|c| c.expansion_factor = 1).is_ok());
+        assert!(check(|c| c.expansion_factor = 10_000).is_ok());
+        assert!(matches!(
+            check(|c| c.expansion_factor = 10_001),
+            Err(ConfigError::InvalidExpansionFactor(10_001))
+        ));
+        let max_bytes = ((1u64 << 32) - 1) * 64;
+        assert!(matches!(
+            check(|c| c.max_bytes_per_key = 0),
+            Err(ConfigError::InvalidMaxBytesPerKey(0))
+        ));
+        assert!(check(|c| c.max_bytes_per_key = 1).is_ok());
+        assert!(check(|c| c.max_bytes_per_key = max_bytes).is_ok());
+        assert!(matches!(
+            check(|c| c.max_bytes_per_key = max_bytes + 1),
+            Err(ConfigError::InvalidMaxBytesPerKey(_))
+        ));
+    }
+
+    #[test]
+    fn collapse_and_ejection_bodyguards() {
+        // Bodies 0 and 1 exactly 5 apart (3-4-5): the boundary is inclusive.
+        // Neither body is at the origin, so a sign error in the difference shows.
+        let place = |c: &mut OrbitalConfig| {
+            c.bodies[0].position = Vec3::new(Fixed::from_int(1), Fixed::from_int(1), Fixed::ZERO);
+            c.bodies[1].position = Vec3::new(Fixed::from_int(4), Fixed::from_int(5), Fixed::ZERO);
+        };
+        assert!(check(|c| {
+            place(c);
+            c.min_separation = Fixed::from_int(5);
+        })
+        .is_ok());
+        assert!(matches!(
+            check(|c| {
+                place(c);
+                c.min_separation = Fixed::from_int(5) + one_ulp();
+            }),
+            Err(ConfigError::InitialCollapse { body_i: 0, body_j: 1, .. })
+        ));
+        // A very fast body is already on an escape trajectory.
+        assert!(matches!(
+            check(|c| c.bodies[2].velocity =
+                Vec3::new(Fixed::from_int(1_000_000), Fixed::ZERO, Fixed::ZERO)),
+            Err(ConfigError::InitialEjection { body_index: 2 })
+        ));
     }
 }

@@ -1,7 +1,7 @@
 # Harness Specification Review
 
 **Date:** 2026-11-23 (C6, `kelvin-kdf` and `kelvin` updated 2026-11-27)
-**Scope:** the 46 Kani harnesses run by `docker/run-kani.sh`.
+**Scope:** the 49 Kani harnesses run by `docker/run-kani.sh`.
 
 A harness can be green and still prove nothing about the crate. This document
 records, for each harness, what it asserts, what it does **not** assert, and
@@ -24,13 +24,13 @@ This distinction is not visible from `VERIFICATION:- SUCCESSFUL`.
 
 | | Count |
 |---|---|
-| Harnesses total | 46 |
+| Harnesses total | 49 |
 | Exercise `kelvin-core` | **11** |
-| Exercise `kelvin-kdf` | **6** |
+| Exercise `kelvin-kdf` | **9** |
 | Exercise `kelvin` | **3** |
 | Model-only | **26** |
 | Directly address a C1–C5 security gap | 3 (all partial) |
-| Cover `kelvin-kdf` (extractor, key schedule, nonce) | **6** (input construction and limits only) |
+| Cover `kelvin-kdf` (extractor, key schedule, nonce, Lyapunov arithmetic) | **9** (input construction and limits only) |
 | Cover `kelvin` (encrypt/decrypt, AEAD) | **0** |
 | Cover timing / constant-time | **0** (see C5 note) |
 
@@ -112,7 +112,7 @@ The last three run `kelvin_core::find_cycle`, bounded to 6 states (the zero
 budget one is independent of the state space). None runs the Verlet simulation,
 so they say nothing about the period of an orbital configuration.
 
-## Key derivation (`kelvin-kdf`, 6)
+## Key derivation and Lyapunov arithmetic (`kelvin-kdf`, 9)
 
 | Harness | Asserts | Bound |
 |---|---|---|
@@ -122,6 +122,9 @@ so they say nothing about the period of an orbital configuration.
 | `verify_schedule_limit_invariant` | one call from any reachable state keeps `step = keys * interval`, the key limit and the step limits | 16-bit parameters |
 | `verify_extraction_header_injective` | equal hash inputs imply equal separator, nonce, step, G, softening | 3-byte separator, nonce up to 3 bytes, no bodies |
 | `verify_extraction_body_injective` | equal hash inputs imply equal mass, position, velocity | one body |
+| `verify_pade_ln_bound` | for x in [1, 10]: the Pade value 2(x-1)/(x+1) is non-negative, at most x-1, and below ln 10 at x = 10, with no overflow | all raw x in [1, 10] |
+| `verify_lyapunov_division` | lambda = ln_ratio / time does not overflow | ln_ratio in [0, 28], time in [1 dt, 1e6 dt] |
+| `verify_perturbation_linear_regime` | one Verlet step on a perturbed copy stays in the linear regime | fixed 2-body configuration, delta = 2^40 |
 
 They call the code used in production (`claim_index`, `key_info`, `nonce_info`,
 `feed_orbital_state`). HKDF-SHA512, BLAKE3 and SHAKE256 are not modelled, so
@@ -131,9 +134,15 @@ nothing here shows that distinct inputs give distinct keys.
 unambiguous only if no separator is a proper prefix of another; a unit test
 shows a collision otherwise, and another checks the library's constants.
 
-`kelvin-kdf` also contains older harnesses (extraction, configuration,
-Lyapunov) that the run script does not list. One of them kept the crate from
-compiling under Kani until 2026-11-27; they have no recorded verdict.
+Older harnesses audited 2026-12-02: `verify_pade_ln_bound` asserted strict
+positivity for x > 1, which is false at x = 1 + 2^-64 (the division truncates
+to 0; Kani counterexample), so it now asserts `pade <= x - 1` instead.
+`verify_lyapunov_division` and `verify_perturbation_linear_regime` verified
+unchanged. The three `verify_c5_*` harnesses in `config.rs` failed under Kani
+(unsupported constructs) and had no symbolic input; they were replaced by unit
+tests. `verify_extraction_deterministic` and `verify_domain_separation_functional`
+(`extractor.rs`) feed symbolic bodies through SHA3 and had no verdict after
+hours; they stay out of the run list (TODO.md, item 13).
 
 ## Chunk protocol (`kelvin`, 3)
 

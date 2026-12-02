@@ -379,4 +379,65 @@ mod tests {
             signature::Verifier::<ed25519_dalek::Signature>::verify(&verifier, msg, &sig).is_ok()
         );
     }
+
+    // ── Mutation-testing additions (2026-12-02): verifiers must reject ──
+
+    #[test]
+    fn ml_dsa_verifier_adapter_rejects_wrong_message_and_tampered_signature() {
+        let kp = OrbitalKeyPair::derive(&test_config()).unwrap();
+        let verifier = MlDsaVerifier(kp.dsa_public.clone());
+        let sig = kp.sign_ml_dsa(b"message");
+        assert!(signature::Verifier::<Vec<u8>>::verify(&verifier, b"message", &sig).is_ok());
+        assert!(signature::Verifier::<Vec<u8>>::verify(&verifier, b"other", &sig).is_err());
+        let mut bad = sig.clone();
+        bad[0] ^= 1;
+        assert!(signature::Verifier::<Vec<u8>>::verify(&verifier, b"message", &bad).is_err());
+        let truncated = sig[..sig.len() - 1].to_vec();
+        assert!(signature::Verifier::<Vec<u8>>::verify(&verifier, b"message", &truncated).is_err());
+        assert!(kp.verify_ml_dsa(b"message", &bad).is_err());
+    }
+
+    #[test]
+    fn ed25519_verifier_adapter_rejects_wrong_message_and_tampered_signature() {
+        let kp = OrbitalKeyPair::derive(&test_config()).unwrap();
+        let verifier = Ed25519Verifier(kp.ed_public);
+        let sig = kp.sign_ed25519(b"message");
+        assert!(
+            signature::Verifier::<ed25519_dalek::Signature>::verify(&verifier, b"message", &sig)
+                .is_ok()
+        );
+        assert!(
+            signature::Verifier::<ed25519_dalek::Signature>::verify(&verifier, b"other", &sig)
+                .is_err()
+        );
+        let mut raw = sig.to_bytes();
+        raw[10] ^= 1;
+        let bad = ed25519_dalek::Signature::from_bytes(&raw);
+        assert!(
+            signature::Verifier::<ed25519_dalek::Signature>::verify(&verifier, b"message", &bad)
+                .is_err()
+        );
+        assert!(kp.verify_ed25519(b"message", &bad).is_err());
+    }
+
+    #[test]
+    fn signatures_from_another_key_pair_are_rejected() {
+        let kp1 = OrbitalKeyPair::derive(&test_config()).unwrap();
+        let mut cfg2 = test_config();
+        cfg2.g = kelvin_core::DEFAULT_G + Fixed::from_raw(1 << 40);
+        let kp2 = OrbitalKeyPair::derive(&cfg2).unwrap();
+        assert!(kp2.verify_ed25519(b"m", &kp1.sign_ed25519(b"m")).is_err());
+        assert!(kp2.verify_ml_dsa(b"m", &kp1.sign_ml_dsa(b"m")).is_err());
+    }
+
+    #[test]
+    fn debug_output_hides_private_keys() {
+        let kp = OrbitalKeyPair::derive(&test_config()).unwrap();
+        let text = format!("{kp:?}");
+        assert!(text.starts_with("OrbitalKeyPair"), "{text}");
+        assert!(text.contains("<REDACTED>"), "{text}");
+        // The Ed25519 secret scalar seed must not appear in any common rendering.
+        let secret = kp.ed_private.to_bytes();
+        assert!(!text.contains(&format!("{:?}", secret.to_vec())), "{text}");
+    }
 }

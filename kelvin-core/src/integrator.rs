@@ -390,4 +390,22 @@ mod close_encounter_tests {
             }
         }
     }
+
+    #[test]
+    fn center_of_mass_weights_positions_by_mass() {
+        let b = |m: i64, x: i64, y: i64| {
+            OrbitalBody::new(
+                Fixed::from_int(m),
+                Vec3::new(Fixed::from_int(x), Fixed::from_int(y), Fixed::ZERO),
+                Vec3::ZERO,
+            )
+        };
+        // (1*0 + 3*8) / 4 = 6 ; (1*4 + 3*0) / 4 = 1
+        let c = center_of_mass(&[b(1, 0, 4), b(3, 8, 0)]);
+        assert_eq!(c, Vec3::new(Fixed::from_int(6), Fixed::from_int(1), Fixed::ZERO));
+        // Zero total mass (and no bodies) give the origin, not a division by zero.
+        assert_eq!(center_of_mass(&[]), Vec3::ZERO);
+        let massless = OrbitalBody::new(Fixed::ZERO, Vec3::new(Fixed::ONE, Fixed::ONE, Fixed::ONE), Vec3::ZERO);
+        assert_eq!(center_of_mass(&[massless]), Vec3::ZERO);
+    }
 }

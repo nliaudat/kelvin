@@ -7,8 +7,8 @@
 >   arithmetic, correctness of a transcription of Floyd cycle detection,
 >   which operands one fixed-point operation merges, and when the force factor
 >   `G / dist_cubed` fits in Q32.64.
-> - **Kani:** 46 harnesses: 37 compiled into `kelvin-core` (8 in
->   `fixed_math.rs`, 29 included from `proofs/kani/`), 6 in `kelvin-kdf` and 3 in
+> - **Kani:** 49 harnesses: 37 compiled into `kelvin-core` (8 in
+>   `fixed_math.rs`, 29 included from `proofs/kani/`), 9 in `kelvin-kdf` and 3 in
 >   `kelvin`. The remaining `proofs/kani/*.rs` files are
 >   templates and are not compiled.
 > - **C1–C5:** **none of the 23 security gaps is machine-checked.** Two have a
@@ -51,8 +51,8 @@ correspondence is by inspection, and the models are deliberately coarse.
 
 The Kani strategy is described in
 [`formal_verification/code_verification.md`](formal_verification/code_verification.md).
-46 harnesses run: 8 in `kelvin-core/src/fixed_math.rs`, 29 included from
-`proofs/kani/` by `kelvin-core/src/kani_harnesses.rs`, 6 in `kelvin-kdf` and 3
+49 harnesses run: 8 in `kelvin-core/src/fixed_math.rs`, 29 included from
+`proofs/kani/` by `kelvin-core/src/kani_harnesses.rs`, 9 in `kelvin-kdf` and 3
 in `kelvin`. Run them with:
 
 ```bash

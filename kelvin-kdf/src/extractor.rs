@@ -619,4 +619,33 @@ mod tests {
         let b = extract_seed_with_nonce(&bodies, 1, g, softening, &longer_domain, b"hi");
         assert_eq!(a, b);
     }
+
+    // ── Mutation-testing additions (2026-12-02) ──
+
+    #[test]
+    fn extract_shake256_into_fills_the_buffer_and_matches_the_allocating_form() {
+        let bodies = test_bodies();
+        let mut buf = [0u8; 200];
+        extract_shake256_into(&bodies, 7, Fixed::ONE, Fixed::ONE, b"dom", &mut buf);
+        assert_ne!(buf, [0u8; 200], "the buffer must be written");
+        assert_eq!(buf.to_vec(), extract_shake256(&bodies, 7, Fixed::ONE, Fixed::ONE, b"dom", 200));
+        // A prefix of the XOF output is a prefix of a longer output.
+        let mut short = [0u8; 50];
+        extract_shake256_into(&bodies, 7, Fixed::ONE, Fixed::ONE, b"dom", &mut short);
+        assert_eq!(short[..], buf[..50]);
+        // Domain separation reaches the output.
+        let mut other = [0u8; 200];
+        extract_shake256_into(&bodies, 7, Fixed::ONE, Fixed::ONE, b"dom2", &mut other);
+        assert_ne!(buf, other);
+    }
+
+    #[test]
+    #[allow(deprecated)]
+    fn deprecated_extract_seed_extended_equals_extract_shake256() {
+        let bodies = test_bodies();
+        let a = extract_seed_extended(&bodies, 3, Fixed::ONE, Fixed::ONE, b"legacy", 96);
+        assert_eq!(a.len(), 96);
+        assert_ne!(a, vec![0u8; 96]);
+        assert_eq!(a, extract_shake256(&bodies, 3, Fixed::ONE, Fixed::ONE, b"legacy", 96));
+    }
 }

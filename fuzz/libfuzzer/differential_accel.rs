@@ -26,8 +26,11 @@ fn compute_accelerations_f64(
     masses: &[f64; 5],
     softening: f64,
     g: f64,
-) -> [[f64; 3]; 5] {
+) -> ([[f64; 3]; 5], [[f64; 3]; 5]) {
     let mut accel = [[0.0; 3]; 5];
+    // Sum of |contribution| per component: rounding error scales with this,
+    // not with the (possibly cancelled) result.
+    let mut abs_sum = [[0.0; 3]; 5];
     let softening_sq = softening * softening;
 
     for i in 0..5 {
@@ -51,10 +54,14 @@ fn compute_accelerations_f64(
             accel[j][0] -= factor * masses[i] * dx;
             accel[j][1] -= factor * masses[i] * dy;
             accel[j][2] -= factor * masses[i] * dz;
+            for (a, d) in [dx, dy, dz].into_iter().enumerate() {
+                abs_sum[i][a] += (factor * masses[j] * d).abs();
+                abs_sum[j][a] += (factor * masses[i] * d).abs();
+            }
         }
     }
 
-    accel
+    (accel, abs_sum)
 }
 
 /// Maximum relative error threshold.
@@ -110,7 +117,7 @@ fn check_case(
         [pos_x[3], pos_y[3], pos_z[3]],
         [pos_x[4], pos_y[4], pos_z[4]],
     ];
-    let accel_f64 = compute_accelerations_f64(&positions_f64, &masses, softening, g);
+    let (accel_f64, abs_sum) = compute_accelerations_f64(&positions_f64, &masses, softening, g);
 
     // ── Singular reference ──
     // With (near-)zero softening and coincident bodies the f64 reference
@@ -157,7 +164,8 @@ fn check_case(
             }
 
             // Check sign agreement
-            let sign_same = (a == 0.0 && b == 0.0) || (a.signum() == b.signum());
+            // Below the fixed-point noise floor the sign is meaningless (Fixed may be 0).
+            let sign_same = a.abs() <= ABS_TOL || b.abs() <= ABS_TOL || a.signum() == b.signum();
             assert!(
                 sign_same,
                 "Sign mismatch at body {i}, axis {j}: Fixed={a}, f64={b}"
@@ -166,9 +174,10 @@ fn check_case(
             // Check relative error
             let max_abs = a.abs().max(b.abs()).max(1e-30);
             // Fixed-point output carries an absolute noise of a few 2^-64
-            // per operation; allow ABS_TOL so tiny accelerations are not
-            // judged by relative error alone.
-            let rel_err = ((a - b).abs() - ABS_TOL).max(0.0) / max_abs;
+            // per operation, and cancellation between pairs scales the error with
+            // the sum of |contributions| (abs_sum), not with the result.
+            let scale = max_abs.max(abs_sum[i][j]);
+            let rel_err = ((a - b).abs() - ABS_TOL).max(0.0) / scale;
             assert!(
                 rel_err < MAX_REL_ERROR,
                 "Relative error {rel_err} exceeds {MAX_REL_ERROR} at body {i}, axis {j}: Fixed={a}, f64={b}"
