@@ -106,7 +106,7 @@ docker compose -f docker/docker-compose.yml run --rm kani --proof <name>
 docker compose -f docker/docker-compose.yml run --rm kani          # all 76
 ```
 
-Latest full run (2026-12-02, `8b19158`, Kani 0.68.0): 46 of 46 successful in
+Latest full run (2026-12-02, `8b19158`, Kani 0.68.0, before the three kdf harnesses were added): 46 of 46 successful in
 about 28 min, `verify_lyapunov_division` 842 s
 ([record](proofs/kani/RESULTS_2026-12-02.md)).
 
@@ -483,6 +483,84 @@ real simulator.
 - Reproduce: `cargo run --release --example euler_reversal -p kelvin-core`
   and `cargo run --release --example partial_knowledge_reversal -p kelvin-core -- 1000000`
   (add `diag` as a second argument for the 5-body Euler check).
+
+### 13. Fuzzing and mutation testing (2026-12-02)
+
+**Fuzzing.** The four targets in `fuzz/fuzz_targets/` are proptest tests, not
+cargo-fuzz targets. `fuzz/libfuzzer/*.rs` now wraps each in a libFuzzer target
+(feature `libfuzzer`, so plain `cargo test` is unaffected). Run in
+`kelvin-rust-tools` (nightly 2026-11-23), one container per target, 2 h each:
+`cargo fuzz run -s none --features libfuzzer <target> -- -max_total_time=7200`.
+`-s none` is needed: with ASan this nightly fails to link (`__sancov_gen_`
+undefined, rust-lld and bfd alike); safe Rust loses little.
+
+| Target | Runs in 2 h | Crashes |
+|--------|-------------|---------|
+| `deserialize_config` | 79,191,524 | 0 |
+| `simulate_state` | 6,874,464 | 0 |
+| `api_encrypt` | 738,158 | 0 |
+| `differential_accel` | see below | 4 (all in the f64 reference model, none in `kelvin-core`) |
+
+`differential_accel` crashed within seconds, four times; each time the
+minimised input was a defect of the test's reference, not of `Fixed`:
+(1) zero softening with coincident bodies gives NaN in the f64 reference
+(`Fixed` floors `dist^3`, TODO 9); (2) a relative-error check with no absolute
+noise floor (5e-17 on 4e-9); (3) rounding error scales with the sum of the
+absolute pair contributions, not with their cancelled sum; (4) a sign
+"mismatch" between 0 and -9e-16. Each is a regression test in
+`fuzz/fuzz_targets/differential_accel.rs`; the check now uses
+`1e-8 * max(|a|, |b|, sum|terms|) + 1e-14` and ignores signs below 1e-14.
+The target was restarted after each fix; the last run (2 h from 23:10) is
+recorded in the table when it ends.
+
+**Mutation testing** (`cargo mutants -p kelvin-core -p kelvin-kdf --features
+kelvin-kdf/serde --jobs 8` in `kelvin-rust-tools`; `scripts/mutation-check.ps1`
+is the Kani-harness mutation script and does not use cargo-mutants).
+
+| | Mutants | Caught | Missed | Unviable |
+|--|---------|--------|--------|----------|
+| First run (all, incl. `#[cfg(kani)]` code that tests never compile) | 1,493 | 501 | 938 (575 outside `cfg(kani)`) | 51 |
+| Last run (kani excluded) | 1,153 | 526 | 118 | 508 |
+
+New tests kill the security-relevant survivors: key schedule (independent
+HKDF-SHA512/BLAKE3 reference; constant `key_info`/`nonce_info` had survived),
+extractor (`extract_seed_extended` returning `vec![]` had survived),
+signature verifiers (`Ed25519Verifier::verify -> Ok(())` and the ML-DSA one had
+survived), `OrbitalConfig` binary/JSON round trips and every validation bound,
+the f64 integrators, `Vec3`/`Fixed` operations and the pinned protocol
+constants. `kelvin-core` has no survivors left. The 118 survivors: 63 in
+`lyapunov.rs` and 43 in `orbital_state.rs` (the Lyapunov estimate and energy
+diagnostics, which do not enter the keystream), 9 in `config.rs`
+(`Drop` zeroisation, `q64_product_fits` limb arithmetic, `len < 4` where `<=`
+is equivalent), 2 in `asymmetric.rs` (`total_steps < min_chaos_steps` boundary
+needs a configuration with `total_steps == min_chaos_steps`), 1 `Drop`.
+Many `|`/`^` and `>`/`>=` mutants in the constant-time `sqrt`/`div` loops are
+equivalent (the low bits are zero after the shift; `trial >= 1`).
+
+**Bugs found.**
+- `Fixed::checked_mul` returned `None` for almost every input (even `1 * 1`:
+  the raw `i128` product overflows) and `Fixed::checked_div` returned wrong
+  values (`12 / 4 = 0`: `checked_shl(64)` rejects only the shift count). No
+  caller uses either. Both now agree with `*` and `/` and report real overflow
+  (`kelvin-core/tests/mutation_gaps.rs`).
+- `OrbitalState::chaotic_default()` is unbound at step 0 (the moon-like body):
+  `check_stability()` fails on it, so `euler_steps(n)` on the default state
+  returns `BodyEjected` at its first check. The f64 path is therefore not
+  usable from the default state; not changed here.
+- `verify_pade_ln_bound` asserted strict positivity for x > 1, false at
+  x = 1 + 2^-64 (see Q3 below).
+
+**Kani, older `kelvin-kdf` harnesses (Q3).** `verify_lyapunov_division`,
+`verify_perturbation_linear_regime` verified unchanged;
+`verify_pade_ln_bound` verified after replacing the false claim by
+`pade <= x - 1`; all three joined `docker/run-kani.sh` (49 harnesses; docs
+updated; the 46-harness full run of `8b19158` predates them, so the three were
+run individually). `verify_c5_non_positive_mass`, `_identical_positions`,
+`_too_few_bodies` failed under Kani (unsupported constructs) and carried no
+symbolic input; replaced by unit tests in `config.rs`.
+`verify_extraction_deterministic` and `verify_domain_separation_functional`
+push symbolic bodies through SHA3 (12.5 M variables); verdict pending, see
+the end of this item.
 
 ## Cleanup
 
