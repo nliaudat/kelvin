@@ -236,7 +236,9 @@ impl<'a> LyapunovEstimator<'a> {
             // Compute ln via repeated division by 10 to keep the argument in [1, 10]
             let mut x = ratio;
             let mut ln_sum = Fixed::ZERO;
-            let ln_10 = Fixed::from_parts(2, 0x4D763776AAA2C000); // ln(10) ≈ 2.302585
+            // ln(10), rounded down to Q32.64 so the estimate never exceeds ln(ratio)
+            // (TODO item 1); the earlier 0x...C000 was 4,004 raw units too high.
+            let ln_10 = Fixed::from_parts(2, 0x4D763776AAA2B05B);
             while x > ten {
                 x /= ten;
                 ln_sum += ln_10;
@@ -380,7 +382,7 @@ mod kani_proofs {
 
         let pade_at_10 =
             two * (Fixed::from_int(10) - Fixed::ONE) / (Fixed::from_int(10) + Fixed::ONE);
-        let ln_10 = Fixed::from_parts(2, 0x4D763776AAA2C000);
+        let ln_10 = Fixed::from_parts(2, 0x4D763776AAA2B05B);
         kani::assert(
             pade_at_10 < ln_10,
             "C2-Pade: pade(10) < ln(10), consistent with underestimation",

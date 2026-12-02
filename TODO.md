@@ -21,7 +21,7 @@ Status vocabulary:
 
 | # | Item | Status | Evidence |
 |---|------|--------|----------|
-| 1 | C2 — Lyapunov spectrum | **Open** | No formal model of the estimator. `proofs/kani/lyapunov_proofs.rs` is an unintegrated template. |
+| 1 | C2 — Lyapunov spectrum | **Open** (ln(10) constant fixed; integer parts of the `ln` estimate proved) | No formal model of the estimator. `proofs/kani/lyapunov_proofs.rs` is an unintegrated template. |
 | 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. |
 | 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). Not measured, not proved. |
 | 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. No accounting over a Verlet step. |
@@ -139,10 +139,13 @@ real simulator.
   leave exactly `⌊ratio / 10^k⌋`. So the estimate is at most
   `k·c + Padé(ratio / 10^k)`. Padé ≤ ln stays in prose (no real `ln` in
   the Lean library).
-- Fix (not applied; needs `cargo test`): use the floor of `ln(10) · 2^64`,
-  `Fixed::from_parts(2, 0x4D763776AAA2B05B)` (computed to 60 digits). It can
-  change `min_chaos_steps`, and with it `safe_steps` in the key schedule, by
-  one step for the affected configurations.
+- Fixed (2026-12-02): the constant is now the floor of `ln(10) · 2^64`,
+  `Fixed::from_parts(2, 0x4D763776AAA2B05B)` (computed to 60 digits), in
+  `LyapunovEstimator::estimate` and in the two Kani harnesses that compare
+  against it. With it, the estimate is at most `ln(ratio)` up to the Padé
+  argument above. `min_chaos_steps` can change by one step for configurations
+  whose ratio is just above a power of ten. Workspace tests (release): 463
+  passed, 0 failed; Clippy clean.
 
 ### 2. C4 — Keystream indistinguishability
 - Write the game sequence and the two hybrid bounds explicitly.

@@ -21,9 +21,10 @@ So the estimate is at most `k·c + Padé(ratio / 10^k)` with exact arithmetic.
 * `Padé(x) ≤ ln x` for `x ≥ 1`. With `z = (x - 1)/(x + 1)`,
   `ln x = 2(z + z³/3 + z⁵/5 + …)`, whose terms are all non-negative; this needs
   real numbers, which this library does not have (no Mathlib).
-* `c ≤ ln 10`. It is **false** for the constant in the code, by about 4,004 raw
-  units (TODO item 1). With it, the estimate can exceed `ln(ratio)` by at most
-  `k · (c - ln 10)`.
+* `c ≤ ln 10`. The code now uses the floor of `ln(10) · 2^64` (checked to 60
+  digits outside Lean). The earlier constant was about 4,004 raw units too high,
+  and the estimate could then exceed `ln(ratio)` by up to `k · (c - ln 10)`
+  (TODO item 1).
 -/
 import KelvinProofs.RoundingLoss
 
