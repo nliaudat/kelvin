@@ -62,6 +62,8 @@ mod stability;
 ///
 /// Only compiled when Kani sets `cfg(kani)`, so normal builds are unaffected.
 #[cfg(kani)]
+extern crate alloc;
+#[cfg(kani)]
 mod kani_harnesses;
 
 /// Integration method for the n-body gravitational simulation.

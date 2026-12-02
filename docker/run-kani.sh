@@ -2,9 +2,11 @@
 # =============================================================================
 # run-kani.sh — Run Kani proofs inside Docker container
 #
-# Runs 49 harnesses:
+# Runs 76 harnesses:
 #   - 8 integrated in kelvin-core/src/fixed_math.rs under #[cfg(kani)]
 #   - 29 in proofs/kani/*.rs, included by kelvin-core/src/kani_harnesses.rs
+#   - 27 in proofs/kani/{acceleration_proofs,fixed_equivalence,integrator_proofs,
+#     vec3_proofs}.rs (former templates, integrated 2026-12-02)
 #   - 4 in kelvin-kdf/src/schedule.rs, 2 in kelvin-kdf/src/extractor.rs and 3 in
 #     kelvin-kdf/src/lyapunov.rs
 #   - 3 in kelvin/src/authenticated.rs (chunk protocol)
@@ -166,7 +168,7 @@ print_banner() {
     echo ""
     echo "╔═══════════════════════════════════════════════════════════════╗"
     echo "║       KELVIN FORMAL VERIFICATION — Kani Model Checker       ║"
-    echo "║      49 harnesses (37 core + 9 kdf + 3 kelvin)              ║"
+    echo "║      76 harnesses (64 core + 9 kdf + 3 kelvin)              ║"
     echo "╚═══════════════════════════════════════════════════════════════╝"
     echo ""
     echo "  Kani:   $(cargo kani --version 2>/dev/null || echo 'unknown')"
@@ -260,6 +262,35 @@ run_proofs() {
         "verify_chunk_prefix_injective:index and final flag are bound unambiguously"
         "verify_chunk_open_all_or_nothing:rejected chunks change nothing"
         "verify_chunk_opens_only_in_place:no reordering or final-flag change"
+
+        # Former templates, integrated 2026-12-02 (proofs/kani: acceleration, fixed_equivalence, integrator, vec3)
+        "verify_acceleration_direction:acceleration points from body i toward body j"
+        "verify_acceleration_proportional_to_mass:acceleration scales with the other body's mass"
+        "verify_single_body_zero_acceleration:a lone body has zero acceleration"
+        "verify_three_body_symmetry:three-body acceleration symmetry"
+        "verify_add_functional_equivalence:Fixed add equals raw add"
+        "verify_sub_functional_equivalence:Fixed sub equals raw sub"
+        "verify_mul_identity:x * 1 = x"
+        "verify_mul_zero:x * 0 = 0"
+        "verify_vec3_length_squared_equivalence:length_squared equals the sum of squares"
+        "verify_center_of_mass_two_equal_bodies:centre of mass of two equal bodies is their midpoint"
+        "verify_compute_accelerations_newton_third_law:equal and opposite accelerations (momentum form)"
+        "verify_compute_accelerations_single_body_zero:integrator: lone body, zero acceleration"
+        "verify_compute_accelerations_two_body_equal_mass:two equal masses: equal and opposite accelerations"
+        "verify_euler_step_conserves_momentum:Euler step conserves momentum"
+        "verify_verlet_step_conserves_momentum:Verlet step conserves momentum"
+        "verify_vec3_add_associative:Vec3 add is associative"
+        "verify_vec3_add_commutative:Vec3 add is commutative"
+        "verify_vec3_add_identity:Vec3 zero is the additive identity"
+        "verify_vec3_dot_zero:dot with zero is zero"
+        "verify_vec3_length_nonnegative:length >= 0"
+        "verify_vec3_length_squared_eq_dot:length_squared = v . v"
+        "verify_vec3_length_squared_nonnegative:length_squared >= 0"
+        "verify_vec3_neg_add_self_zero:v + (-v) = 0"
+        "verify_vec3_scale_one:scale by 1 is the identity"
+        "verify_vec3_scale_zero:scale by 0 is zero"
+        "verify_vec3_sub_self_zero:v - v = 0"
+        "verify_orbital_body_zero_velocity_zero_ke:zero velocity has zero kinetic energy"
     )
     local total=${#harnesses[@]}
     local current=0
@@ -308,9 +339,6 @@ run_proofs() {
     fi
     echo ""
     echo "  Results saved to: $RESULTS_DIR/"
-    echo ""
-    echo "  Note: 14 further files in proofs/kani/ (acceleration_proofs.rs,"
-    echo "  lyapunov_proofs.rs, ...) remain templates outside this run list."
     echo ""
 
     if [ "${1:-}" = "--exit" ]; then
@@ -368,7 +396,34 @@ list_harnesses() {
         verify_hare_leads \
         verify_find_cycle_is_complete_and_correct \
         verify_find_cycle_is_sound_for_any_budget \
-        verify_find_cycle_zero_budget
+        verify_find_cycle_zero_budget \
+        verify_acceleration_direction \
+        verify_acceleration_proportional_to_mass \
+        verify_single_body_zero_acceleration \
+        verify_three_body_symmetry \
+        verify_add_functional_equivalence \
+        verify_sub_functional_equivalence \
+        verify_mul_identity \
+        verify_mul_zero \
+        verify_vec3_length_squared_equivalence \
+        verify_center_of_mass_two_equal_bodies \
+        verify_compute_accelerations_newton_third_law \
+        verify_compute_accelerations_single_body_zero \
+        verify_compute_accelerations_two_body_equal_mass \
+        verify_euler_step_conserves_momentum \
+        verify_verlet_step_conserves_momentum \
+        verify_vec3_add_associative \
+        verify_vec3_add_commutative \
+        verify_vec3_add_identity \
+        verify_vec3_dot_zero \
+        verify_vec3_length_nonnegative \
+        verify_vec3_length_squared_eq_dot \
+        verify_vec3_length_squared_nonnegative \
+        verify_vec3_neg_add_self_zero \
+        verify_vec3_scale_one \
+        verify_vec3_scale_zero \
+        verify_vec3_sub_self_zero \
+        verify_orbital_body_zero_velocity_zero_ke
 }
 
 run_single() {

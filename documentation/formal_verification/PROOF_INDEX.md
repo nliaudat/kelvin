@@ -66,7 +66,7 @@ Status legend:
 `verify_chunk_open_all_or_nothing`, `verify_chunk_opens_only_in_place` (in
 `kelvin/src/authenticated.rs`).
 
-All 46 are listed by `docker compose -f docker/docker-compose.yml run --rm kani --list`
+All 76 are listed by `docker compose -f docker/docker-compose.yml run --rm kani --list`
 and run by the same command without arguments. They check arithmetic, scheduling,
 framing and loop invariants; **none of them establishes a C1–C5 security gap.**
 See [`HARNESS_REVIEW.md`](HARNESS_REVIEW.md) for what each one actually

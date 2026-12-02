@@ -3,7 +3,7 @@
 # run_proofs.sh — Run all Kani formal verification proofs for Kelvin
 #
 # NOTE: the list below is a legacy catalogue of template files in proofs/kani/ that
-# are NOT compiled into kelvin-core. The authoritative suite is the 46 harnesses
+# are NOT compiled into kelvin-core. The authoritative suite is the 76 harnesses
 # run by docker/run-kani.sh (see documentation/formal_verification.md).
 # Requires Kani Rust Verifier: https://model-checking.github.io/kani/
 #
@@ -107,7 +107,7 @@ list_harnesses() {
     echo "   verify_c1_large_divisors_collide"
     echo "   verify_c1_division_remainder"
     echo ""
-    echo " Legacy catalogue total: 62 (templates, not all compiled). Active suite: 46 (docker/run-kani.sh --list)"
+    echo " Legacy catalogue total: 62 (templates, not all compiled). Active suite: 76 (docker/run-kani.sh --list)"
 }
 
 run_fast() {

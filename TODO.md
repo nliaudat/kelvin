@@ -50,11 +50,11 @@ Self-contained, no Mathlib. 130 theorems (103 primary + 27 legacy adapters), no
 
 ### Kani (`docker/run-kani.sh`)
 
-46 harnesses (37 in `kelvin-core`, 6 in `kelvin-kdf`, 3 in `kelvin`):
+76 harnesses (64 in `kelvin-core`, 6 in `kelvin-kdf`, 3 in `kelvin`):
 
 - 8 in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`;
-- 29 in `proofs/kani/*.rs`, included by `kelvin-core/src/kani_harnesses.rs`
-  under `#[cfg(kani)]`.
+- 56 in `proofs/kani/*.rs`, included by `kelvin-core/src/kani_harnesses.rs`
+  under `#[cfg(kani)]` (29, plus 27 integrated 2026-12-02, see "Cleanup").
 
 ```
 # fixed_math.rs
@@ -103,7 +103,7 @@ verify_chunk_opens_only_in_place
 docker compose -f docker/docker-compose.yml build kani
 docker compose -f docker/docker-compose.yml run --rm kani --list
 docker compose -f docker/docker-compose.yml run --rm kani --proof <name>
-docker compose -f docker/docker-compose.yml run --rm kani          # all 46
+docker compose -f docker/docker-compose.yml run --rm kani          # all 76
 ```
 
 Latest full run (2026-12-02, `8b19158`, Kani 0.68.0): 46 of 46 successful in
@@ -462,5 +462,26 @@ real simulator.
 
 - `kelvin-core/src/quantum.rs` and `kelvin-core/src/reference.rs` are
   placeholders exported from `lib.rs`; review before publishing an API.
-- The remaining `proofs/kani/*.rs` files are templates, not compiled. The run
-  script says so; the documentation should not imply otherwise.
+- Done (2026-12-02, Q4): the 14 uncompiled `proofs/kani/*.rs` templates were
+  each compiled into `kani_harnesses.rs` and every harness run alone
+  (`cargo kani --harness`, Kani 0.68.0, 900 s limit, 53 harnesses). 27 passed
+  and state a property of the code; they are now in `run-kani.sh` (76
+  harnesses in all). Not run in the full `--all` pass yet, and not mutation
+  tested. The rest was deleted:
+  - failed because the specification was wrong, not the code: the single-body
+    "no change" harnesses (a lone body still drifts at its velocity), total
+    energy of the two-body system, kinetic energy and momentum with a mass that
+    can be zero or negative, `verify_pade_ln_bound` (pade rounds to 0 just above
+    1) and `check_fixed_zero` (no `kani::proof` path);
+  - 900 s timeout: `verify_acceleration_action_reaction`, `verify_mul_commutative`,
+    `verify_div_inverse`, `verify_sqrt_inverse`, `verify_vec3_dot_equivalence`,
+    `verify_vec3_dot_commutative` and three `verify_vec3_cross_*`;
+  - vacuous: all of `orbital_state_proofs.rs` (asserts on constants), and the
+    perturbation harness in `lyapunov_proofs.rs` (no symbolic input);
+    `verify_lyapunov_division` there duplicated the integrated one;
+  - stale API: `stability_proofs.rs`, `extraction_proofs.rs`; needs `sha3`,
+    which `kelvin-core` does not have: `pipeline_proofs.rs`;
+  - no harness at all or only a comment: `configuration_proofs.rs`,
+    `keystream_proofs.rs`, `quantum_hardness.rs`; withdrawn C1 claim:
+    `information_loss.rs` (the C1 harnesses are in `C1_verify_...rs`).
+  The deleted files are in git history. Documentation counts updated to 73.

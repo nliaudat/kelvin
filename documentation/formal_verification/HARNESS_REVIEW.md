@@ -1,7 +1,7 @@
 # Harness Specification Review
 
 **Date:** 2026-11-23 (C6, `kelvin-kdf` and `kelvin` updated 2026-11-27)
-**Scope:** the 49 Kani harnesses run by `docker/run-kani.sh`.
+**Scope:** the 49 Kani harnesses run by `docker/run-kani.sh` on 2026-12-02 before the 27 former templates were added. Those 27 are not reviewed here.
 
 A harness can be green and still prove nothing about the crate. This document
 records, for each harness, what it asserts, what it does **not** assert, and

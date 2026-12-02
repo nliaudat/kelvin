@@ -55,3 +55,10 @@ mod legacy_side_channel {
 mod legacy_c3 {
     include!("../../proofs/kani/verify_c3_quantum_reduction.rs");
 }
+
+// Integrated 2026-12-02 (TODO "Cleanup"): the harnesses of these former
+// templates that verified and state a real property of the code.
+mod acceleration { include!("../../proofs/kani/acceleration_proofs.rs"); }
+mod fixed_equivalence { use crate::Fixed; include!("../../proofs/kani/fixed_equivalence.rs"); }
+mod integrator { use alloc::vec; use alloc::vec::Vec; include!("../../proofs/kani/integrator_proofs.rs"); }
+mod vec3 { include!("../../proofs/kani/vec3_proofs.rs"); }

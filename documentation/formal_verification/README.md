@@ -6,7 +6,7 @@ cryptosystem.
 > **Read this first.** No cryptographic security claim in this repository is
 > currently machine-checked. What *is* machine-checked is 130 Lean theorems
 > (arithmetic, scheduling, framing, cycle detection and the behaviour of single
-> fixed-point operations) plus 49 Kani harnesses over fixed-point arithmetic,
+> fixed-point operations) plus 76 Kani harnesses over fixed-point arithmetic,
 > model arithmetic, key derivation inputs, framing and loop invariants.
 > Everything else is empirical, an explicit assumption, or open.
 
@@ -74,10 +74,9 @@ The side-channel audit measured no timing; no path is shown to be constant-time.
 |----------|----------|-----------|
 | Lean 4 proofs | [`proofs/lean/`](../../proofs/lean/README.md) | `cd proofs/lean && lake build` |
 | Kani harnesses (in-crate) | `kelvin-core/src/fixed_math.rs` (`#[cfg(kani)]`) | `docker compose -f docker/docker-compose.yml run --rm kani` |
-| Kani harnesses (included from `proofs/kani/`) | `kelvin-core/src/kani_harnesses.rs` | same; `--list` names all 49 |
+| Kani harnesses (included from `proofs/kani/`) | `kelvin-core/src/kani_harnesses.rs` | same; `--list` names all 76 |
 | Kani harnesses (`kelvin-kdf`) | `kelvin-kdf/src/schedule.rs`, `extractor.rs` | same |
 | Kani harnesses (`kelvin`) | `kelvin/src/authenticated.rs` | same |
-| Kani harness templates (not compiled) | other `proofs/kani/*.rs` files | n/a — templates only |
 | Protocol proof tooling (no Kelvin models yet) | [`docker/formal/`](../../docker/formal/README.md), [`formal/`](../../formal/README.md) | `docker compose -f docker/docker-compose.formal.yml run --rm proverif ...` |
 
 ## Quick links
@@ -205,3 +204,17 @@ docker compose -f docker/docker-compose.yml run --rm kani
 ## License
 
 Apache License, Version 2.0 or MIT at your option.
+
+## Former Kani templates (2026-12-02)
+
+The 14 uncompiled files in `proofs/kani/` were each compiled in and every
+harness run alone with `cargo kani --harness` (Kani 0.68.0, 900 s limit): 53
+harnesses, 27 verified. Those 27 are in `acceleration_proofs.rs`,
+`fixed_equivalence.rs`, `integrator_proofs.rs` and `vec3_proofs.rs` and run with
+the rest. Deleted, with reasons (details in `TODO.md`, "Cleanup"): harnesses
+whose specification was wrong (single body "no change", energy sign, zero or
+negative mass, Padé at 1), harnesses that did not finish in 900 s
+(multiplication commutativity, `Div` inverse, `sqrt` inverse, dot and cross
+products, action-reaction), vacuous ones (assertions on constants, a concrete
+input), and files written against an older API or with no harness.
+The 27 were verified one at a time, not yet in a full `--all` run.
