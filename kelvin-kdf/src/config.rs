@@ -944,6 +944,53 @@ pub(crate) mod product_fit_tests {
         }
     }
 
+    /// Q7 (cargo-mutants, 2026-12-03): four survivors in `q64_product_fits`
+    /// (the carry handling and the final bound). Random pairs of every
+    /// magnitude, and pairs whose product sits within a few units of the
+    /// 2^191 limit, against the independent four-limb reference.
+    #[test]
+    fn product_fit_matches_reference_randomised_and_at_the_limit() {
+        let mut state = 0x9E37_79B9_7F4A_7C15u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        for _ in 0..200_000 {
+            let wide = |n: &mut dyn FnMut() -> u64| {
+                let bits = (n() % 127) as u32 + 1;
+                let v = (u128::from(n()) << 64 | u128::from(n())) >> (128 - bits);
+                v as i128
+            };
+            let (x, y) = (wide(&mut next), wide(&mut next));
+            let (x, y) = (if next() & 1 == 1 { -x } else { x }, y);
+            let (fa, fb) = (Fixed::from_raw(x), Fixed::from_raw(y));
+            assert_eq!(q64_product_fits(fa, fb), reference_fits(fa, fb), "a = {x:#x}, b = {y:#x}");
+        }
+        // Products at the boundary: for each `a`, binary-search the largest `b`
+        // the reference accepts (fits is monotone in `b`), then test the pairs
+        // either side of it.
+        for k in 1..127u32 {
+            for d in 0..3i128 {
+                let a = (1i128 << k) + d;
+                let (mut lo, mut hi) = (1i128, i128::MAX);
+                while lo < hi {
+                    let mid = lo + (hi - lo + 1) / 2;
+                    if reference_fits(Fixed::from_raw(a), Fixed::from_raw(mid)) {
+                        lo = mid;
+                    } else {
+                        hi = mid - 1;
+                    }
+                }
+                for b in [lo - 1, lo, lo.saturating_add(1)] {
+                    let (fa, fb) = (Fixed::from_raw(a), Fixed::from_raw(b.max(1)));
+                    assert_eq!(q64_product_fits(fa, fb), reference_fits(fa, fb), "a = {a:#x}, b = {b:#x}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn product_fit_agrees_with_fixed_mul_when_it_fits() {
         let g = Fixed::from_raw(0x277A_7993_7C8B_BC00_00);
@@ -1081,6 +1128,24 @@ pub(crate) mod product_fit_tests {
         c.max_bytes_per_key = 1_234_567;
         c.validate().expect("distinctive configuration must validate");
         c
+    }
+
+    /// Q7 (cargo-mutants, 2026-12-03): three byte-index mutants in the
+    /// `min_bodies` / `max_bodies` reads survived because the bytes they would
+    /// wrongly pick up (the high bytes of the previous field) were zero. Here
+    /// every byte of `monitor_interval` and the top byte of `max_bodies` is
+    /// non-zero. `min_bodies` cannot have non-zero upper bytes: it is bounded
+    /// by the number of bodies.
+    #[test]
+    fn binary_round_trip_with_nonzero_neighbour_bytes() {
+        let mut c = distinctive();
+        c.monitor_interval = 0x0102_0304_0506_0708;
+        c.max_bodies = 0x0A00_0211;
+        c.validate().expect("must validate");
+        let d = OrbitalConfig::from_binary(&c.to_binary()).unwrap();
+        assert_eq!(d.monitor_interval, 0x0102_0304_0506_0708);
+        assert_eq!(d.min_bodies, 3);
+        assert_eq!(d.max_bodies, 0x0A00_0211);
     }
 
     #[test]

@@ -576,6 +576,52 @@ symbolic input; replaced by unit tests in `config.rs`.
 push symbolic bodies through SHA3 (12.5 M variables); verdict pending, see
 the end of this item.
 
+### 14. Mutation testing, second pass (Q7)
+- Run (2026-12-03, cargo-mutants 27.1.0, `-p kelvin-core -p kelvin-kdf`, files
+  `fixed_math.rs`, `integrator.rs`, `config.rs`, `schedule.rs`, `extractor.rs`,
+  `lyapunov.rs`): 1055 mutants, 475 survived on the tree after the first
+  mutation-testing pass. About 400 of them were inside `#[cfg(kani)]`-style
+  harness modules (`kani_proofs`, `kani_framing`), which `cargo test` never runs;
+  Kani checks that code, so they are not counted. The real survivors were in
+  `Lyapunov::estimate` (61), `Fixed::sqrt`, `Div`, `Mul`, `checked_mul`,
+  `checked_div`, `total_energy`, `total_momentum`, `from_binary` and
+  `q64_product_fits`.
+- Added: `kelvin-kdf/tests/lyapunov_golden.rs` (recorded values of `estimate`
+  on a five-body system, both integrators, 20 shadow-step counts across the
+  confidence thresholds and the early-return path, plus a configuration whose
+  Lyapunov time is below one step); `kelvin-core/tests/mutation_q7.rs` (`sqrt`
+  of a negative, `checked_mul` and `checked_div` at the `i128` boundary);
+  `energy_momentum_tests` in `integrator.rs`; a binary round trip with non-zero
+  neighbour bytes and a randomised/boundary `q64_product_fits` test in
+  `config.rs`. The Lyapunov values are recorded from the current code, so they
+  catch changes, not an error that was already there.
+- Re-run on the touched functions (462 mutants): 34 survived, down from about
+  140; a second run on `estimate` alone: 7. Judged irrelevant, one line each:
+  - `sqrt` 132 `<` to `<=` (sqrt of 0 is 0 either way); 141, 143, 149, 152,
+    160, 165, 168 `|` to `^` (the OR-ed bits are disjoint); 147, 163 `>` to
+    `>=` (the trial value is at least 1, so the equal case cannot occur);
+  - `Div` 354 and `Mul` 300 `<` to `<=` (sign of a zero operand: the result
+    is 0 either way); 374, 380, 381, 392, 393 `|` to `^` (disjoint bits); 377,
+    389 `>` to `>=` (divisor is non-zero); `checked_mul` 204 (same sign case);
+  - `compute_accelerations` 59 and `total_energy` 187, `(i + 1)` to `(i * 1)`:
+    a pair of a body with itself has zero separation and adds nothing;
+  - `from_binary` 467 `<` to `<=`: a 4-byte input is rejected by a later check
+    instead; only the message changes;
+  - `estimate` 233 (`ratio > 1` at exactly 1 the Padé term is 0), 254
+    (`time > 0` was excluded by the early return), 290 (average divergence is
+    positive after the early return), 294 (`10 + x` equals 10 only when it
+    makes no difference); 242 `x > 10` to `>=` and 257 `exponent > 0` to `>=`
+    differ only for a ratio of exactly 10.0 or an exponent that rounds to
+    exactly 0, which no input to the public API produces that I found;
+  - `Drop` and `fmt` mutants were excluded: a `Drop` that zeroizes cannot be
+    observed without unsafe code, and `fmt` text is not security relevant.
+- Found: `Fixed`'s `subtle::ConstantTimeEq` (feature `subtle-ct`) did not
+  compile, because `subtle` has no `ConstantTimeEq for i128`. It now compares
+  the two 64-bit halves; `ct_eq_is_equality` tests it (run with
+  `--features subtle-ct`). Nothing depended on the feature.
+- Not done: `schedule.rs` and `extractor.rs` had no survivors outside the
+  Kani modules and the `Drop` of `KeySchedule`; they were not re-run.
+
 ## Cleanup
 
 - `kelvin-core/src/quantum.rs` and `kelvin-core/src/reference.rs` are

@@ -409,3 +409,64 @@ mod close_encounter_tests {
         assert_eq!(center_of_mass(&[massless]), Vec3::ZERO);
     }
 }
+
+/// Tests for the energy and momentum helpers (cargo-mutants, Q7, 2026-12-03:
+/// 13 survivors in `total_energy` and `total_momentum`).
+#[cfg(test)]
+mod energy_momentum_tests {
+    use super::*;
+
+    fn v(x: i64, y: i64, z: i64) -> Vec3 {
+        Vec3::new(Fixed::from_int(x), Fixed::from_int(y), Fixed::from_int(z))
+    }
+
+    #[test]
+    fn total_energy_two_bodies_exact() {
+        // KE = 0.5 * 2 * 2^2 = 4 and 0 for the resting body; the bodies are
+        // 5 apart (3-4-5), so PE = -g * 2 * 3 / 5 with g = 1.
+        let bodies = [
+            OrbitalBody::new(Fixed::from_int(2), Vec3::ZERO, v(2, 0, 0)),
+            OrbitalBody::new(Fixed::from_int(3), v(3, 4, 0), Vec3::ZERO),
+        ];
+        let pe = Fixed::from_int(6) / Fixed::from_int(5);
+        assert_eq!(total_energy(&bodies, Fixed::ONE), Fixed::from_int(4) - pe);
+        // G scales the potential only.
+        let g2 = Fixed::from_int(2);
+        assert_eq!(total_energy(&bodies, g2), Fixed::from_int(4) - Fixed::from_int(12) / Fixed::from_int(5));
+    }
+
+    #[test]
+    fn total_energy_three_bodies_counts_every_pair_once() {
+        let bodies = [
+            OrbitalBody::new(Fixed::ONE, Vec3::ZERO, Vec3::ZERO),
+            OrbitalBody::new(Fixed::ONE, v(3, 4, 0), Vec3::ZERO),
+            OrbitalBody::new(Fixed::ONE, v(0, 12, 0), Vec3::ZERO),
+        ];
+        // distances: 5, 12, and between bodies 1 and 2: (-3, 8) -> sqrt(73)
+        let d12 = (Fixed::from_int(73)).sqrt();
+        let expected = -(Fixed::ONE / Fixed::from_int(5))
+            - Fixed::ONE / Fixed::from_int(12)
+            - Fixed::ONE / d12;
+        assert_eq!(total_energy(&bodies, Fixed::ONE), expected);
+    }
+
+    #[test]
+    fn total_energy_ignores_coincident_pairs() {
+        // Zero distance contributes no potential (and must not divide by zero).
+        let bodies = [
+            OrbitalBody::new(Fixed::from_int(2), Vec3::ZERO, v(1, 0, 0)),
+            OrbitalBody::new(Fixed::from_int(2), Vec3::ZERO, v(0, 1, 0)),
+        ];
+        assert_eq!(total_energy(&bodies, Fixed::ONE), Fixed::from_int(2));
+    }
+
+    #[test]
+    fn total_momentum_sums_mass_times_velocity() {
+        let bodies = [
+            OrbitalBody::new(Fixed::from_int(2), Vec3::ZERO, v(1, 2, 3)),
+            OrbitalBody::new(Fixed::from_int(3), v(1, 0, 0), v(-1, 0, 4)),
+        ];
+        assert_eq!(total_momentum(&bodies), v(-1, 4, 18));
+        assert_eq!(total_momentum(&[]), Vec3::ZERO);
+    }
+}

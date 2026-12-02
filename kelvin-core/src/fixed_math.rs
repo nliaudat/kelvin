@@ -431,7 +431,11 @@ impl subtle::ConstantTimeEq for Fixed {
     /// of time regardless of the values being compared.
     #[inline]
     fn ct_eq(&self, other: &Self) -> subtle::Choice {
-        self.0.ct_eq(&other.0)
+        // `subtle` has no `ConstantTimeEq for i128`: compare the two halves
+        // and combine the results without branching.
+        let hi = ((self.0 >> 64) as i64).ct_eq(&((other.0 >> 64) as i64));
+        let lo = (self.0 as u64).ct_eq(&(other.0 as u64));
+        hi & lo
     }
 }
 
