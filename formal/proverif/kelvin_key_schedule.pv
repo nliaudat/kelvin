@@ -1,0 +1,79 @@
+(* Kelvin - ProVerif model of KeySchedule::next_key
+   (kelvin-kdf/src/schedule.rs), unrolled for three keys.
+
+   ProVerif counterpart of formal/tamarin/kelvin_key_schedule.spthy.
+
+     key_i    = HKDF-SHA3-512(seed_i, "kelvin-hkdf-key-v1"   || i)
+     nonce_i  = HKDF-SHA3-512(seed_i, "kelvin-hkdf-nonce-v1" || i)
+     seed_i+1 = BLAKE3("kelvin-reseed-v1" || seed_i || step)
+
+   Modelling choices (same as the Tamarin model):
+   - HKDF-Expand is the free constructor kdf/2: the adversary can apply it
+     only to a seed it knows. BLAKE3 is the one-way constructor h/1.
+   - The index i and the step counter are public and left out of the terms.
+   - Every nonce is sent in the clear.
+   - Unbounded sessions (replication); in each, the adversary may steal any
+     of the three seeds.
+   - Three epochs, not an unbounded chain (see the Tamarin model).
+
+   Difference from the Tamarin lemmas: the events carry the session's seeds,
+   so each query says that the SAME session's seed was revealed. This is a
+   stronger statement than the Tamarin lemmas, which accept a reveal from any
+   session.
+
+   Expected output: every query below "is true", except the last
+   (reachability), which "is false" with a trace: the schedule runs to the
+   end before any seed is revealed.
+*)
+
+free c: channel.
+
+const l_key: bitstring.
+const l_nonce: bitstring.
+const l_reseed: bitstring.
+
+fun kdf(bitstring, bitstring): bitstring.
+fun h(bitstring): bitstring.
+
+event Keys(bitstring, bitstring, bitstring, bitstring, bitstring, bitstring).
+event Reveal1(bitstring).
+event Reveal2(bitstring).
+event Reveal3(bitstring).
+
+(* seed1_needs_seed1: one-way reseeding. *)
+query s1, s2, s3, k1, k2, k3: bitstring;
+  event(Keys(s1, s2, s3, k1, k2, k3)) && attacker(s1) ==> event(Reveal1(s1)).
+
+(* key1_needs_seed1 *)
+query s1, s2, s3, k1, k2, k3: bitstring;
+  event(Keys(s1, s2, s3, k1, k2, k3)) && attacker(k1) ==> event(Reveal1(s1)).
+
+(* key2_needs_seed1_or_2 *)
+query s1, s2, s3, k1, k2, k3: bitstring;
+  event(Keys(s1, s2, s3, k1, k2, k3)) && attacker(k2) ==>
+    event(Reveal1(s1)) || event(Reveal2(s2)).
+
+(* key3_needs_any_seed *)
+query s1, s2, s3, k1, k2, k3: bitstring;
+  event(Keys(s1, s2, s3, k1, k2, k3)) && attacker(k3) ==>
+    event(Reveal1(s1)) || event(Reveal2(s2)) || event(Reveal3(s3)).
+
+(* executable: expected FALSE (the event is reachable). Keys is emitted
+   before any reveal in the process, so the trace has no reveal. *)
+query s1, s2, s3, k1, k2, k3: bitstring;
+  event(Keys(s1, s2, s3, k1, k2, k3)).
+
+let Schedule =
+  new s1: bitstring;
+  let s2 = h((l_reseed, s1)) in
+  let s3 = h((l_reseed, s2)) in
+  event Keys(s1, s2, s3, kdf(s1, l_key), kdf(s2, l_key), kdf(s3, l_key));
+  out(c, kdf(s1, l_nonce));
+  out(c, kdf(s2, l_nonce));
+  out(c, kdf(s3, l_nonce));
+  (   (event Reveal1(s1); out(c, s1))
+    | (event Reveal2(s2); out(c, s2))
+    | (event Reveal3(s3); out(c, s3)) ).
+
+process
+  ! Schedule

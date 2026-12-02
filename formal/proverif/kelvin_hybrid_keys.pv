@@ -1,0 +1,93 @@
+(* Kelvin - ProVerif model of HybridKeyPair::from_bodies
+   (kelvin-kdf/src/asymmetric.rs).
+
+   ProVerif counterpart of formal/tamarin/kelvin_hybrid_keys.spthy.
+
+   The four private keys come from one orbital state through extract_seed with
+   a different tag each:
+     "kelvin-curve25519-v1", "kelvin-ml-kem-v1", "kelvin-ml-dsa-v1",
+     "kelvin-ed25519-v1".
+
+   Modelling choices (same as the Tamarin model):
+   - extract_seed is the free constructor xs/2 (SHAKE256 as a random oracle).
+   - Public keys are pk(seed), published; pk has no destructor (one-way).
+   - Broken(tag, s) gives the adversary the private seed of one scheme, as a
+     broken primitive would.
+   - StateRevealed(st) gives the adversary the orbital state itself.
+   - Unbounded sessions (replication).
+
+   Difference from the Tamarin lemmas: Broken and StateRevealed carry the
+   session's seed or state, so each query refers to the SAME session.
+
+   Expected output:
+   - the four <scheme>_independent queries are true;
+   - state_compromise_exposes_all is FALSE: there is a trace in which all
+     four seeds reach the adversary and no scheme is broken;
+   - executable is FALSE: Derived is reachable with nothing revealed.
+*)
+
+free c: channel.
+
+const t_ecc: bitstring.
+const t_kem: bitstring.
+const t_dsa: bitstring.
+const t_ed: bitstring.
+
+fun xs(bitstring, bitstring): bitstring.
+fun pk(bitstring): bitstring.
+
+event Derived(bitstring, bitstring, bitstring, bitstring, bitstring).
+event Broken(bitstring, bitstring).
+event StateRevealed(bitstring).
+event AllExposed(bitstring).
+
+(* curve25519_independent *)
+query st, ecc, kem, dsa, ed: bitstring;
+  event(Derived(st, ecc, kem, dsa, ed)) && attacker(ecc) ==>
+    event(Broken(t_ecc, ecc)) || event(StateRevealed(st)).
+
+(* ml_kem_independent *)
+query st, ecc, kem, dsa, ed: bitstring;
+  event(Derived(st, ecc, kem, dsa, ed)) && attacker(kem) ==>
+    event(Broken(t_kem, kem)) || event(StateRevealed(st)).
+
+(* ml_dsa_independent *)
+query st, ecc, kem, dsa, ed: bitstring;
+  event(Derived(st, ecc, kem, dsa, ed)) && attacker(dsa) ==>
+    event(Broken(t_dsa, dsa)) || event(StateRevealed(st)).
+
+(* ed25519_independent *)
+query st, ecc, kem, dsa, ed: bitstring;
+  event(Derived(st, ecc, kem, dsa, ed)) && attacker(ed) ==>
+    event(Broken(t_ed, ed)) || event(StateRevealed(st)).
+
+(* state_compromise_exposes_all: expected FALSE. A counterexample is a trace
+   in which the adversary holds all four seeds and no scheme is broken. *)
+query st, t, s: bitstring;
+  event(AllExposed(st)) ==> event(Broken(t, s)).
+
+(* executable: expected FALSE (Derived is reachable). Derived is emitted
+   before any reveal in the process. *)
+query st, ecc, kem, dsa, ed: bitstring;
+  event(Derived(st, ecc, kem, dsa, ed)).
+
+let Derive =
+  new st: bitstring;
+  let ecc = xs(st, t_ecc) in
+  let kem = xs(st, t_kem) in
+  let dsa = xs(st, t_dsa) in
+  let ed  = xs(st, t_ed) in
+  event Derived(st, ecc, kem, dsa, ed);
+  out(c, pk(ecc)); out(c, pk(kem)); out(c, pk(dsa)); out(c, pk(ed));
+  (   (event Broken(t_ecc, ecc); out(c, ecc))
+    | (event Broken(t_kem, kem); out(c, kem))
+    | (event Broken(t_dsa, dsa); out(c, dsa))
+    | (event Broken(t_ed, ed); out(c, ed))
+    | (event StateRevealed(st); out(c, st))
+      (* Witness: fires only if the adversary supplies all four seeds. *)
+    | (in(c, (x1: bitstring, x2: bitstring, x3: bitstring, x4: bitstring));
+       if x1 = ecc && x2 = kem && x3 = dsa && x4 = ed then
+       event AllExposed(st)) ).
+
+process
+  ! Derive

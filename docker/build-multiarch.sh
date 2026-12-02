@@ -48,9 +48,9 @@ build_target() {
     local log_file="$OUT_DIR/${name}_build.log"
     local exit_code=0
     if [ "$rust_target" = "x86_64-unknown-linux-gnu" ]; then
-        cargo build -p kelvin-core --release --target-dir "$target_dir" > "$log_file" 2>&1; exit_code=$?
+        cargo build -p kelvin-core --release --target-dir "$target_dir" > "$log_file" 2>&1 || exit_code=$?
     else
-        cargo build -p kelvin-core --release --target "$rust_target" --target-dir "$target_dir" > "$log_file" 2>&1; exit_code=$?
+        cargo build -p kelvin-core --release --target "$rust_target" --target-dir "$target_dir" > "$log_file" 2>&1 || exit_code=$?
     fi
     
     # Show last lines of the build log
@@ -67,6 +67,14 @@ build_target() {
     return 0
 }
 
+# ── Build a test and print its executable path ─────────────────────────────
+# Asks cargo for the path (--message-format=json) instead of guessing it: the
+# directory layout differs between cargo versions. Build output goes to $1.
+test_executable() {
+    local log_file="$1"; shift
+    cargo test --release --no-run --message-format=json "$@" 2> "$log_file" | grep -o '"executable":"[^"]*"' | tail -1 | sed 's/^"executable":"//; s/"$//' || true
+}
+
 # ── Test a target via QEMU ─────────────────────────────────────────────────
 test_target() {
     local name="$1" rust_target="$2" qemu_bin="$3"
@@ -81,24 +89,25 @@ test_target() {
 
     local target_dir="$OUT_DIR/$name"
     info "Building determinism test for ${BOLD}$name${NC}..."
-    if [ "$rust_target" = "x86_64-unknown-linux-gnu" ]; then
-        cargo test -p kelvin-core --test determinism --no-run --release --target-dir "$target_dir" 2>/dev/null || true
-    else
-        cargo test -p kelvin-core --test determinism --no-run --release --target "$rust_target" --target-dir "$target_dir" 2>/dev/null || true
-    fi
-
+    local target_flag=()
+    [ "$rust_target" != "x86_64-unknown-linux-gnu" ] && target_flag=(--target "$rust_target")
     local test_binary
-    test_binary=$(find "$target_dir/$rust_target/release" -maxdepth 1 -type f -name "determinism-*" 2>/dev/null | head -1)
+    test_binary=$(test_executable "$OUT_DIR/${name}_determinism_build.log" -p kelvin-core --test determinism "${target_flag[@]}" --target-dir "$target_dir")
     if [ -z "$test_binary" ]; then
         warn "$name: no test binary found"; write_summary "  $name: TESTS SKIP (no binary)"; return 0
     fi
 
     info "Running determinism tests on ${BOLD}$name${NC}..."
-    local runner; [ "$name" = "x86_64" ] && runner="$test_binary" || runner="$qemu_bin $test_binary"
-    if $runner 2>&1 | tail -10 | grep -q "test result:"; then
+    # -L: the target sysroot, where QEMU finds the foreign dynamic loader.
+    local runner; [ "$name" = "x86_64" ] && runner="$test_binary" || runner="$qemu_bin -L /usr/${name}-linux-gnu $test_binary"
+    local test_log="$OUT_DIR/${name}_determinism.log"
+    $runner > "$test_log" 2>&1 || true
+    tail -3 "$test_log"
+    if grep -q "test result: ok" "$test_log"; then
         ok "$name: all determinism tests passed"; write_summary "  $name: TESTS PASS"
     else
         fail "$name: some tests FAILED"; write_summary "  $name: TESTS FAIL"
+        return 1
     fi
 }
 
@@ -116,24 +125,23 @@ test_endianness() {
     local qemu_bin="qemu-s390x"
 
     info "Building golden_hash test for s390x..."
-    cargo test -p kelvin --test golden_hash --no-run --release --target "$rust_target" --target-dir "$target_dir" 2>/dev/null || true
-
     local test_binary
-    test_binary=$(find "$target_dir/$rust_target/release" -maxdepth 1 -type f -name "golden_hash-*" 2>/dev/null | head -1)
+    test_binary=$(test_executable "$OUT_DIR/s390x_golden_hash_build.log" -p kelvin --test golden_hash --target "$rust_target" --target-dir "$target_dir")
     if [ -z "$test_binary" ]; then
         warn "No golden_hash binary for s390x"; write_summary "  ENDIANNESS: SKIP"; return 0
     fi
 
     info "Running golden_hash on big-endian s390x via QEMU..."
     local output
-    output=$("$qemu_bin" "$test_binary" 2>&1 || true)
+    output=$("$qemu_bin" -L /usr/s390x-linux-gnu "$test_binary" 2>&1 || true)
 
     if echo "$output" | grep -q "test result: ok"; then
         ok "Endianness VERIFIED — hash matches x86_64 golden hash"
         write_summary "  ENDIANNESS: PASS"
     else
-        warn "Check output:"; echo "$output"
-        write_summary "  ENDIANNESS: LOGGED"
+        fail "Endianness check did not pass:"; echo "$output"
+        write_summary "  ENDIANNESS: FAIL"
+        return 1
     fi
 }
 
@@ -162,13 +170,13 @@ for entry in "${TARGETS[@]}"; do
     echo "  ${BOLD}── $name ──${NC}"
     build_target "$name" "$rust_target" || all_ok=false
     if [ "${1:-}" = "--test" ] || [ "${1:-}" = "" ]; then
-        test_target "$name" "$rust_target" "$qemu_bin"
+        test_target "$name" "$rust_target" "$qemu_bin" || all_ok=false
     fi
     echo ""
 done
 
 if [ "${1:-}" = "--endian" ] || [ "${1:-}" = "" ]; then
-    test_endianness
+    test_endianness || all_ok=false
 fi
 
 echo ""
@@ -176,9 +184,9 @@ echo "╔═══════════════════════�
 echo "║  SUMMARY                                                    ║"
 echo "╚═══════════════════════════════════════════════════════════════╝"
 if [ "$all_ok" = true ]; then
-    echo -e "  ${GREEN}All builds passed${NC}"
+    echo -e "  ${GREEN}All builds and tests passed${NC}"
 else
-    echo -e "  ${RED}Some targets failed${NC}"
+    echo -e "  ${RED}Some builds or tests failed${NC}"
 fi
 echo "  Report: $summary_file"; echo ""
 

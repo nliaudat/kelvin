@@ -48,12 +48,14 @@ code; the link between the two is by reading, not a verified refinement.
 | [`RoundingLoss`](../../proofs/lean/src/KelvinProofs/RoundingLoss.lean) | Which operands one `Div` or `Mul` merges; how many divisors share a quotient, which caps the min-entropy one division removes; losses along a chain of one-input steps add |
 | [`QuotientRange`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) | When `G / dist_cubed` fits in Q32.64; the `dist_cubed` floor keeps the force factor and its products with the masses in range |
 
-## Latest results (2026-11-30)
+## Latest results (2026-12-02)
 
 | Check | Result |
 |-------|--------|
 | `lake build` | passes, 130 theorems (2026-12-01) |
-| `docker/run-kani.sh --all` | 46 of 46 successful ([record](../../proofs/kani/RESULTS_2026-11-25.md)). Run on `0232d4e` plus the C1 harness changes; later edits to files with harnesses changed comments only |
+| `docker/run-kani.sh --all` | 46 of 46 successful on `8b19158`, Kani 0.68.0 ([record](../../proofs/kani/RESULTS_2026-12-02.md); earlier runs in [`RESULTS_2026-11-25.md`](../../proofs/kani/RESULTS_2026-11-25.md)) |
+| `docker/build-multiarch.sh` | builds pass on x86_64, aarch64, riscv64, wasm32 and s390x; pinned-hash determinism tests pass on all four executable targets, and the golden hash matches on big-endian s390x ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |
+| ProVerif, `formal/proverif/kelvin_{key_schedule,hybrid_keys}.pv` | all secrecy and independence queries true; reachability and state-compromise traces found as expected ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |
 
 ## Findings (2026-11-29)
 

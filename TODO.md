@@ -106,6 +106,19 @@ docker compose -f docker/docker-compose.yml run --rm kani --proof <name>
 docker compose -f docker/docker-compose.yml run --rm kani          # all 46
 ```
 
+Latest full run (2026-12-02, `8b19158`, Kani 0.68.0): 46 of 46 successful in
+about 28 min, `verify_lyapunov_division` 842 s
+([record](proofs/kani/RESULTS_2026-12-02.md)).
+
+Cross-target (2026-12-02, `docker/build-multiarch.sh`): `kelvin-core` builds
+for x86_64, aarch64, riscv64, wasm32 and s390x. The pinned-hash `determinism`
+tests pass on x86_64 and, under QEMU, on aarch64, riscv64 and s390x. The
+golden hash matches on big-endian s390x. Before this run the script had never
+executed a foreign-target test: it looked for test binaries in the wrong
+place, did not give QEMU a sysroot, and counted `test result: FAILED` as a
+pass (fixed). The same QEMU setup can serve items 10 and 11, but those tests
+(Flare on i686, Quantum on aarch64/i686) were not run.
+
 These check arithmetic, scheduling, framing and loop invariants. They do
 **not** establish the C1 entropy bounds, the C2 spectrum, the C3 quantum lower
 bound, the C4 advantage bound, constant-time execution, or a long period in the
@@ -237,8 +250,19 @@ real simulator.
   never gives another's private key, and records that revealing the orbital
   state gives all four (by design). The control with a shared tag falsifies
   exactly the two affected lemmas.
-- Remaining: ProVerif and CryptoVerif versions (computational, rather than
-  symbolic, for CryptoVerif); a protocol model if a handshake is added.
+- Done (2026-12-02): ProVerif versions `formal/proverif/kelvin_key_schedule.pv`
+  and `formal/proverif/kelvin_hybrid_keys.pv` (ProVerif image
+  `kelvin-proverif`), with unbounded sessions. The queries tie each reveal to
+  the same session, which is stronger than the Tamarin lemmas. Key schedule:
+  4 of 4 secrecy queries true, Keys reachable. Hybrid keys: 4 of 4
+  independence queries true; a trace reveals the state and gives all four
+  private seeds with no scheme broken; Derived reachable. Each file takes a few
+  seconds. As with Tamarin, a control check run on 2026-12-02 (not committed)
+  failed where it should: one label for key and nonce made the three key
+  queries false, and one tag for ML-KEM and Curve25519 made exactly those two
+  queries false.
+- Remaining: CryptoVerif version (computational, not symbolic); a protocol
+  model if a handshake is added.
 
 ### 8. Dependency advisories — resolved
 - `pyo3` bumped to 0.29.3 (`kelvin-pyo3`); `ml-dsa 0.0.4` removed as an unused

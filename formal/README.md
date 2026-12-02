@@ -6,6 +6,8 @@ are deliberately trivial.
 | File | Tool | What it checks |
 |------|------|----------------|
 | `proverif/kelvin_smoke.pv` | ProVerif | a private key used only through a hash is not derivable |
+| `proverif/kelvin_key_schedule.pv` | ProVerif | ProVerif version of `tamarin/kelvin_key_schedule.spthy`, unbounded sessions, reveals tied to the same session (expected 4 queries **true**, reachability **false** with a trace) |
+| `proverif/kelvin_hybrid_keys.pv` | ProVerif | ProVerif version of `tamarin/kelvin_hybrid_keys.spthy` (expected 4 independence queries **true**; `AllExposed ⇒ Broken` **false**, with a trace that reveals the state; reachability **false**) |
 | `tamarin/kelvin_smoke.spthy` | Tamarin | a generated key is never learned by the adversary |
 | `tamarin/nonce_reuse.spthy` | Tamarin | reusing `(config, nonce)` leaks the message (expected **falsified**) |
 | `tamarin/nonce_fresh.spthy` | Tamarin | fresh nonces keep the message secret (expected **verified**) |
