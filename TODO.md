@@ -50,7 +50,7 @@ Self-contained, no Mathlib. 130 theorems (103 primary + 27 legacy adapters), no
 
 ### Kani (`docker/run-kani.sh`)
 
-76 harnesses (64 in `kelvin-core`, 6 in `kelvin-kdf`, 3 in `kelvin`):
+76 harnesses (64 in `kelvin-core`, 9 in `kelvin-kdf`, 3 in `kelvin`):
 
 - 8 in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`;
 - 56 in `proofs/kani/*.rs`, included by `kelvin-core/src/kani_harnesses.rs`
