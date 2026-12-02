@@ -284,8 +284,23 @@ real simulator.
   failed where it should: one label for key and nonce made the three key
   queries false, and one tag for ML-KEM and Curve25519 made exactly those two
   queries false.
-- Remaining: CryptoVerif version (computational, not symbolic); a protocol
-  model if a handshake is added.
+- Done (2026-12-02): CryptoVerif 2.13 models in `formal/cryptoverif/`
+  (run: `docker compose -f docker/docker-compose.formal.yml run --rm cryptoverif
+  -lib /root/.opam/default/doc/cryptoverif/default formal/cryptoverif/<file>.ocv`).
+  `kelvin_key_schedule.ocv`: key 1 is indistinguishable from random given
+  nonce 1 and seed 2, advantage <= 2*Pf. `kelvin_key_schedule_epoch2.ocv`: key 2
+  is secret given nonces 1-2 and seed 3 (seeds 1, 2 hidden), advantage
+  <= 2*Pf + 2*Pf. Control `..._same_label.ocv` (one label for key and nonce):
+  not proved, as it should be. Assumptions, exactly: (A1) seeds, keys, nonces
+  are one fixed-size uniform type (truncation and XOF length abstracted);
+  (A2) HKDF-Extract+Expand(SHA3-512) and prefixed BLAKE3 are together one PRF
+  keyed by the secret seed with three distinct labels (key, nonce, reseed) -
+  for BLAKE3 this is a random-oracle-style assumption, and Extract needs a
+  uniform 2048-byte seed; (A3) index and step are public and folded into the
+  label; (A4) nonces are public. NOT covered: the orbital extraction (so C4 is
+  NOT proved: this is the key schedule only), the AEAD, side channels, the
+  unbounded chain (two epochs, not induction).
+- Remaining: a protocol model if a handshake is added.
 
 ### 8. Dependency advisories — resolved
 - `pyo3` bumped to 0.29.3 (`kelvin-pyo3`); `ml-dsa 0.0.4` removed as an unused
