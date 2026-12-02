@@ -553,7 +553,7 @@ equivalent (the low bits are zero after the shift; `trial >= 1`).
 **Kani, older `kelvin-kdf` harnesses (Q3).** `verify_lyapunov_division`,
 `verify_perturbation_linear_regime` verified unchanged;
 `verify_pade_ln_bound` verified after replacing the false claim by
-`pade <= x - 1`; all three joined `docker/run-kani.sh` (49 harnesses; docs
+`pade <= x - 1`; all three joined `docker/run-kani.sh` (49 harnesses at the time, 76 with the later additions; docs
 updated; the 46-harness full run of `8b19158` predates them, so the three were
 run individually). `verify_c5_non_positive_mass`, `_identical_positions`,
 `_too_few_bodies` failed under Kani (unsupported constructs) and carried no
