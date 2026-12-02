@@ -33,3 +33,12 @@ These files are scaffolds. A meaningful model would need, at minimum:
 4. an explicit leakage/compromise model for the orbital state.
 
 Until that model exists, no protocol-level claim about Kelvin is proved.
+
+## CryptoVerif (computational)
+
+`formal/cryptoverif/*.ocv` model `KeySchedule::next_key` with HKDF and the
+BLAKE3 reseed as one PRF keyed by the seed (labels key, nonce, reseed).
+`kelvin_key_schedule.ocv` and `kelvin_key_schedule_epoch2.ocv` prove key
+secrecy given the public nonce and the next seed; `..._same_label.ocv` is the
+control and is not proved. Assumptions are listed in each file header and in
+TODO.md item 7. This is the key schedule only, not the orbital extraction.

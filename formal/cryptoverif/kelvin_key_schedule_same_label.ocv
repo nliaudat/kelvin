@@ -1,0 +1,46 @@
+(* Kelvin - CryptoVerif model of KeySchedule::next_key (kelvin-kdf/src/schedule.rs),
+   epochs 1 and 2 (epoch 2 = the "later" epoch whose seed is given to the adversary).
+
+     key_i    = HKDF-Expand(PRK(seed_i), "kelvin-hkdf-key-v1"   || i)
+     nonce_i  = HKDF-Expand(PRK(seed_i), "kelvin-hkdf-nonce-v1" || i)
+     seed_i+1 = BLAKE3("kelvin-reseed-v1" || seed_i || step)
+
+   ASSUMPTIONS (the proof is only as good as these):
+   A1. Seeds, keys, nonces and PRK-derived blocks are one fixed-size uniform
+       type `blk` (truncation of HKDF output and XOF length are abstracted).
+   A2. HKDF-Extract(None, seed) followed by HKDF-Expand with SHA3-512, and
+       BLAKE3-with-prefix, are each a PRF keyed by the secret seed, and the three
+       calls on one seed are ONE PRF with distinct input labels (domain
+       separation). For BLAKE3 this is a random-oracle-style assumption on
+       unkeyed hashing of a uniform secret; for Extract it needs the 2048-byte
+       seed to be uniform (it is the output of the orbital extraction, which is
+       the unproved C4 step, NOT covered here).
+   A3. Index i and step are public and are folded into the label; the labels
+       key/nonce/reseed are pairwise distinct (data constructors).
+   A4. Every nonce is public; the adversary receives the NEXT seed(s) after the
+       target epoch (forward secrecy, post-compromise of later state).
+   Out of scope: the orbital extraction, side channels, the AEAD.
+
+   Query: key1 is indistinguishable from random given nonce1 and seed2.
+   CONTROL: key and nonce share one label, so the public nonce IS the key.
+   Expected: the query is NOT proved. *)
+
+type blk [fixed, large].
+type label [bounded].
+
+fun lkey(): label [data].
+fun lnonce(): label [data].
+fun lreseed(): label [data].
+
+proba Pf.
+expand PRF_large(blk, label, blk, f, Pf).
+
+query secret key1.
+
+process
+  Ostart() :=
+  seed1 <-R blk;
+  key1: blk <- f(seed1, lkey());
+  nonce1: blk <- f(seed1, lkey());
+  seed2: blk <- f(seed1, lreseed());
+  return(nonce1, seed2)
