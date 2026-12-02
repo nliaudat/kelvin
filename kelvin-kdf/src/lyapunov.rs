@@ -222,34 +222,8 @@ impl<'a> LyapunovEstimator<'a> {
         }
 
         // λ = ln(d/ε) / t
-        // We approximate ln using a piecewise approach:
-        //   For x ≤ 10:  ln(x) ≈ 2*(x-1)/(x+1)  (Padé; <1% error near x = 1,
-        //                growing to ~29% underestimation at x = 10)
-        //   For x > 10:  ln(x) ≈ k*ln(10) + ln(x/10^k) with x/10^k ∈ (1, 10]
-        // The Padé form always underestimates, so λ is underestimated and the
-        // resulting chaos horizon is conservative (fail-closed: configs are
-        // rejected, never wrongly accepted).
         let ratio = avg_divergence / initial_perturbation;
-        let ln_ratio = if ratio > Fixed::ONE {
-            let ten = Fixed::from_int(10);
-            let two = Fixed::from_int(2);
-            // Compute ln via repeated division by 10 to keep the argument in [1, 10]
-            let mut x = ratio;
-            let mut ln_sum = Fixed::ZERO;
-            // ln(10), rounded down to Q32.64 so the estimate never exceeds ln(ratio)
-            // (TODO item 1); the earlier 0x...C000 was 4,004 raw units too high.
-            let ln_10 = Fixed::from_parts(2, 0x4D763776AAA2B05B);
-            while x > ten {
-                x /= ten;
-                ln_sum += ln_10;
-            }
-            // Padé approximation for ln(x) where 1 < x ≤ 10
-            let num = x - Fixed::ONE;
-            let den = x + Fixed::ONE;
-            ln_sum + two * num / den
-        } else {
-            Fixed::ZERO
-        };
+        let ln_ratio = ln_estimate(ratio);
 
         let lyapunov_exponent = if time > Fixed::ZERO { ln_ratio / time } else { Fixed::ZERO };
 
@@ -322,6 +296,51 @@ impl<'a> LyapunovEstimator<'a> {
         })
     }
 }
+
+/// The `ln(ratio)` estimate used by [`LyapunovEstimator::estimate`]; zero for
+/// `ratio ≤ 1`.
+///
+/// Piecewise:
+///   For x ≤ 10:  ln(x) ≈ 2*(x-1)/(x+1)  (Padé; <1% error near x = 1,
+///                growing to ~29% underestimation at x = 10)
+///   For x > 10:  ln(x) ≈ k*ln(10) + ln(x/10^k) with x/10^k ∈ (1, 10]
+/// The Padé form always underestimates, so λ is underestimated and the
+/// resulting chaos horizon is conservative (fail-closed: configs are
+/// rejected, never wrongly accepted).
+///
+/// `proofs/lean/src/KelvinProofs/LyapunovLn.lean` models this function; the
+/// tests in `lyapunov_ln_tests.rs` compare the two bit for bit and check the
+/// result against a high-precision `ln` (TODO item 1).
+pub(crate) fn ln_estimate(ratio: Fixed) -> Fixed {
+    if ratio > Fixed::ONE {
+        let ten = Fixed::from_int(10);
+        let two = Fixed::from_int(2);
+        // Compute ln via repeated division by 10 to keep the argument in [1, 10]
+        let mut x = ratio;
+        let mut ln_sum = Fixed::ZERO;
+        // ln(10), rounded down to Q32.64 so the estimate never exceeds ln(ratio)
+        // (TODO item 1); the earlier 0x...C000 was 4,004 raw units too high.
+        let ln_10 = Fixed::from_parts(2, 0x4D763776AAA2B05B);
+        while x > ten {
+            x /= ten;
+            ln_sum += ln_10;
+        }
+        // Padé approximation for ln(x) where 1 < x ≤ 10
+        let num = x - Fixed::ONE;
+        let den = x + Fixed::ONE;
+        ln_sum + two * num / den
+    } else {
+        Fixed::ZERO
+    }
+}
+
+#[cfg(test)]
+#[path = "lyapunov_ln_reference.rs"]
+mod lyapunov_ln_reference;
+
+#[cfg(test)]
+#[path = "lyapunov_ln_tests.rs"]
+mod lyapunov_ln_tests;
 
 /// Errors from Lyapunov estimation.
 #[derive(Clone, Debug)]

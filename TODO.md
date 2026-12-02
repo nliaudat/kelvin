@@ -167,6 +167,32 @@ real simulator.
   argument above. `min_chaos_steps` can change by one step for configurations
   whose ratio is just above a power of ten. Workspace tests (release): 463
   passed, 0 failed; Clippy clean.
+- Tested (2026-12-02): the `ln` computation is now its own function,
+  `ln_estimate` in `kelvin-kdf/src/lyapunov.rs` (same code, called by
+  `estimate`). `kelvin-kdf/src/lyapunov_ln_tests.rs` checks it in two ways:
+  - Against the Lean model, bit for bit. The test computes the model's closed
+    form `k·c + ⌊2(x - S)·S / (x + S)⌋`, with `x = ⌊r / 10^k⌋` and `k` the
+    least count with `x ≤ 10·S`, in plain integers. It matches on edge cases
+    (every `10^k·S ± 1`, `i128::MAX`), on the 574 table ratios and on 100,000
+    pseudo-random ratios across every `k`.
+  - Against `⌊ln(r / 2^64)·2^64⌋`, computed to 80 digits by
+    `scripts/lyapunov_ln_reference.py` into `lyapunov_ln_reference.rs`.
+    The estimate never exceeds it on any of the 574 ratios (just above 1.0
+    and around every power of ten that fits, plus 400 random ones). The
+    tightest rows are just above 1.0, at a margin of 0 raw units after the
+    floor.
+  - As a control, the same model with the old constant (`0x…C000`) exceeds
+    the reference on 85 of the 574 rows, by up to 72,078 raw units.
+
+  This checks the combined claim "estimate ≤ ln" on these ratios only;
+  Padé ≤ ln is still not proved. Workspace tests (`cargo test --workspace
+  --exclude kelvin-fuzz`): 469 passed, 0 failed, 16 ignored.
+- Found (2026-12-02): `cargo clippy -p kelvin-kdf --all-targets -D warnings`
+  (clippy 0.1.99, host) fails on `origin/dev` at `dbee23b`, in test code
+  this change does not touch: two `unusual_byte_groupings` in
+  `kelvin-kdf/src/config.rs` (lines 932 and 949) and five lints in
+  `kelvin-kdf/src/orbital_state.rs` (lines 808 to 871). Not fixed here:
+  other sessions are working on those files.
 
 ### 2. C4 — Keystream indistinguishability
 - Write the game sequence and the two hybrid bounds explicitly.
