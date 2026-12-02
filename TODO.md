@@ -216,6 +216,12 @@ real simulator.
   only be lost where the state is reduced: the extraction that hashes or
   truncates it. This is the proof of the bit-for-bit Verlet reversal measured
   in item 12.
+- Done (2026-12-02): `kelvin-core/tests/verlet_reversal.rs` runs the inverse on
+  the real Rust step: `unstep` mirrors `unstepR` (undo kick, drift, kick with the
+  same `Fixed` operations) and `unstep(verlet_step(s)) == s` held bit for bit on
+  6,000 steps of 300 random 2–5 body configurations, and on 300 more with
+  bodies placed within a few raw units of each other or coincident (the
+  `dist_cubed` floor). A test on finitely many inputs; the proof is the Lean one.
 - Consequence: any claim that the integration itself is one-way, or that
   information loss accumulates with the number of steps, is false for the full
   state. One-wayness has to come from the extraction.
@@ -324,6 +330,15 @@ real simulator.
   separations, or saturating `Div` each change the output for the affected
   inputs, and the first changes it for every input.
 
+- Found (2026-12-02): even with the floor, the `i128` sum of accelerations in
+  `compute_accelerations` can overflow for a close pair. In a debug build
+  (overflow checks on) `verlet_reversal.rs` hit `attempt to add with overflow`
+  (`fixed_math.rs` `AddAssign`) in 2 of 300 close-encounter trajectories within
+  20 steps; those trajectories were abandoned in the test and counted. Release
+  builds wrap instead, so the release run completes all 6,000 steps and the
+  step stays exactly invertible (wrapping add/sub cancel), but the physics there
+  is wrong. Not fixed; no pinned value changed.
+
 ### 10. Flare scheme keys — fixed
 - Fixed (2026-11-29): `generate_fhe_key` separated schemes with a mask that
   contained no secret, so one scheme's key gave the others
@@ -348,6 +363,11 @@ real simulator.
   simulation to Q32.64.
 
 ### 12. Neither integrator is hard to reverse
+- Tested (2026-12-02): `verlet_reversal.rs` (a) exact inverse on random and
+  close-encounter configurations, (b) velocity flip: N steps, flip, N steps,
+  flip back equals the start bit for bit on three 5-body configurations (one
+  with a close pair) for N = 10,000 (default test) and N = 1,000,000
+  (`--release -- --ignored`, 168 s). Both pass.
 - Found (2026-11-30): Q32.64 Verlet reverses bit for bit. Run N steps, flip
   every velocity, run N steps, flip back: the initial state returns exactly
   (checked up to N = 1,000,000), although a 1-raw-unit nudge grows by about
