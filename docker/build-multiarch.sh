@@ -10,6 +10,9 @@
 #   build-multiarch.sh                    — Build all targets
 #   build-multiarch.sh --test             — Build + run tests on foreign arches
 #   build-multiarch.sh --endian           — Run endianness verification (s390x BE)
+#   build-multiarch.sh --kat              — Flare and Quantum known-answer tests
+#                                           on i686 (native) and aarch64 (QEMU)
+# With no argument, all of the above run.
 # =============================================================================
 set -euo pipefail
 
@@ -145,11 +148,49 @@ test_endianness() {
     fi
 }
 
+# ── Known-answer tests of the kelvin crate on 32-bit and ARM ───────────────
+# flare::tests::test_fhe_key_known_answer (TODO item 10) and
+# quantum::tests::test_known_answer_across_reseeds (item 11, f64 simulation)
+# pin x86_64 outputs. A failure on another target is a finding: do not change
+# the pinned values.
+KAT_TESTS=(
+    "flare::tests::test_fhe_key_known_answer"
+    "quantum::tests::test_known_answer_across_reseeds"
+)
+
+test_known_answers() {
+    local name="$1" rust_target="$2"; shift 2   # remaining args: runner prefix
+    local target_dir="$OUT_DIR/kat-$name"
+    info "Building kelvin known-answer tests for ${BOLD}$name${NC}..."
+    # .cargo/config.toml sets target-cpu=native for every target, which makes
+    # rustc crash on a foreign target. RUSTFLAGS replaces the config rustflags.
+    local test_binary
+    test_binary=$(RUSTFLAGS="-C opt-level=3 -C codegen-units=1" test_executable \
+        "$OUT_DIR/${name}_kat_build.log" \
+        -p kelvin --lib --target "$rust_target" --target-dir "$target_dir")
+    if [ -z "$test_binary" ]; then
+        fail "$name: known-answer tests did not build (see ${name}_kat_build.log)"
+        write_summary "  $name KAT: BUILD FAIL"; return 1
+    fi
+    local all_kat_ok=true t
+    for t in "${KAT_TESTS[@]}"; do
+        local log="$OUT_DIR/${name}_kat_${t##*::}.log"
+        "$@" "$test_binary" --exact "$t" > "$log" 2>&1 || true
+        if grep -q "test result: ok. 1 passed" "$log"; then
+            ok "$name: $t"; write_summary "  $name KAT $t: PASS"
+        else
+            fail "$name: $t"; tail -15 "$log"; write_summary "  $name KAT $t: FAIL"
+            all_kat_ok=false
+        fi
+    done
+    [ "$all_kat_ok" = true ]
+}
+
 # ── Main ───────────────────────────────────────────────────────────────────
 echo ""
 echo "╔═══════════════════════════════════════════════════════════════╗"
 echo "║  KELVIN CROSS-PLATFORM BUILD                                 ║"
-echo "║  x86_64 | aarch64 | riscv64 | wasm32 | s390x (BE)           ║"
+echo "║  x86_64 | aarch64 | riscv64 | wasm32 | s390x (BE) | i686    ║"
 echo "╚═══════════════════════════════════════════════════════════════╝"
 echo "  Rust: $(rustc --version)"
 echo "  Out:  $OUT_DIR/"
@@ -177,6 +218,14 @@ done
 
 if [ "${1:-}" = "--endian" ] || [ "${1:-}" = "" ]; then
     test_endianness || all_ok=false
+fi
+
+if [ "${1:-}" = "--kat" ] || [ "${1:-}" = "" ]; then
+    echo ""
+    info "Known-answer tests (TODO items 10 and 11)"
+    test_known_answers i686 i686-unknown-linux-gnu || all_ok=false
+    test_known_answers aarch64 aarch64-unknown-linux-gnu \
+        qemu-aarch64 -L /usr/aarch64-linux-gnu || all_ok=false
 fi
 
 echo ""

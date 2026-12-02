@@ -7,6 +7,7 @@
 #   - aarch64  (ARM64, via QEMU user-mode)
 #   - riscv64  (RISC-V 64-bit, via QEMU user-mode)
 #   - wasm32   (WebAssembly)
+#   - i686     (32-bit x86, run natively; known-answer tests)
 #   - mips64   (big-endian, via QEMU user-mode — for endianness verification)
 #
 # All foreign-arch binaries are run under QEMU user-mode emulation, which
@@ -68,7 +69,8 @@ RUN rustup target add \
     aarch64-unknown-linux-gnu \
     riscv64gc-unknown-linux-gnu \
     wasm32-unknown-unknown \
-    s390x-unknown-linux-gnu
+    s390x-unknown-linux-gnu \
+    i686-unknown-linux-gnu
 
 # ── Install cross‑compilation C/C++ toolchains ────────────────────────────
 # Needed for linking foreign-arch binaries that link against libc etc.
@@ -79,6 +81,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     g++-riscv64-linux-gnu \
     gcc-s390x-linux-gnu \
     g++-s390x-linux-gnu \
+    gcc-i686-linux-gnu \
+    libc6-dev-i386-cross \
+    libc6-i386 \
+    lib32gcc-s1 \
     && rm -rf /var/lib/apt/lists/*
 
 # ── Configure Cargo for cross‑compilation ──────────────────────────────────
@@ -87,6 +93,12 @@ RUN mkdir -p /usr/local/cargo
 RUN printf '[target.aarch64-unknown-linux-gnu]\nlinker = "aarch64-linux-gnu-gcc"\n' > /usr/local/cargo/config.toml
 RUN printf '[target.riscv64gc-unknown-linux-gnu]\nlinker = "riscv64-linux-gnu-gcc"\n' >> /usr/local/cargo/config.toml
 RUN printf '[target.s390x-unknown-linux-gnu]\nlinker = "s390x-linux-gnu-gcc"\n' >> /usr/local/cargo/config.toml
+
+# i686: link with the cross compiler (gcc-multilib conflicts with the cross
+# compilers above); libc6-i386 and lib32gcc-s1 let the binaries run
+# natively. Set as ENV, not in config.toml: the cargo-cache volume mounted on
+# /usr/local/cargo hides later changes to that file.
+ENV CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_LINKER=i686-linux-gnu-gcc
 
 # Verify QEMU can start
 RUN qemu-aarch64 --version 2>/dev/null; qemu-riscv64 --version 2>/dev/null; qemu-s390x --version 2>/dev/null; echo "QEMU targets available"

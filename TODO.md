@@ -116,8 +116,16 @@ tests pass on x86_64 and, under QEMU, on aarch64, riscv64 and s390x. The
 golden hash matches on big-endian s390x. Before this run the script had never
 executed a foreign-target test: it looked for test binaries in the wrong
 place, did not give QEMU a sysroot, and counted `test result: FAILED` as a
-pass (fixed). The same QEMU setup can serve items 10 and 11, but those tests
-(Flare on i686, Quantum on aarch64/i686) were not run.
+pass (fixed). Since 2026-12-02 the script also runs the Flare and Quantum
+known-answer tests on i686 and aarch64 (`--kat`; items 10 and 11).
+
+Finding (2026-12-02): `.cargo/config.toml` sets `-C target-cpu=native` for
+every target. For a foreign target rustc 1.100.1 crashes (SIGSEGV in LLVM)
+when building the `kelvin` crate's tests for aarch64. For the host it makes
+binaries specific to the build machine. The cross script overrides it with
+`RUSTFLAGS` for the known-answer tests. The config itself is unchanged: a
+`[target.x86_64-unknown-linux-gnu]` section, or dropping the flag, is a project
+decision.
 
 These check arithmetic, scheduling, framing and loop invariants. They do
 **not** establish the C1 entropy bounds, the C2 spectrum, the C3 quantum lower
@@ -360,7 +368,10 @@ real simulator.
   ([audit, finding 1](documentation/side_channel_audit_2026-11-29.md)). It now
   hashes the scheme together with secret material, and the length as `u64`.
 - All keys from this function changed; keys made earlier remain related.
-- Remaining: run the known-answer test on a 32-bit target.
+- Done (2026-12-02): `flare::tests::test_fhe_key_known_answer` passes on
+  i686-unknown-linux-gnu, natively and under `qemu-i386`, and on
+  aarch64-unknown-linux-gnu under QEMU (rustc 1.100.1, release, generic target
+  CPU). It now runs in `docker/build-multiarch.sh --kat`.
 
 ### 11. Quantum (H) mode uses floating point
 - Found (2026-11-29): its orbital reseed runs in `f64`, outside the integer-only
@@ -374,8 +385,14 @@ real simulator.
   not call. This is an argument, not a test.
 - Done (2026-11-30): `test_known_answer_across_reseeds` pins the keystream across
   eight orbital reseeds (x86_64 value).
-- Remaining: run that test on another target (aarch64, i686), or move the
-  simulation to Q32.64.
+- Done (2026-12-02): `test_known_answer_across_reseeds` passes on
+  i686-unknown-linux-gnu (natively and under `qemu-i386`) and on
+  aarch64-unknown-linux-gnu (QEMU), so the f64 keystream matches x86_64 on
+  both. It now runs in `docker/build-multiarch.sh --kat`. Rust's i686 target
+  uses SSE2 for `f64`. x87-only targets (i586) remain untested, and there the
+  argument above predicts a difference.
+- Remaining: decide whether to move the simulation to Q32.64 (portability then
+  no longer depends on the target having binary64 hardware arithmetic).
 
 ### 12. Neither integrator is hard to reverse
 - Tested (2026-12-02): `verlet_reversal.rs` (a) exact inverse on random and
