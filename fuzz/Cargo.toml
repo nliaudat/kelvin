@@ -35,3 +35,52 @@ harness = true
 name = "differential_accel"
 path = "fuzz_targets/differential_accel.rs"
 harness = true
+
+# ── cargo-fuzz (libFuzzer) targets: `cargo +nightly fuzz run <name>` ──
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies.arbitrary]
+version = "1"
+features = ["derive"]
+optional = true
+
+[dependencies.libfuzzer-sys]
+version = "0.4"
+optional = true
+
+[features]
+# Needed only by the cargo-fuzz bins: `cargo fuzz run --features libfuzzer <target>`.
+libfuzzer = ["dep:libfuzzer-sys", "dep:arbitrary"]
+
+[[bin]]
+name = "deserialize_config"
+path = "libfuzzer/deserialize_config.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "simulate_state"
+path = "libfuzzer/simulate_state.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "api_encrypt"
+path = "libfuzzer/api_encrypt.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "differential_accel"
+path = "libfuzzer/differential_accel.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
