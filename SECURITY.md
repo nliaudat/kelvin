@@ -1,10 +1,14 @@
 # Security Policy
 
-> Last updated 2026-10-10. Status tracking lives in [COMPLIANCE.md](COMPLIANCE.md);
+> Last updated 2026-12-02. Status tracking lives in [COMPLIANCE.md](COMPLIANCE.md)
+> and [TODO.md](TODO.md);
 > full assumption catalog in [documentation/security_assumptions.md](documentation/security_assumptions.md)
-> (7 assumptions); threat model in [THREAT_MODEL.md](THREAT_MODEL.md).
-> Full `test_all.bat` gate green 2026-10-10 (release builds, clippy, fmt,
-> 215 lib tests, all integration suites, NIST/DudeCT/zeroize).
+> (7 assumptions); threat model in [THREAT_MODEL.md](THREAT_MODEL.md); what is
+> machine-checked in [documentation/formal_verification/README.md](documentation/formal_verification/README.md).
+> Latest workspace test run (2026-12-02, `cargo test --workspace --exclude
+> kelvin-fuzz`, on `cb4bf29` plus documentation and a Kani-only harness rename): 514 passed,
+> 0 failed, 16 ignored. The full `test_all.bat`
+> gate was last recorded green on 2026-10-10.
 
 ## Supported Versions
 
@@ -44,7 +48,16 @@ local sensitivity, not a rate (see C1/gap1 2026-10-10 notes). What holds:
 configurations below the measured chaos horizon are rejected at init.
 
 - **Validation**: Lyapunov time estimation rejects configurations below the entropy threshold
-- **Testing**: NIST SP 800-90B health tests validate keystream quality
+- **Testing**: NIST SP 800-90B health tests check the keystream; the official
+  EntropyAssessment tool gives 7.87 bits per byte (IID track) on 10^6 bytes of
+  conditioned keystream per mode, like an OS-RNG control
+  ([record](documentation/nist_ea_2026-12-02.md)). This says nothing about the
+  min-entropy of the orbital state, which is what this assumption is about.
+- **Not a source of one-wayness**: the rounded Verlet step is exactly
+  invertible on the full state (Lean `Integrator.lean`, Rust
+  `kelvin-core/tests/verlet_reversal.rs`). Chaos does not hide the initial
+  state from someone who holds the final state; only the extraction can
+  ([THREAT_MODEL.md](THREAT_MODEL.md) §3.1).
 - **Risk**: A configuration with insufficient chaos (e.g., too few bodies, too few steps) may produce predictable keystream. This is mitigated by Lyapunov enforcement at initialization.
 
 ### Assumption 3: BLAKE3 reseed provides key-derivation chaining (not PFS)
@@ -53,6 +66,14 @@ When the key schedule reseeds, the new key is derived from the original seed via
 
 - **Standard**: BLAKE3 (O'Connor, Aumasson, Neves, & Wilcox-O'Hearn, 2021)
 - **Status**: Fast, well-analyzed hash function
+- **Models**: in Tamarin and ProVerif (symbolic, perfect hash and PRF),
+  stealing seed *i* exposes keys *i*, *i*+1, … but never an earlier key or
+  seed, and public nonces never give keys (three epochs). CryptoVerif proves,
+  for two epochs, that each key stays indistinguishable from random given the
+  public nonces and the next seed, assuming HKDF and prefixed BLAKE3 together
+  act as one PRF keyed by the seed (a random-oracle-style assumption for
+  BLAKE3). The assumptions are listed exactly in [TODO.md](TODO.md), item 7.
+  These cover the key schedule only, not the orbital extraction.
 - **Risk**: A cryptanalytic break of BLAKE3 would compromise schedule chaining guarantees
 
 ### Assumption 4: Integer-only arithmetic bounds timing hazards (not a constant-time proof)
@@ -61,9 +82,11 @@ The Q32.64 simulation uses integer arithmetic (no floating point in the
 core loop), removing the largest cross-platform timing hazard. This is
 **not** a constant-time guarantee: the code contains operand-dependent
 branches (e.g. sign handling, zero-divisor checks), and no full-pipeline
-timing measurement exists. **Exception:** the orbital reseed of Quantum (H) mode
-runs in `f64`
-([audit](documentation/side_channel_audit_2026-11-29.md), finding 2).
+timing measurement exists. **Exception:** the whole orbital simulation behind
+Quantum (H) mode, including its reseed, runs in `f64`
+([audit](documentation/side_channel_audit_2026-11-29.md), finding 2;
+[TODO.md](TODO.md), item 11). Its known-answer test gives the same keystream
+on x86_64, i686 and aarch64; x87-only targets are untested.
 
 - **Validation**: dudect-bencher t-test passes (|t| < 5) on 12 primitive-level benches (arithmetic, extract, simulate, schedule — gated in `test_all.bat`)
 - **Risk**: A timing leak in the simulation could reveal orbital state information. The `compute_accelerations` function passes independently; `verlet_step` timing variation is under investigation (see [THREAT_MODEL.md](THREAT_MODEL.md)).

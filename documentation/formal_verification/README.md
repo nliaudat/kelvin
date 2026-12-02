@@ -3,14 +3,20 @@
 This directory documents what is and is not formally verified about the Kelvin
 cryptosystem.
 
-> **Read this first.** No cryptographic security claim in this repository is
-> currently machine-checked. What *is* machine-checked is 130 Lean theorems
-> (arithmetic, scheduling, framing, cycle detection and the behaviour of single
-> fixed-point operations) plus 76 Kani harnesses over fixed-point arithmetic,
-> model arithmetic, key derivation inputs, framing and loop invariants.
+> **Read this first.** No security claim about the orbital construction
+> (C1–C6) is machine-checked. What *is* machine-checked:
+> - 130 Lean theorems: arithmetic, scheduling, framing, cycle detection, the
+>   behaviour of single fixed-point operations, and the exact invertibility of
+>   the rounded Verlet step on the full state;
+> - 76 Kani harnesses over fixed-point arithmetic, model arithmetic, key
+>   derivation inputs, framing and loop invariants;
+> - symbolic models (Tamarin, ProVerif) of the key schedule and the hybrid key
+>   derivation, and a computational one (CryptoVerif) of the key schedule,
+>   which proves key secrecy for two epochs under stated PRF assumptions.
+>
 > Everything else is empirical, an explicit assumption, or open.
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-02
 
 ## Status summary
 
@@ -52,10 +58,17 @@ code; the link between the two is by reading, not a verified refinement.
 
 | Check | Result |
 |-------|--------|
-| `lake build` | passes, 130 theorems (2026-12-01) |
-| `docker/run-kani.sh --all` | 46 of 46 successful on `8b19158`, Kani 0.68.0 ([record](../../proofs/kani/RESULTS_2026-12-02.md); earlier runs in [`RESULTS_2026-11-25.md`](../../proofs/kani/RESULTS_2026-11-25.md)) |
+| `proofs/lean/check.sh` | passes on `cb4bf29`, 130 theorems, no `sorry`/`admit`/`axiom`/`native_decide` (2026-12-02) |
+| Kani, 76 harnesses in `docker/run-kani.sh` | not yet run together. 46 passed in one `--all` run on `8b19158`, Kani 0.68.0 ([record](../../proofs/kani/RESULTS_2026-12-02.md); earlier runs in [`RESULTS_2026-11-25.md`](../../proofs/kani/RESULTS_2026-11-25.md)). The other 30 passed one at a time on 2026-12-02: 27 former templates ([`TODO.md`](../../TODO.md), "Cleanup") and 3 older `kelvin-kdf` harnesses ([`HARNESS_REVIEW.md`](HARNESS_REVIEW.md)) |
 | `docker/build-multiarch.sh` | builds pass on x86_64, aarch64, riscv64, wasm32 and s390x; pinned-hash determinism tests pass on all four executable targets, and the golden hash matches on big-endian s390x ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |
 | ProVerif, `formal/proverif/kelvin_{key_schedule,hybrid_keys}.pv` | all secrecy and independence queries true; reachability and state-compromise traces found as expected ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |
+| Tamarin, `formal/tamarin/kelvin_{key_schedule,hybrid_keys}.spthy` | verified (5 and 6 lemmas); the controls with a shared label or tag are falsified ([`TODO.md`](../../TODO.md), item 7) |
+| CryptoVerif, `formal/cryptoverif/kelvin_key_schedule*.ocv` | key 1 and key 2 secret given the public nonces and the next seed, under assumptions A1–A4 in [`TODO.md`](../../TODO.md), item 7. The key schedule only: C4 is **not** proved |
+| Known-answer tests, `docker/build-multiarch.sh --kat` | Flare and Quantum outputs on i686 (native and QEMU) and aarch64 (QEMU) match the pinned x86_64 values ([`TODO.md`](../../TODO.md), items 10 and 11) |
+| `kelvin-core/tests/verlet_reversal.rs` | the inverse step of `Integrator.lean` undoes the Rust `verlet_step` bit for bit on 12,000 steps; velocity-flip reversal returns to the start after 10^4 and 10^6 steps (TODO items 4 and 12) |
+| `kelvin-kdf/src/lyapunov_ln_tests.rs` | `ln_estimate` equals the `LyapunovLn.lean` closed form bit for bit, and never exceeds an 80-digit `ln` on 574 reference ratios (TODO item 1) |
+| NIST SP 800-90B EntropyAssessment, photon / quantum / secure | IID track, 7.865–7.878 bits per byte on 10^6 bytes, same range as an OS-RNG control. Measures the SHAKE256/ChaCha20 output, not the entropy of the orbital state ([record](../nist_ea_2026-12-02.md)) |
+| Floyd, `period_observed.rs` (ignored test) | no period within 10^7 steps on four 3-body configurations. An observation, not a proof of a long period ([record](../period_observed_2026-12-02.md)) |
 
 ## Findings (2026-11-29)
 
@@ -64,7 +77,8 @@ code; the link between the two is by reading, not a verified refinement.
 | "At least 1 bit lost per division" is false: with the default `G` the division is injective for `dist_cubed ≤ 6` (`RoundingLoss`) | C1 gaps 1 and 4 **withdrawn**, with the figures built on them; gap 2 (uniformity) too, because its test rejects it |
 | In very close encounters `G / dist_cubed` does not fit and `Div` keeps the low bits, so the force is wrong (`QuotientRange`; reproduced once in Rust) | **Fixed** by a floor on `dist_cubed` (pull request 93); the floor is proved in the model (`floor_mul_fits`), and `G * mass` is now checked at validation: [`TODO.md`](../../TODO.md), item 9 |
 | Flare scheme keys were related by a public value ([audit](../side_channel_audit_2026-11-29.md), by reading and one test) | **Fixed**; keys from `generate_fhe_key` changed. Not machine-checked |
-| Quantum (H) mode simulates its orbits in `f64`, not only the reseed ([audit](../side_channel_audit_2026-11-29.md)) | **Open**; a known-answer test now pins the x86_64 output: [`TODO.md`](../../TODO.md), item 11 |
+| Quantum (H) mode simulates its orbits in `f64`, not only the reseed ([audit](../side_channel_audit_2026-11-29.md)) | **Open**; the known-answer test of the x86_64 output passes on i686 and aarch64 (2026-12-02); x87-only targets are untested: [`TODO.md`](../../TODO.md), item 11 |
+| A Verlet step loses no information on the full state: the rounded step has an exact inverse (`Integrator.lean`), confirmed on the Rust code (`verlet_reversal.rs`) | **Settled** (2026-12-01/02). The integration is not one-way; any one-wayness must come from the extraction ([`TODO.md`](../../TODO.md), items 4 and 12) |
 
 The side-channel audit measured no timing; no path is shown to be constant-time.
 
@@ -75,7 +89,7 @@ The side-channel audit measured no timing; no path is shown to be constant-time.
 | Lean 4 proofs | [`proofs/lean/`](../../proofs/lean/README.md) | `cd proofs/lean && lake build` |
 | Kani harnesses (in-crate) | `kelvin-core/src/fixed_math.rs` (`#[cfg(kani)]`) | `docker compose -f docker/docker-compose.yml run --rm kani` |
 | Kani harnesses (included from `proofs/kani/`) | `kelvin-core/src/kani_harnesses.rs` | same; `--list` names all 76 |
-| Kani harnesses (`kelvin-kdf`) | `kelvin-kdf/src/schedule.rs`, `extractor.rs` | same |
+| Kani harnesses (`kelvin-kdf`) | `kelvin-kdf/src/schedule.rs`, `extractor.rs`, `lyapunov.rs` | same |
 | Kani harnesses (`kelvin`) | `kelvin/src/authenticated.rs` | same |
 | Protocol proof tooling (no Kelvin models yet) | [`docker/formal/`](../../docker/formal/README.md), [`formal/`](../../formal/README.md) | `docker compose -f docker/docker-compose.formal.yml run --rm proverif ...` |
 
@@ -84,7 +98,7 @@ The side-channel audit measured no timing; no path is shown to be constant-time.
 | Document | Description |
 |----------|-------------|
 | [`PROOF_INDEX.md`](PROOF_INDEX.md) | Gap-by-gap mapping to artifacts |
-| [`HARNESS_REVIEW.md`](HARNESS_REVIEW.md) | What each of the 49 harnesses actually constrains |
+| [`HARNESS_REVIEW.md`](HARNESS_REVIEW.md) | What each of the 49 harnesses run before the 27 former templates were added actually constrains |
 | [`../formal_verification.md`](../formal_verification.md) | Architecture and threat model |
 | [`code_verification.md`](code_verification.md) | Dynamic error-bound strategy |
 

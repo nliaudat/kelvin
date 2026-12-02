@@ -1,16 +1,20 @@
 # Formal Verification — Kelvin Cryptosystem
 
-> **Status (2026-11-30):**
-> - **Lean:** 130 theorems machine-checked in `proofs/lean` (self-contained, no
->   Mathlib; 103 primary + 27 legacy adapters). They cover integer arithmetic,
->   Verlet scheduling, pairwise momentum, domain framing, Kaplan–Yorke
->   arithmetic, correctness of a transcription of Floyd cycle detection,
->   which operands one fixed-point operation merges, and when the force factor
->   `G / dist_cubed` fits in Q32.64.
+> **Status (2026-12-02):**
+> - **Lean:** 130 theorems machine-checked in `proofs/lean` (`check.sh`;
+>   self-contained, no Mathlib; 103 primary + 27 legacy adapters). They cover
+>   integer arithmetic, Verlet scheduling and the exact inverse of the rounded
+>   Verlet step, pairwise momentum, domain framing, Kaplan–Yorke arithmetic,
+>   correctness of a transcription of Floyd cycle detection, which operands one
+>   fixed-point operation merges, when the force factor `G / dist_cubed` fits
+>   in Q32.64, and the integer parts of the Lyapunov `ln` estimate.
 > - **Kani:** 76 harnesses: 64 compiled into `kelvin-core` (8 in
 >   `fixed_math.rs`, 56 included from `proofs/kani/`), 9 in `kelvin-kdf` and 3 in
->   `kelvin`. The remaining `proofs/kani/*.rs` files are
->   templates and are not compiled.
+>   `kelvin`. 46 passed together in one full run; the other 30 passed one at a
+>   time (2026-12-02). `proofs/kani/` holds no uncompiled templates.
+> - **Protocol models:** Tamarin and ProVerif (symbolic) for the key schedule
+>   and the hybrid key derivation; CryptoVerif (computational) for the key
+>   schedule, under PRF assumptions listed in `TODO.md`, item 7.
 > - **C1–C5:** **none of the 23 security gaps is machine-checked.** Two have a
 >   partial arithmetic artifact, three are empirical, fifteen are open and three
 >   claims are withdrawn. See
@@ -84,6 +88,14 @@ Every link in that chain is either empirical or open. The C1 figure of at least
 bit per division is false
 ([C1 gap 1](formal_verification/C1/gap1_kop_shannon_bound.md)).
 
+The first link fails as written. At the level of the full state the
+integration is **not** irreversible: `Integrator.lean` proves that the rounded
+Verlet step has an exact inverse, so no information is lost per step, and
+`kelvin-core/tests/verlet_reversal.rs` confirms the inverse on the Rust step
+bit for bit. Information can only be lost where the state is reduced, at the
+SHAKE256 extraction, so any one-wayness has to come from there
+([`THREAT_MODEL.md`](../THREAT_MODEL.md) §3.1; `TODO.md`, items 4 and 12).
+
 > **Caveat on C4.** The `2⁻⁹⁶⁰` term comes from a Grover search over the
 > theoretical configuration space ($2^{1920}$). The reachable keyspace is
 > limited by the OS CSPRNG ($2^{256}$), and the Grover oracle may have
@@ -109,7 +121,7 @@ Empirical estimates and plausibility arguments (not proofs):
 
 | Level | Description | Type |
 |-------|-------------|------|
-| [C1: Information Loss](formal_verification/C1/readme.md) | Fixed-point rounding irreversibility | Open; per-operation bound withdrawn |
+| [C1: Information Loss](formal_verification/C1/readme.md) | Fixed-point rounding and information loss | State level settled: a Verlet step loses nothing (exact inverse, Lean). Per-operation lower bound withdrawn; loss at the extraction open |
 | [C2: Lyapunov](formal_verification/C2/readme.md) | Shadow-orbit error budget, Kaplan–Yorke | Chaos-theory estimate |
 | [C3: Quantum](formal_verification/C3/readme.md) | Grover bound over $\Theta$ | Quantum-search estimate |
 | [C4: Keystream](formal_verification/C4/readme.md) | Extraction, domain separation | Plausibility argument |
@@ -196,6 +208,10 @@ Pool → HKDF-SHA512(domain_sep, pool) → (KEY, NONCE, reseed_counter) → BLAK
 
 - **18 tests** in `tests/kelvin_tests/determinism.rs`
 - Checks bit-identical results across SSE2/AVX/AVX2 for Verlet and Euler.
+- Cross-target (2026-12-02, `docker/build-multiarch.sh`): the 18 tests pass on
+  x86_64 and, under QEMU, on aarch64, riscv64 and big-endian s390x; the
+  golden hash matches on s390x; the Flare and Quantum known-answer tests pass
+  on i686 and aarch64. One Rust toolchain; tested, not proved.
 
 ---
 
@@ -207,7 +223,7 @@ for the gap-by-gap mapping. Current totals: 0 proved, 2 partial, 3 empirical,
 
 | Section | Files | Description |
 |---------|-------|-------------|
-| **C1: Information Loss** | `formal_verification/C1/readme.md`, `gap{1..7}_*.md` | Fixed-point irreversibility |
+| **C1: Information Loss** | `formal_verification/C1/readme.md`, `gap{1..7}_*.md` | Information loss (none per Verlet step on the full state) |
 | **C2: Lyapunov** | `formal_verification/C2/readme.md`, `gap{1..6}_*.md` | Chaos certification |
 | **C3: Quantum Hardness** | `formal_verification/C3/readme.md`, `gap{1..3}_*.md` | Grover search bounds |
 | **C4: Keystream** | `formal_verification/C4/readme.md`, `gap{1..3}_*.md` | Indistinguishability |

@@ -416,7 +416,7 @@ mod kani_proofs {
     // Prove: λ = ln_ratio / time does not overflow for physically-bounded
     // ln_ratio ∈ [0, 28] and time ∈ [1·dt, 1e6·dt].
     #[kani::proof]
-    fn verify_lyapunov_division() {
+    fn verify_lambda_division_no_overflow() {
         let ln_ratio_raw: i128 = kani::any();
         kani::assume(ln_ratio_raw >= 0);
         kani::assume(ln_ratio_raw <= 28 * (1 << 64));

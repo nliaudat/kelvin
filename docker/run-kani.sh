@@ -94,7 +94,7 @@ draw_progress_bar() {
 package_for() {
     case "$1" in
         verify_schedule_* | verify_extraction_header_injective | verify_extraction_body_injective \
-        | verify_pade_ln_bound | verify_lyapunov_division | verify_perturbation_linear_regime)
+        | verify_pade_ln_bound | verify_lambda_division_no_overflow | verify_perturbation_linear_regime)
             echo kelvin-kdf ;;
         verify_chunk_*) echo kelvin ;;
         *) echo kelvin-core ;;
@@ -255,7 +255,7 @@ run_proofs() {
         "verify_extraction_header_injective:distinct arguments give distinct hash input"
         "verify_extraction_body_injective:distinct bodies give distinct hash input"
         "verify_pade_ln_bound:Pade value is non-negative, at most x-1, below ln(10) at 10"
-        "verify_lyapunov_division:lambda = ln_ratio / time does not overflow"
+        "verify_lambda_division_no_overflow:lambda = ln_ratio / time does not overflow"
         "verify_perturbation_linear_regime:perturbation stays in the linear regime"
 
         # Authenticated chunk protocol (kelvin), with an ideal tag instead of KMAC128
@@ -355,7 +355,7 @@ list_harnesses() {
         verify_extraction_header_injective \
         verify_extraction_body_injective \
         verify_pade_ln_bound \
-        verify_lyapunov_division \
+        verify_lambda_division_no_overflow \
         verify_perturbation_linear_regime \
         verify_chunk_prefix_injective \
         verify_chunk_open_all_or_nothing \

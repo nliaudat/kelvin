@@ -21,12 +21,12 @@ Status vocabulary:
 
 | # | Item | Status | Evidence |
 |---|------|--------|----------|
-| 1 | C2 — Lyapunov spectrum | **Open** (ln(10) constant fixed; integer parts of the `ln` estimate proved) | No formal model of the estimator. `proofs/kani/lyapunov_proofs.rs` is an unintegrated template. |
-| 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. |
+| 1 | C2 — Lyapunov spectrum | **Open** (ln(10) constant fixed; integer parts of the `ln` estimate proved) | `LyapunovLn.lean` models the `ln` estimate (integer parts); `ln_estimate` matches it bit for bit and stays below an 80-digit `ln` on 574 ratios (test, item 1). Padé ≤ ln and the spectrum itself are not proved. |
+| 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. CryptoVerif proves key secrecy for the key schedule (two epochs, PRF assumptions, item 7), not for the orbital extraction. |
 | 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). Not measured, not proved. |
-| 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. No accounting over a Verlet step. |
+| 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. On the full state a Verlet step loses nothing: `Integrator.lean` proves the rounded step exactly invertible, and `verlet_reversal.rs` confirms it on the Rust step. Loss can only occur at the extraction, which is not accounted for. |
 | 5 | C3 — Quantum reduction | **Open** | Informal Grover/Ambainis argument only. |
-| 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 20,000 steps on one configuration; not proved). |
+| 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 10^7 steps on four 3-body configurations, 2026-12-02; an observation, not proved). |
 
 ## Machine-checked artifacts (2026-11-29)
 
@@ -108,7 +108,20 @@ docker compose -f docker/docker-compose.yml run --rm kani          # all 76
 
 Latest full run (2026-12-02, `8b19158`, Kani 0.68.0, before the three kdf harnesses were added): 46 of 46 successful in
 about 28 min, `verify_lyapunov_division` 842 s
-([record](proofs/kani/RESULTS_2026-12-02.md)).
+([record](proofs/kani/RESULTS_2026-12-02.md)). The 30 harnesses added later
+that day (27 former templates, 3 older `kelvin-kdf` ones) passed one at a
+time; the 76 have not yet run together in one `--all` pass.
+
+Fixed (2026-12-02): the `kelvin-kdf` harness added from `lyapunov.rs` was also
+named `verify_lyapunov_division`, like the `kelvin-core` one in
+`proofs/kani/C2_verify_lyapunov_spectrum.rs`. `run-kani.sh` picks the crate by
+name, so both list entries ran the kdf harness (and wrote the same log), and
+the core harness had stopped running. The kdf harness is now
+`verify_lambda_division_no_overflow`; the list has 76 distinct names. After
+the fix both ran through `run-kani.sh --proof` in the right crate and passed:
+`lyapunov::kani_proofs::verify_lambda_division_no_overflow` (42 s) and
+`kani_harnesses::c2_lyapunov::verify_lyapunov_division` (1,313 s, machine
+shared with other jobs).
 
 Cross-target (2026-12-02, `docker/build-multiarch.sh`): `kelvin-core` builds
 for x86_64, aarch64, riscv64, wasm32 and s390x. The pinned-hash `determinism`
@@ -550,7 +563,8 @@ equivalent (the low bits are zero after the shift; `trial >= 1`).
 - `verify_pade_ln_bound` asserted strict positivity for x > 1, false at
   x = 1 + 2^-64 (see Q3 below).
 
-**Kani, older `kelvin-kdf` harnesses (Q3).** `verify_lyapunov_division`,
+**Kani, older `kelvin-kdf` harnesses (Q3).** `verify_lyapunov_division` (since
+renamed `verify_lambda_division_no_overflow`, see the Kani section),
 `verify_perturbation_linear_regime` verified unchanged;
 `verify_pade_ln_bound` verified after replacing the false claim by
 `pade <= x - 1`; all three joined `docker/run-kani.sh` (49 harnesses at the time, 76 with the later additions; docs

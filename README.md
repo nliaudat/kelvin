@@ -12,7 +12,7 @@
 
 Kelvin is a **deterministic key derivation function (KDF)** based on **fixed-point gravitational n-body simulation**, with reference stream cipher modes demonstrating the KDF output. The novel contribution is the chaotic n-body → SHAKE256 extraction pipeline. The stream cipher modes (V2 Chaos, V3 Photon, H Quantum) consume KDF seed material via standard SHAKE256 XOR — their security is bounded by SHAKE256's 128-bit post-quantum resistance, identical to any SHAKE256-based construction. The KDF security (inverting the n-body simulation from SHAKE256 output) is a novel conjecture, not a formally proven reduction.
 
-The core insight: the n-body problem has no closed-form solution for N ≥ 3. Under the assumption that the n-body simulation is a one-way function (an unproven conjecture, see [Security Assumptions](documentation/security_assumptions.md)), an attacker cannot shortcut the simulation — they must run the same deterministic integration (Verlet or Euler) step-by-step to reproduce the keystream. The Euler method amplifies trajectory divergence ~10× faster than Verlet through numerical instability, creating stronger trajectory divergence (this is a conjecture about complicating initial-condition recovery, not a proven property). This creates a **computational asymmetry**: legitimate parties pay the simulation cost once, while attackers face the same cost for every guess.
+The core insight: the n-body problem has no closed-form solution for N ≥ 3. The simulation itself is **not** one-way: the rounded Verlet step has an exact inverse on the full state (proved in `proofs/lean`, `Integrator.lean`, and confirmed bit for bit on the Rust code), so whoever holds the final positions and velocities can recover the initial ones. The conjecture is that the **extraction** is one-way: an attacker sees only SHAKE256 output, and under the assumption that it cannot be inverted (see [Security Assumptions](documentation/security_assumptions.md) and [THREAT_MODEL.md](THREAT_MODEL.md) §3.1), they cannot shortcut the simulation — they must run the same deterministic integration (Verlet or Euler) step-by-step for each candidate configuration to reproduce the keystream. The Euler method amplifies trajectory divergence ~10× faster than Verlet through numerical instability, creating stronger trajectory divergence (this is a conjecture about complicating initial-condition recovery, not a proven property). This creates a **computational asymmetry**: legitimate parties pay the simulation cost once, while attackers face the same cost for every guess.
 
 > ⚠️ **Important caveat**: Like any stream cipher, known plaintext reveals the keystream for that session. With known plaintext, the n-body layer is bypassed and the attacker directly attacks SHAKE256 preimage resistance (256-bit classical, 128-bit quantum). The computational asymmetry protects the **KDF** (making brute-force config search expensive), not the **stream cipher** (which is bounded by SHAKE256 resistance).
 
@@ -121,15 +121,15 @@ See the [Stream Cipher Security Analysis](documentation/stream_cipher_security.m
 ### What Kelvin Provides
 
 - **Stream cipher architecture**: V2/V3/H/Prism/Split/Flare all use XOR-based stream ciphers with SHAKE256 keystream — quantum-resistant; instance separation via session nonce (same config + same nonce reuses keystream: two-time pad)
-- **Deterministic KDF**: Same (config, nonce) → same keystream (verified by 18 determinism tests on the tested toolchain)
+- **Deterministic KDF**: Same (config, nonce) → same keystream. Tested, not proved: 18 pinned-hash determinism tests pass on x86_64 and, under QEMU, on aarch64, riscv64 and big-endian s390x, and the Flare and Quantum known-answer tests pass on i686 and aarch64 (one Rust toolchain, 2026-12-02)
 - **Chaotic divergence**: Lyapunov exponent λ ≈ 0.7/yr (positive → chaotic regime; pre-`ln(10)`-fix literature quotes 0.693)
 - **Key derivation chaining** (labeled "forward secrecy"): BLAKE3 reseeding prevents past key recovery from future state, but this is NOT Perfect Forward Secrecy — if the orbital config is compromised, all past and future keys can be recomputed. True PFS would require ephemeral key material.
 - **Constant-time operations**: Integer-only arithmetic; dudect-bencher (|t| < 5) on 12 primitive-level benches (full pipeline not covered — see COMPLIANCE.md §5)
 - **Memory safety**: `#![forbid(unsafe_code)]` across all crates
 - **Zeroization**: All secret material cleared on drop (verified by runtime read-back test)
-- **Formal verification**: 76 Kani harnesses (arithmetic safety/equivalence, key derivation inputs, framing, loop invariants) plus Lean proofs of the integrator schedule, gravity momentum cancellation and key/domain framing. The C1–C5 security claims are **not** machine-checked — see [Formal Verification](#formal-verification) section
-- **NIST SP 800-90B compliance**: Built-in health tests (repetition, adaptive proportion, runs, longest run, Shannon entropy, chi-square, correlation)
-- **NIST SP 800-22 compliance**: 13–15 of 15 statistical tests pass on orbital keystream depending on mode (Random Excursions inapplicable on some 1-MB samples; see `nist_test_anomalies.md`)
+- **Formal verification**: 76 Kani harnesses (arithmetic safety/equivalence, key derivation inputs, framing, loop invariants), 130 Lean theorems (integrator schedule and exact invertibility of the rounded Verlet step, gravity momentum cancellation, key/domain framing, cycle detection, single-operation rounding, the integer parts of the `ln` estimate), Tamarin and ProVerif models of the key schedule and hybrid key derivation, and a CryptoVerif proof of key-schedule key secrecy under PRF assumptions. The C1–C6 security claims about the orbital construction are **not** machine-checked — see [Formal Verification](#formal-verification) section
+- **NIST SP 800-90B health tests**: built-in (repetition, adaptive proportion, runs, longest run, Shannon entropy, chi-square, correlation). The official EntropyAssessment tool gives 7.87 bits per byte (IID track) on 10^6 bytes of photon, quantum and secure keystream, the same range as an OS-RNG control. This measures the conditioned SHAKE256/ChaCha20 output, not the entropy of the orbital state, and is not a certification ([record](documentation/nist_ea_2026-12-02.md))
+- **NIST SP 800-22 tests**: 13–15 of 15 statistical tests pass on orbital keystream depending on mode (Random Excursions inapplicable on some 1-MB samples; see `nist_test_anomalies.md`)
 - **Post-quantum identity**: ML-DSA-65 (FIPS 204) signatures + ML-KEM-768 (FIPS 203) key encapsulation
 - **⚠️ Reseeding note**: The SHAKE256 reseeding is a deterministic transformation — it cannot break finite-precision periodicity in the orbital simulation. See [Finite Precision Analysis](documentation/proof_of_concept.md#48-finite-precision-periodicity-analysis-cang-et-al-2021--unsolved-concern).
 
@@ -262,7 +262,7 @@ kelvin analyze --config my-key.json
 
 ## Formal Verification
 
-Kelvin follows Apple's corecrypto blueprint as a *model*, using the Kani Rust Verifier and Lean 4. Only part of it is realised; 76 harnesses run (64 in `kelvin-core`, 9 in `kelvin-kdf`, 3 in `kelvin`); `proofs/kani/` holds no uncompiled templates:
+Kelvin follows Apple's corecrypto blueprint as a *model*, using the Kani Rust Verifier and Lean 4. Only part of it is realised. `docker/run-kani.sh` lists 76 harnesses (64 in `kelvin-core`, 9 in `kelvin-kdf`, 3 in `kelvin`); 46 of them passed together in one full run, and the other 30 passed one at a time (2026-12-02). `proofs/kani/` holds no uncompiled templates. `proofs/lean/check.sh` checks 130 theorems:
 
 | Level | Target | Status |
 |-------|--------|--------|
@@ -270,9 +270,15 @@ Kelvin follows Apple's corecrypto blueprint as a *model*, using the Kani Rust Ve
 | L1: Functional Equivalence | Division/remainder identities | ⚠️ Partial — identities only, not full arithmetic equivalence |
 | L2: Composite Correctness | Newtonian gravity in `compute_accelerations` | ⚠️ Partial — Lean pairwise momentum cancellation only |
 | L3: Pipeline Integrity | Full `simulate_and_extract_seed` correctness | ❌ Not proved (tested only) |
-| L4: Determinism | Bit-identical results | 🧪 Tested (golden hashes on one toolchain), not proved |
+| L4: Determinism | Bit-identical results | 🧪 Tested (golden hashes on x86_64, aarch64, riscv64 and big-endian s390x; one toolchain), not proved |
 
-See [formal_verification.md](documentation/formal_verification.md) for details.
+Other results, none of which proves a C1–C6 claim:
+
+- **C1, state level:** a Verlet step loses no information on the full state. The rounded step has an exact inverse (Lean `Integrator.lean`; bit-for-bit on the Rust step in `kelvin-core/tests/verlet_reversal.rs`), so information can only be lost where the state is reduced, at the extraction. The integration is not one-way (TODO items 4 and 12).
+- **C6:** Floyd's algorithm is proved correct (`FloydCorrectness.lean`); on four 3-body configurations it found no period within 10^7 steps. This is an observation, not a proof of a long period.
+- **Protocol models:** Tamarin and ProVerif (symbolic) for the key schedule and hybrid key derivation; CryptoVerif (computational) for the key schedule only. Assumptions are listed in TODO item 7.
+
+See [formal_verification.md](documentation/formal_verification.md) and [formal_verification/README.md](documentation/formal_verification/README.md) for details.
 
 ## Documentation
 

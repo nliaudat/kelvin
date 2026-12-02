@@ -59,7 +59,7 @@ Kelvin provides:
 
 1. **Pre-shared configuration**: Communicating parties must share the `OrbitalConfig` out-of-band. There is no key exchange protocol.
 2. **Same integration method**: Both parties must use the same integrator (Verlet or Euler) and the same fixed-point arithmetic. This is guaranteed by the library.
-3. **Deterministic execution**: The simulation must be bit-identical across platforms. This is verified by golden hash tests in `tests/kelvin_tests/determinism.rs`.
+3. **Deterministic execution**: The simulation must be bit-identical across platforms. This is tested, not proved: the pinned hashes in `tests/kelvin_tests/determinism.rs` and `golden_hash.rs` match on x86_64, aarch64, riscv64 and big-endian s390x, and the Flare and Quantum known-answer tests match on i686 and aarch64 (`docker/build-multiarch.sh`, one Rust toolchain, 2026-12-02). Quantum (H) mode simulates in `f64`; x87-only targets are untested ([TODO.md](TODO.md), item 11).
 4. **No malicious hardware**: Kelvin does not protect against hardware-level attacks (JTAG, voltage glitching, etc.).
 
 ---
@@ -81,7 +81,13 @@ The two must be kept apart:
   known, a few thousand consecutive snapshots rebuilt the full state in
   most measured cases; one case still left 2^9 candidates after 10,000
   snapshots. Chaotic divergence does not prevent any of this,
-  because the arithmetic is exact (TODO item 12). The earlier claims that
+  because the arithmetic is exact (TODO item 12). For Verlet this is
+  proved, not only measured: `Integrator.lean` shows that the rounded step
+  has an exact inverse for any acceleration function, so any number of steps
+  is injective on the full state, and
+  `kelvin-core/tests/verlet_reversal.rs` checks that inverse against the
+  Rust step bit for bit. So no information is lost by the integration
+  (C1 at state level, TODO item 4). The earlier claims that
   Lyapunov divergence or Euler dissipation make the reverse direction
   infeasible are withdrawn.
 - **What protection remains**: the attacker sees only SHAKE256 output, not
@@ -101,11 +107,11 @@ The two must be kept apart:
 
 ### 3.2 Entropy Source
 
-Kelvin does **not** rely on system entropy (OS RNG) for keystream generation. All entropy is derived from the chaotic n-body dynamics:
+Kelvin does **not** rely on system entropy (OS RNG) for keystream generation. All entropy comes from the secret orbital configuration:
 
 - **Initial entropy**: The orbital configuration (positions, velocities, masses, G, softening, steps) is the shared secret.
-- **Chaotic amplification**: The Lyapunov exponent amplifies microscopic differences exponentially.
-- **Entropy extraction**: SHAKE256 XOF extracts uniform random bits from the final orbital state.
+- **The simulation neither adds nor removes entropy** on the full state: the rounded Verlet step is a bijection (§3.1). Chaotic divergence (Lyapunov exponent) makes nearby configurations end far apart, which matters for search, not for entropy.
+- **Entropy extraction**: SHAKE256 XOF hashes the final orbital state. That its output is indistinguishable from uniform is an assumption (SECURITY.md, assumption 1); the NIST SP 800-90B EntropyAssessment on 10^6 bytes per mode is consistent with it ([record](documentation/nist_ea_2026-12-02.md)).
 
 ### 3.3 Security Levels
 

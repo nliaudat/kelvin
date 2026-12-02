@@ -32,7 +32,8 @@ Status legend:
 | L-QR | Lean: range of `G / dist_cubed` | [`proofs/lean/src/KelvinProofs/QuotientRange.lean`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) |
 | K-CORE | Kani: harnesses in the crate | `kelvin-core/src/fixed_math.rs` (`#[cfg(kani)]`) |
 | K-INC | Kani: harnesses included from `proofs/kani/` | `kelvin-core/src/kani_harnesses.rs` |
-| K-KDF | Kani: key schedule and extraction framing | `kelvin-kdf/src/schedule.rs`, `kelvin-kdf/src/extractor.rs` |
+| L-LN | Lean: integer parts of the Lyapunov `ln` estimate | [`proofs/lean/src/KelvinProofs/LyapunovLn.lean`](../../proofs/lean/src/KelvinProofs/LyapunovLn.lean) |
+| K-KDF | Kani: key schedule, extraction framing, Lyapunov arithmetic | `kelvin-kdf/src/schedule.rs`, `extractor.rs`, `lyapunov.rs` |
 | K-AUTH | Kani: authenticated chunk protocol (ideal tag) | `kelvin/src/authenticated.rs` |
 
 **K-CORE (8):** `verify_add_no_overflow`, `verify_sub_no_overflow`,
@@ -40,7 +41,8 @@ Status legend:
 `verify_c1_division_remainder`, `verify_c3_step_damping`,
 `verify_c3_two_step_dispersion`.
 
-**K-INC (29):** `verify_information_loss_total`,
+**K-INC (56)**, 29 run since November plus 27 former templates integrated on
+2026-12-02. The 29: `verify_information_loss_total`,
 `verify_information_loss_monotone`, `verify_saturation_point`,
 `verify_information_loss_saturating`, `verify_information_loss_cap_boundary`,
 `verify_lyapunov_spectrum_comprehensive`, `verify_lyapunov_division`,
@@ -55,19 +57,39 @@ Status legend:
 `verify_floyd_cycle_detection`, `verify_hare_leads`,
 `verify_find_cycle_is_complete_and_correct`,
 `verify_find_cycle_is_sound_for_any_budget`, `verify_find_cycle_zero_budget`.
+The 27 (from `acceleration_proofs.rs`, `fixed_equivalence.rs`,
+`integrator_proofs.rs`, `vec3_proofs.rs`; each passed alone, not yet in a full
+run): `verify_acceleration_direction`, `verify_acceleration_proportional_to_mass`,
+`verify_single_body_zero_acceleration`, `verify_three_body_symmetry`,
+`verify_add_functional_equivalence`, `verify_sub_functional_equivalence`,
+`verify_mul_identity`, `verify_mul_zero`, `verify_vec3_length_squared_equivalence`,
+`verify_center_of_mass_two_equal_bodies`,
+`verify_compute_accelerations_newton_third_law`,
+`verify_compute_accelerations_single_body_zero`,
+`verify_compute_accelerations_two_body_equal_mass`,
+`verify_euler_step_conserves_momentum`, `verify_verlet_step_conserves_momentum`,
+`verify_vec3_add_associative`, `verify_vec3_add_commutative`,
+`verify_vec3_add_identity`, `verify_vec3_dot_zero`,
+`verify_vec3_length_nonnegative`, `verify_vec3_length_squared_eq_dot`,
+`verify_vec3_length_squared_nonnegative`, `verify_vec3_neg_add_self_zero`,
+`verify_vec3_scale_one`, `verify_vec3_scale_zero`, `verify_vec3_sub_self_zero`,
+`verify_orbital_body_zero_velocity_zero_ke`.
 
-**K-KDF (6):** `verify_schedule_info_injective`,
+**K-KDF (9):** `verify_schedule_info_injective`,
 `verify_schedule_key_and_nonce_info_separated`, `verify_schedule_first_indices`,
 `verify_schedule_limit_invariant`, `verify_extraction_header_injective`,
 `verify_extraction_body_injective` (in `kelvin-kdf/src/schedule.rs` and
-`extractor.rs`).
+`extractor.rs`); `verify_pade_ln_bound`, `verify_lambda_division_no_overflow`,
+`verify_perturbation_linear_regime` (in `kelvin-kdf/src/lyapunov.rs`, each
+passed alone on 2026-12-02).
 
 **K-AUTH (3):** `verify_chunk_prefix_injective`,
 `verify_chunk_open_all_or_nothing`, `verify_chunk_opens_only_in_place` (in
 `kelvin/src/authenticated.rs`).
 
 All 76 are listed by `docker compose -f docker/docker-compose.yml run --rm kani --list`
-and run by the same command without arguments. They check arithmetic, scheduling,
+and run by the same command without arguments; the last full run (46
+harnesses, 2026-12-02) predates the 30 added that day. They check arithmetic, scheduling,
 framing and loop invariants; **none of them establishes a C1–C5 security gap.**
 See [`HARNESS_REVIEW.md`](HARNESS_REVIEW.md) for what each one actually
 constrains, which ones exercise the crate, and the mutation results.
@@ -190,7 +212,7 @@ This section records, gap by gap, what a real proof would still have to supply.
 | `\lvert\Theta_5\rvert ≥ 2^{1920}` | An explicit measure over the admissible set; "constraint reduction ≤ b bits" is asserted. |
 | `H_min ≥ 1800` | The sampling distribution (min-entropy is not `log₂` of the set size). |
 | Stability reduction | Currently a 0/200 rejection measurement. |
-| Symbolic Kani config | The three harnesses are still templates, not integrated. |
+| Symbolic Kani config | No harness. The template file (`configuration_proofs.rs`) contained none and was deleted on 2026-12-02. |
 
 ### Assumptions that cannot be discharged here
 
@@ -200,7 +222,10 @@ stated and accepted:
 1. **SHAKE256 is indifferentiable from a random oracle.**
 2. **HMAC-SHA512 is injective in its index argument** (makes
    `key_unique_of_injective` usable).
-3. **The reachable dynamics are hard to invert** given the keystream.
+3. **The extraction is hard to invert**, and configurations cannot be searched
+   faster than by simulating each candidate, given the keystream. The dynamics
+   themselves are not hard to invert: the rounded Verlet step has an exact
+   inverse on the full state (`Integrator.lean`; `TODO.md`, items 4 and 12).
 4. **Grover optimality applies** to a predicate with few preimages over `Θ`.
 5. **The pipeline executes in constant time.** Only branch-free primitives are
    checked; timing requires dudect/ctgrind plus a source audit.
@@ -209,20 +234,27 @@ stated and accepted:
 
 - **No refinement proof.** There is no verified translation from the Lean model
   to `kelvin-core`; the correspondence is by inspection.
-- **Placeholder modules.** `information_loss.rs` returns `steps * 1.0`;
-  `reference.rs` and `quantum.rs` are stubs.
+- **Placeholder modules.** `reference.rs` and `quantum.rs` are stubs. The
+  placeholder `information_loss.rs` (which returned `steps * 1.0`) was deleted
+  on 2026-11-29.
 
 ### What is realistically provable next
 
 1. **C5 cardinality** — define the admissible set and its measure explicitly,
    then do a real counting proof. Most tractable of the five.
-2. **C6** — `find_cycle` is verified on small state spaces; what remains is a
-   statement about the orbital simulation itself, which is out of reach for
-   bounded model checking.
+2. **C6** — `find_cycle` is proved correct for every step function in Lean
+   (a transcription) and checked by Kani on small state spaces. On the orbital
+   simulation it found no period within 10^7 steps on four 3-body
+   configurations (an observation). What remains is a statement about the
+   period of the simulation itself, which is out of reach for bounded model
+   checking.
 3. **C1 as a conditional theorem** — fix a distribution, then prove the entropy
    bound under stated independence assumptions.
 4. **C2 Padé error** — formalizable against a reference `ln`, but needs a
-   real-analysis library (Mathlib or hand-rolled).
+   real-analysis library (Mathlib or hand-rolled). Until then:
+   `LyapunovLn.lean` proves the integer parts, and
+   `kelvin-kdf/src/lyapunov_ln_tests.rs` checks the Rust estimate against that
+   model bit for bit and against an 80-digit `ln` on 574 ratios.
 5. **C3/C4** — require formalized probability and quantum query games; outside
    what Kani can express.
 

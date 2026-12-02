@@ -123,7 +123,7 @@ so they say nothing about the period of an orbital configuration.
 | `verify_extraction_header_injective` | equal hash inputs imply equal separator, nonce, step, G, softening | 3-byte separator, nonce up to 3 bytes, no bodies |
 | `verify_extraction_body_injective` | equal hash inputs imply equal mass, position, velocity | one body |
 | `verify_pade_ln_bound` | for x in [1, 10]: the Pade value 2(x-1)/(x+1) is non-negative, at most x-1, and below ln 10 at x = 10, with no overflow | all raw x in [1, 10] |
-| `verify_lyapunov_division` | lambda = ln_ratio / time does not overflow | ln_ratio in [0, 28], time in [1 dt, 1e6 dt] |
+| `verify_lambda_division_no_overflow` | lambda = ln_ratio / time does not overflow | ln_ratio in [0, 28], time in [1 dt, 1e6 dt] |
 | `verify_perturbation_linear_regime` | one Verlet step on a perturbed copy stays in the linear regime | fixed 2-body configuration, delta = 2^40 |
 
 They call the code used in production (`claim_index`, `key_info`, `nonce_info`,
@@ -137,8 +137,11 @@ shows a collision otherwise, and another checks the library's constants.
 Older harnesses audited 2026-12-02: `verify_pade_ln_bound` asserted strict
 positivity for x > 1, which is false at x = 1 + 2^-64 (the division truncates
 to 0; Kani counterexample), so it now asserts `pade <= x - 1` instead.
-`verify_lyapunov_division` and `verify_perturbation_linear_regime` verified
-unchanged. The three `verify_c5_*` harnesses in `config.rs` failed under Kani
+The kelvin-kdf `verify_lyapunov_division` and `verify_perturbation_linear_regime`
+verified unchanged. The former shared its name with the kelvin-core harness in
+`proofs/kani/C2_verify_lyapunov_spectrum.rs`, and `run-kani.sh` picks the crate
+by name, so the core harness stopped running and the kdf one ran twice. It is
+now `verify_lambda_division_no_overflow`. The three `verify_c5_*` harnesses in `config.rs` failed under Kani
 (unsupported constructs) and had no symbolic input; they were replaced by unit
 tests. `verify_extraction_deterministic` and `verify_domain_separation_functional`
 (`extractor.rs`) feed symbolic bodies through SHA3 and had no verdict after
