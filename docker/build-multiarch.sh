@@ -162,8 +162,9 @@ test_known_answers() {
     local name="$1" rust_target="$2"; shift 2   # remaining args: runner prefix
     local target_dir="$OUT_DIR/kat-$name"
     info "Building kelvin known-answer tests for ${BOLD}$name${NC}..."
-    # .cargo/config.toml sets target-cpu=native for every target, which makes
-    # rustc crash on a foreign target. RUSTFLAGS replaces the config rustflags.
+    # .cargo/config.toml no longer sets target-cpu=native (it crashed rustc on
+    # foreign targets). The explicit RUSTFLAGS keep this build independent of any
+    # RUSTFLAGS a developer exported for a native benchmark build.
     local test_binary
     test_binary=$(RUSTFLAGS="-C opt-level=3 -C codegen-units=1" test_executable \
         "$OUT_DIR/${name}_kat_build.log" \

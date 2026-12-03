@@ -136,9 +136,14 @@ Finding (2026-12-02): `.cargo/config.toml` sets `-C target-cpu=native` for
 every target. For a foreign target rustc 1.100.1 crashes (SIGSEGV in LLVM)
 when building the `kelvin` crate's tests for aarch64. For the host it makes
 binaries specific to the build machine. The cross script overrides it with
-`RUSTFLAGS` for the known-answer tests. The config itself is unchanged: a
-`[target.x86_64-unknown-linux-gnu]` section, or dropping the flag, is a project
-decision.
+`RUSTFLAGS` for the known-answer tests.
+Decision (2026-12-03, Q12): `target-cpu=native` is removed from the default
+config. The default build is portable and does not depend on the build machine's
+instruction set (this also keeps the compiler from fusing f64 multiply-adds
+differently per machine). Native code is an opt-in for local benchmarks:
+`RUSTFLAGS="-C opt-level=3 -C codegen-units=1 -C target-cpu=native" cargo bench`
+(`RUSTFLAGS` replaces the config's rustflags). Release binaries from
+the default config run on any CPU of the target architecture.
 
 These check arithmetic, scheduling, framing and loop invariants. They do
 **not** establish the C1 entropy bounds, the C2 spectrum, the C3 quantum lower

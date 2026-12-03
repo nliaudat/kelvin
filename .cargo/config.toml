@@ -6,11 +6,15 @@
 
 [target.'cfg(all())']
 # Optimize for performance (academic benchmarks)
+# target-cpu=native is NOT set: it crashes rustc on foreign targets and makes
+# binaries (and any f64 code the compiler may fuse into FMAs) depend on the
+# build machine. For a local benchmark build opt in explicitly; RUSTFLAGS
+# replaces the rustflags below, so repeat them:
+#   RUSTFLAGS="-C opt-level=3 -C codegen-units=1 -C target-cpu=native" cargo bench
 # Note: LTO is set in Cargo.toml profiles instead of here to avoid
 # conflicts with proc-macro crates (e.g., zeroize_derive, serde_derive).
 rustflags = [
     "-C", "opt-level=3",
-    "-C", "target-cpu=native",
     "-C", "codegen-units=1",
     "-C", "embed-bitcode=yes",
 ]
