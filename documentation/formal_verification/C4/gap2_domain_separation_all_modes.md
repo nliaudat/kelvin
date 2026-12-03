@@ -8,7 +8,7 @@
 
 > **Date:** 2026-05-30 (corrected 2026-10-10)
 > **Conjecture:** C4 — Computational Indistinguishability of the Keystream
-> **Kani Cross-Reference:** `verify_domain_separation_functional` in `kelvin-kdf/src/extractor.rs`
+> **Test cross-reference:** `distinct_domain_separators_give_distinct_output` in `kelvin-kdf/src/extractor.rs`
 
 ## 1. Theorem Statement
 
@@ -36,8 +36,10 @@ Actual constants (`kelvin/src/parameters.rs`, plus two hardcoded):
 > placeholder strings (`kelvin-chaos-v2`, …) occurring nowhere in the
 > codebase. All 15 pairwise combinations (C(6,2), not "6 pairs") use
 > distinct byte strings above. The Kani harness
-> `verify_domain_separation_functional` proves the property for arbitrary
-> distinct separators, which generalizes to all 15 pairs.
+> unit test `distinct_domain_separators_give_distinct_output` checks one pair
+> of separators; it is not a proof for arbitrary separators (the Kani harness was
+> removed, see TODO.md item 13). Prefix-related separators can collide
+> (`prefix_related_domain_separators_can_collide`).
 
 ## 3. References
 

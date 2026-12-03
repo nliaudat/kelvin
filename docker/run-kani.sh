@@ -11,10 +11,10 @@
 #     kelvin-kdf/src/lyapunov.rs
 #   - 3 in kelvin/src/authenticated.rs (chunk protocol)
 #
-# kelvin-kdf also contains two older extractor harnesses
-# (verify_extraction_deterministic, verify_domain_separation_functional) that
-# are not in this list: they push symbolic input through SHA3 and had no verdict
-# after hours (see TODO.md, item 13). The three verify_c5_* harnesses were
+# Two older extractor harnesses (verify_extraction_deterministic,
+# verify_domain_separation_functional) were removed: CBMC pushed SHA3 through
+# 4-12 M variables and Kani exited without a verdict (see TODO.md, item 13);
+# they are unit tests in extractor.rs now. The three verify_c5_* harnesses were
 # removed (unsupported constructs, no symbolic input); config.rs has unit tests.
 #
 # The included files were corrected on 2026-11-23: they previously sat outside

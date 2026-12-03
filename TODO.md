@@ -573,8 +573,11 @@ run individually). `verify_c5_non_positive_mass`, `_identical_positions`,
 `_too_few_bodies` failed under Kani (unsupported constructs) and carried no
 symbolic input; replaced by unit tests in `config.rs`.
 `verify_extraction_deterministic` and `verify_domain_separation_functional`
-push symbolic bodies through SHA3 (12.5 M variables); verdict pending, see
-the end of this item.
+pushed bodies through SHA3 (12.5 M and 4.3 M variables). Both runs ended
+after the solver calls with Kani's panic "No exit code?" and no verdict, even
+with hours of CPU; the second had no symbolic input. They were removed and are
+unit tests in `extractor.rs`. Determinism and domain separation of the
+extractor are tested, not proved.
 
 ### 14. Mutation testing, second pass (Q7)
 - Run (2026-12-03, cargo-mutants 27.1.0, `-p kelvin-core -p kelvin-kdf`, files

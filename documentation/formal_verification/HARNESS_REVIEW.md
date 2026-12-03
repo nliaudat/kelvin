@@ -144,8 +144,10 @@ by name, so the core harness stopped running and the kdf one ran twice. It is
 now `verify_lambda_division_no_overflow`. The three `verify_c5_*` harnesses in `config.rs` failed under Kani
 (unsupported constructs) and had no symbolic input; they were replaced by unit
 tests. `verify_extraction_deterministic` and `verify_domain_separation_functional`
-(`extractor.rs`) feed symbolic bodies through SHA3 and had no verdict after
-hours; they stay out of the run list (TODO.md, item 13).
+(`extractor.rs`) fed bodies through SHA3 (4-12 M variables); Kani exited without
+a verdict ("No exit code?") after solving, and the second had no symbolic input.
+They were removed and are unit tests (`extraction_is_deterministic_for_one_body`,
+`distinct_domain_separators_give_distinct_output`); see TODO.md, item 13.
 
 ## Chunk protocol (`kelvin`, 3)
 
