@@ -74,3 +74,11 @@ streaming_test_result.txt
 
 # EasyCrypt proof caches generated when running the image against the repo
 *.eco
+
+# Local coordination helpers (paths are machine specific)
+kelvin_handoff.md
+session-export-*.zip
+worker.bat
+start_workers.bat
+nothing_*.flag
+COORDINATION.md
