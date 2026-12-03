@@ -512,7 +512,7 @@ undefined, rust-lld and bfd alike); safe Rust loses little.
 | `deserialize_config` | 79,191,524 | 0 |
 | `simulate_state` | 6,874,464 | 0 |
 | `api_encrypt` | 738,158 | 0 |
-| `differential_accel` | see below | 4 (all in the f64 reference model, none in `kelvin-core`) |
+| `differential_accel` | 431,390,925 (last run, 2 h, after the 4 fixes) | 4 before the fixes (all in the f64 reference model, none in `kelvin-core`) |
 
 `differential_accel` crashed within seconds, four times; each time the
 minimised input was a defect of the test's reference, not of `Fixed`:
@@ -523,8 +523,8 @@ absolute pair contributions, not with their cancelled sum; (4) a sign
 "mismatch" between 0 and -9e-16. Each is a regression test in
 `fuzz/fuzz_targets/differential_accel.rs`; the check now uses
 `1e-8 * max(|a|, |b|, sum|terms|) + 1e-14` and ignores signs below 1e-14.
-The target was restarted after each fix; the last run (2 h from 23:10) is
-recorded in the table when it ends.
+The target was restarted after each fix; the last run (2 h from 23:10) ended
+with 431,390,925 executions and no crash artifact.
 
 **Mutation testing** (`cargo mutants -p kelvin-core -p kelvin-kdf --features
 kelvin-kdf/serde --jobs 8` in `kelvin-rust-tools`; `scripts/mutation-check.ps1`
