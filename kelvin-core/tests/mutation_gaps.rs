@@ -47,7 +47,7 @@ fn checked_mul_agrees_with_mul_whenever_the_result_fits() {
                 let (ha, la) = (a.unsigned_abs() >> 64, a.unsigned_abs() as u64 as u128);
                 let (hb, lb) = (b.unsigned_abs() >> 64, b.unsigned_abs() as u64 as u128);
                 // magnitude upper bound check: hi_hi must be < 2^63 for the result to fit.
-                let big = ha.checked_mul(hb).map_or(true, |hh| hh >= (1u128 << 63));
+                let big = ha.checked_mul(hb).is_none_or(|hh| hh >= (1u128 << 63));
                 let _ = (la, lb);
                 !big
             };
@@ -89,7 +89,7 @@ fn checked_div_agrees_with_div_and_rejects_overflow() {
             } else {
                 // None only when |a| >= |b| * 2^63 (the quotient needs more than 127 bits).
                 let limit = b.unsigned_abs().checked_mul(1u128 << 63);
-                assert!(limit.map_or(false, |l| a.unsigned_abs() >= l), "{a} / {b}");
+                assert!(limit.is_some_and(|l| a.unsigned_abs() >= l), "{a} / {b}");
             }
         }
     }
@@ -104,14 +104,19 @@ fn display_prints_six_decimals() {
 
 #[test]
 fn vec3_cross_product_known_values() {
-    let v = |x: i64, y: i64, z: i64| Vec3::new(Fixed::from_int(x), Fixed::from_int(y), Fixed::from_int(z));
+    let v = |x: i64, y: i64, z: i64| {
+        Vec3::new(Fixed::from_int(x), Fixed::from_int(y), Fixed::from_int(z))
+    };
     // Right-handed basis.
     assert_eq!(v(1, 0, 0).cross(v(0, 1, 0)), v(0, 0, 1));
     assert_eq!(v(0, 1, 0).cross(v(0, 0, 1)), v(1, 0, 0));
     assert_eq!(v(0, 0, 1).cross(v(1, 0, 0)), v(0, 1, 0));
     // Generic components (every operand and sign matters).
     assert_eq!(v(2, 3, 5).cross(v(7, 11, 13)), v(3 * 13 - 5 * 11, 5 * 7 - 2 * 13, 2 * 11 - 3 * 7));
-    assert_eq!(v(7, 11, 13).cross(v(2, 3, 5)), v(-(3 * 13 - 5 * 11), -(5 * 7 - 2 * 13), -(2 * 11 - 3 * 7)));
+    assert_eq!(
+        v(7, 11, 13).cross(v(2, 3, 5)),
+        v(-(3 * 13 - 5 * 11), -(5 * 7 - 2 * 13), -(2 * 11 - 3 * 7))
+    );
     // Parallel vectors.
     assert_eq!(v(2, 4, 6).cross(v(1, 2, 3)), v(0, 0, 0));
 }
@@ -120,7 +125,10 @@ fn vec3_cross_product_known_values() {
 fn vec3_scalar_operators() {
     let v = Vec3::new(Fixed::from_int(6), Fixed::from_int(-9), Fixed::from_int(12));
     let three = Fixed::from_int(3);
-    assert_eq!(v * three, Vec3::new(Fixed::from_int(18), Fixed::from_int(-27), Fixed::from_int(36)));
+    assert_eq!(
+        v * three,
+        Vec3::new(Fixed::from_int(18), Fixed::from_int(-27), Fixed::from_int(36))
+    );
     assert_eq!(v / three, Vec3::new(Fixed::from_int(2), Fixed::from_int(-3), Fixed::from_int(4)));
     assert_ne!(v, Vec3::ZERO);
 }

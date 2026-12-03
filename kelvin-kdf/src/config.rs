@@ -929,7 +929,7 @@ pub(crate) mod product_fit_tests {
             i128::MAX,
             i128::MAX >> 1,
             (1 << 127) / 40,
-            0x277A_7993_7C8B_BC00_00, // default G
+            0x0027_7A79_937C_8BBC_0000, // default G
             -(1 << 70),
         ];
         for &a in &samples {
@@ -985,7 +985,11 @@ pub(crate) mod product_fit_tests {
                 }
                 for b in [lo - 1, lo, lo.saturating_add(1)] {
                     let (fa, fb) = (Fixed::from_raw(a), Fixed::from_raw(b.max(1)));
-                    assert_eq!(q64_product_fits(fa, fb), reference_fits(fa, fb), "a = {a:#x}, b = {b:#x}");
+                    assert_eq!(
+                        q64_product_fits(fa, fb),
+                        reference_fits(fa, fb),
+                        "a = {a:#x}, b = {b:#x}"
+                    );
                 }
             }
         }
@@ -993,7 +997,7 @@ pub(crate) mod product_fit_tests {
 
     #[test]
     fn product_fit_agrees_with_fixed_mul_when_it_fits() {
-        let g = Fixed::from_raw(0x277A_7993_7C8B_BC00_00);
+        let g = Fixed::from_raw(0x0027_7A79_937C_8BBC_0000);
         for m in [1i64, 100, 1 << 20, 1 << 40] {
             let mass = Fixed::from_int(m);
             assert!(q64_product_fits(g, mass));
@@ -1079,10 +1083,7 @@ pub(crate) mod product_fit_tests {
         let mut bodies = five_bodies();
         bodies[3].position = bodies[1].position;
         let err = build(bodies).unwrap_err();
-        assert!(
-            matches!(err, ConfigError::IdenticalPositions { body_i: 1, body_j: 3 }),
-            "{err:?}"
-        );
+        assert!(matches!(err, ConfigError::IdenticalPositions { body_i: 1, body_j: 3 }), "{err:?}");
     }
 
     // ── Mutation-testing additions (2026-12-02): binary format and bounds ──
@@ -1194,10 +1195,7 @@ pub(crate) mod product_fit_tests {
         }
         let mut longer = bytes.clone();
         longer.push(0);
-        assert!(matches!(
-            OrbitalConfig::from_binary(&longer),
-            Err(ConfigError::InvalidBinary(_))
-        ));
+        assert!(matches!(OrbitalConfig::from_binary(&longer), Err(ConfigError::InvalidBinary(_))));
     }
 
     #[test]
@@ -1222,10 +1220,7 @@ pub(crate) mod product_fit_tests {
         let mut c = distinctive();
         c.total_steps = 0;
         // to_binary does not validate; from_binary must.
-        assert!(matches!(
-            OrbitalConfig::from_binary(&c.to_binary()),
-            Err(ConfigError::ZeroSteps)
-        ));
+        assert!(matches!(OrbitalConfig::from_binary(&c.to_binary()), Err(ConfigError::ZeroSteps)));
     }
 
     #[test]

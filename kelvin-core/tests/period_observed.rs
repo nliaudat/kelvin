@@ -47,7 +47,11 @@ fn sample_key() -> ([OrbitalBody; 3], Fixed, Fixed, Fixed) {
     assert_eq!(nums.len(), 26, "unexpected sample_key.json layout");
     let f = |i: usize| Fixed::from_raw(nums[i]);
     let body = |o: usize| {
-        OrbitalBody::new(f(o), Vec3::new(f(o + 1), f(o + 2), f(o + 3)), Vec3::new(f(o + 4), f(o + 5), f(o + 6)))
+        OrbitalBody::new(
+            f(o),
+            Vec3::new(f(o + 1), f(o + 2), f(o + 3)),
+            Vec3::new(f(o + 4), f(o + 5), f(o + 6)),
+        )
     };
     ([body(0), body(7), body(14)], f(23), f(24), f(25))
 }
@@ -63,9 +67,21 @@ fn long_observation_1e7_steps() {
     const N: usize = 10_000_000;
     let (sk, sk_dt, sk_soft, sk_g) = sample_key();
     let jobs: Vec<(&str, [OrbitalBody; 3], Fixed, Fixed, Fixed)> = vec![
-        ("default 3-body (DEFAULT_DT, SOFTENING_FACTOR, DEFAULT_G)", config(), DEFAULT_DT, SOFTENING_FACTOR, DEFAULT_G),
-        ("default 3-body, dt/2", config(), DEFAULT_DT / Fixed::from_int(2), SOFTENING_FACTOR, DEFAULT_G),
-        ("sample_key.json (its own dt, softening, g)", sk.clone(), sk_dt, sk_soft, sk_g),
+        (
+            "default 3-body (DEFAULT_DT, SOFTENING_FACTOR, DEFAULT_G)",
+            config(),
+            DEFAULT_DT,
+            SOFTENING_FACTOR,
+            DEFAULT_G,
+        ),
+        (
+            "default 3-body, dt/2",
+            config(),
+            DEFAULT_DT / Fixed::from_int(2),
+            SOFTENING_FACTOR,
+            DEFAULT_G,
+        ),
+        ("sample_key.json (its own dt, softening, g)", sk, sk_dt, sk_soft, sk_g),
         ("sample_key.json bodies, default softening", sk, sk_dt, SOFTENING_FACTOR, sk_g),
     ];
     let handles: Vec<_> = jobs

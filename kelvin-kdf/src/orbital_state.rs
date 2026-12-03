@@ -546,6 +546,8 @@ impl Zeroize for OrbitalState {
 
 #[cfg(test)]
 #[allow(clippy::disallowed_methods)]
+// Index loops mirror the per-body, per-axis formulas of the reference models.
+#[allow(clippy::needless_range_loop)]
 mod tests {
     use super::*;
 
@@ -833,7 +835,12 @@ mod tests {
         let reference = reference_accel(&s, 1.0, 1e-6);
         for i in 0..5 {
             for k in 0..3 {
-                assert!(close(acc[i][k], reference[i][k]), "body {i} axis {k}: {} vs {}", acc[i][k], reference[i][k]);
+                assert!(
+                    close(acc[i][k], reference[i][k]),
+                    "body {i} axis {k}: {} vs {}",
+                    acc[i][k],
+                    reference[i][k]
+                );
             }
         }
         // Different G scales linearly.
@@ -855,7 +862,10 @@ mod tests {
         for i in 0..5 {
             for k in 0..3 {
                 // position uses the OLD velocity; velocity uses the acceleration at the old positions
-                assert!(close(s.positions[i][k], before.positions[i][k] + before.velocities[i][k] * 0.001));
+                assert!(close(
+                    s.positions[i][k],
+                    before.positions[i][k] + before.velocities[i][k] * 0.001
+                ));
                 assert!(close(s.velocities[i][k], before.velocities[i][k] + a[i][k] * 0.001));
             }
         }
@@ -869,7 +879,8 @@ mod tests {
         let mut moved = before.clone();
         for i in 0..5 {
             for k in 0..3 {
-                moved.positions[i][k] += before.velocities[i][k] * 0.01 + 0.5 * a0[i][k] * 0.01 * 0.01;
+                moved.positions[i][k] +=
+                    before.velocities[i][k] * 0.01 + 0.5 * a0[i][k] * 0.01 * 0.01;
             }
         }
         let a1 = reference_accel(&moved, 1.0, 1e-6);
@@ -878,7 +889,10 @@ mod tests {
         for i in 0..5 {
             for k in 0..3 {
                 assert!(close(s.positions[i][k], moved.positions[i][k]));
-                assert!(close(s.velocities[i][k], before.velocities[i][k] + 0.5 * (a0[i][k] + a1[i][k]) * 0.01));
+                assert!(close(
+                    s.velocities[i][k],
+                    before.velocities[i][k] + 0.5 * (a0[i][k] + a1[i][k]) * 0.01
+                ));
             }
         }
         assert_eq!((s.step, s.euler_steps, s.verlet_steps), (1, 0, 1));
@@ -912,7 +926,9 @@ mod tests {
                 if j == i {
                     continue;
                 }
-                let r2: f64 = (0..3).map(|k| (s.positions[j][k] - s.positions[i][k]).powi(2)).sum::<f64>() + 1e-12;
+                let r2: f64 =
+                    (0..3).map(|k| (s.positions[j][k] - s.positions[i][k]).powi(2)).sum::<f64>()
+                        + 1e-12;
                 potential -= 1.0 * s.masses[j] / r2.sqrt();
             }
             assert!(close(s.body_total_energy(i, 1.0, 1e-6), 0.5 * v2 + potential), "body {i}");
@@ -955,14 +971,20 @@ mod tests {
 
         let mut s = quiet();
         s.velocities[4] = [100.0, 0.0, 0.0];
-        assert!(matches!(s.check_stability(), Err(OrbitalError::BodyEjected { body_index: 4, .. })));
+        assert!(matches!(
+            s.check_stability(),
+            Err(OrbitalError::BodyEjected { body_index: 4, .. })
+        ));
 
         let mut s = quiet();
         s.positions[1][0] = f64::NAN;
         assert!(s.check_stability().is_err());
         let mut s = quiet();
         s.velocities[0][0] = f64::NAN;
-        assert!(matches!(s.check_stability(), Err(OrbitalError::BodyEjected { body_index: 0, .. })));
+        assert!(matches!(
+            s.check_stability(),
+            Err(OrbitalError::BodyEjected { body_index: 0, .. })
+        ));
     }
 
     #[test]
