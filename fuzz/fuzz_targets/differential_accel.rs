@@ -14,6 +14,12 @@
 //! Run with: `cargo test -p kelvin-fuzz --test differential_accel`
 //! Heavy run: `PROPTEST_CASES=100000 cargo test -p kelvin-fuzz --test differential_accel`
 
+// The f64 model below is the independent reference this test compares the
+// Fixed Q32.64 code against, so it deliberately uses the float functions
+// (f64::abs, f64::sqrt) that clippy.toml bans from library code. Test-only,
+// not on the cryptographic path.
+#![allow(clippy::disallowed_methods)]
+
 use kelvin_core::{Fixed, OrbitalBody, Vec3};
 use proptest::prelude::*;
 

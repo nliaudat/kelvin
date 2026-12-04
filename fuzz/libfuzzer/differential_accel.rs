@@ -1,5 +1,8 @@
 //! cargo-fuzz (libFuzzer) target: Fixed Q32.64 vs f64 acceleration.
 #![no_main]
+// The f64 model is the independent reference for the Fixed Q32.64 code, so it
+// deliberately uses the float functions clippy.toml bans from library code.
+#![allow(clippy::disallowed_methods)]
 use kelvin_core::{Fixed, OrbitalBody, Vec3};
 use arbitrary::Arbitrary;
 use libfuzzer_sys::fuzz_target;

@@ -865,6 +865,21 @@ with hours of CPU; the second had no symbolic input. They were removed and are
 unit tests in `extractor.rs`. Determinism and domain separation of the
 extractor are tested, not proved.
 
+**Clippy on the fuzz crate (Q18, 2026-12-04).** `cargo clippy --workspace
+--all-targets -- -D warnings` failed only in `kelvin-fuzz` (test
+`differential_accel`: 8 uses of `f64::abs`/`f64::sqrt`, banned by
+`clippy.toml`). The f64 model there is the independent reference the Fixed
+Q32.64 code is compared against, so it stays: `fuzz/fuzz_targets/differential_accel.rs`
+and its libFuzzer twin `fuzz/libfuzzer/differential_accel.rs` now carry a
+file-level `#![allow(clippy::disallowed_methods)]` with that reason (as in
+`kelvin-core/examples/partial_knowledge_reversal.rs`). Nothing the target
+tests changed. Workspace tests: 543 passed, 0 failed. The command now passes on the whole workspace, fuzz crate
+included (host clippy, exit 0). Reading taken: "whole workspace" means the
+default features; the `libfuzzer` feature bins were not linted, because
+`libfuzzer-sys` does not build on the Windows host (custom build fails); the
+twin got the same allow so a Linux `--features libfuzzer` run should not hit
+this lint.
+
 ### 14. Mutation testing, second pass (Q7)
 - Run (2026-12-03, cargo-mutants 27.1.0, `-p kelvin-core -p kelvin-kdf`, files
   `fixed_math.rs`, `integrator.rs`, `config.rs`, `schedule.rs`, `extractor.rs`,
