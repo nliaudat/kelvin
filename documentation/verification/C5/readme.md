@@ -64,7 +64,7 @@ $$H \ge 2469.5 - 0.1 - 5 - 100 \approx 2364.4 \text{ bits} \ge 1920.$$
 
 ## Kani harnesses
 
-`proofs/kani/configuration_proofs.rs` contains sketches named
+`proofs/kani/configuration_proofs.rs` (deleted 2026-12-02, see TODO.md "Cleanup") contains sketches named
 `verify_c5_non_positive_mass`, `verify_c5_identical_positions`, and
 `verify_c5_too_few_bodies`. These are **templates**: not included by
 `kani_harnesses.rs` and never compiled.

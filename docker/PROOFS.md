@@ -61,7 +61,7 @@ or overflows under physically-realistic orbital bounds.
 | `verify_three_body_symmetry` | Net force on symmetric configuration is zero |
 | `verify_acceleration_proportional_to_mass` | |a| ∝ source mass |
 
-### L3: Pipeline Integrity (`proofs/kani/pipeline_proofs.rs` — 3 harnesses, template, not compiled)
+### L3: Pipeline Integrity (`proofs/kani/pipeline_proofs.rs` (deleted 2026-12-02, see TODO.md "Cleanup") — 3 harnesses, template, not compiled)
 
 | Harness | What it proves |
 |:---|:---|

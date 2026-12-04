@@ -53,7 +53,7 @@ theorem about this implementation.
 
 ## Kani harnesses
 
-`proofs/kani/lyapunov_proofs.rs` contains sketches with the same names as
+`proofs/kani/lyapunov_proofs.rs` (deleted 2026-12-02, see TODO.md "Cleanup") contains sketches with the same names as
 three harnesses in `kelvin-kdf/src/lyapunov.rs`. **The sketches are templates**
 (not compiled; do not cite them). The `kelvin-kdf` versions run and verify
 (2026-12-02; `verify_pade_ln_bound` was corrected, see `HARNESS_REVIEW.md`).

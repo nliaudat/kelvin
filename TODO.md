@@ -635,7 +635,7 @@ real simulator.
     up to 2^28 bodies (`debug_assert` above that).
   - **Which outputs change:** only inputs where the former code overflowed
     somewhere (wrapped in release, panicked in debug) or where the new term
-    binds. `tests/accel_overflow.rs` compares against the former code with
+    binds. `kelvin-core/tests/accel_overflow.rs` compares against the former code with
     every operation checked: identical on every input where it fits (45,000
     random configurations, close/ordinary/far/near-`i128`-limit positions,
     masses to 2^10 and to 100, two softenings).

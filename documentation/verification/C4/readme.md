@@ -81,7 +81,7 @@ injective). It is a structural lemma, not a security proof.
 
 ## Kani harnesses
 
-`proofs/kani/keystream_proofs.rs` (`verify_extraction_deterministic`,
+`proofs/kani/keystream_proofs.rs` (deleted 2026-12-02, see TODO.md "Cleanup") (`verify_extraction_deterministic`,
 `verify_domain_separation_functional`) is a **template**: not included by
 `kani_harnesses.rs` and never compiled.
 

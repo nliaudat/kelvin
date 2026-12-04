@@ -152,5 +152,5 @@ templates and are **not** compiled.
 | Pairwise momentum | Lean `Gravity` (`pair_momentum_cancel`) | proved |
 | Domain framing | Lean `Entropy` (`domain_separation`) + Kani `verify_domain_separation` | proved (framing only) |
 
-`proofs/kani/fixed_equivalence.rs` and `proofs/kani/pipeline_proofs.rs` are
+`proofs/kani/fixed_equivalence.rs` and `proofs/kani/pipeline_proofs.rs` (deleted 2026-12-02, see TODO.md "Cleanup") are
 templates outside every Cargo target. They are not cited as evidence.

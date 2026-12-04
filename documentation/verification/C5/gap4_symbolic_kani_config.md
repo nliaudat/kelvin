@@ -23,7 +23,7 @@ The C5 Kani harnesses verify constraint rejection for **concrete inputs** (zero 
 | `verify_c5_too_few_bodies` | Empty vec (concrete) | Empty → config rejected |
 
 None of the three is in the run list; they live in
-`proofs/kani/configuration_proofs.rs`, which is not compiled.
+`proofs/kani/configuration_proofs.rs` (deleted 2026-12-02, see TODO.md "Cleanup"), which is not compiled.
 
 ## 3. Why Concrete Suffices
 

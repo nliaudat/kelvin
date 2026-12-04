@@ -63,7 +63,7 @@ Two acceleration calls → each pair contributes **4 rounding operations** per V
 ### 2.2 What is and is not checked
 
 There is no runnable harness that counts rounding operations. The file
-`proofs/kani/information_loss.rs` mentions `verify_c3_rounding_op_count`, but it
+`proofs/kani/information_loss.rs` (deleted 2026-12-02, see TODO.md "Cleanup") mentions `verify_c3_rounding_op_count`, but it
 is a template: it is not included by `kelvin-core/src/kani_harnesses.rs` and has
 never been compiled.
 
@@ -139,7 +139,7 @@ An earlier revision multiplied this count by `k_op ≥ 0.98` to obtain about 39.
 
 1. `kelvin-core/src/integrator.rs` lines 124–147 (Verlet step implementation)
 2. `kelvin-core/src/integrator.rs` lines 98–116 (Euler step implementation for comparison)
-3. `proofs/kani/information_loss.rs` lines 207–244 (`verify_c1_rounding_op_count` harness)
+3. `proofs/kani/information_loss.rs` (deleted 2026-12-02, see TODO.md "Cleanup") lines 207–244 (`verify_c1_rounding_op_count` harness)
 4. `documentation/verification/C1/gap1_kop_shannon_bound.md` (withdrawn k_op claim)
 
 ---

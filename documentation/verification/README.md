@@ -149,7 +149,7 @@ Irreversibility of fixed-point rounding.
 | [`C2/gap5_shadow_orbit_bias.md`](C2/gap5_shadow_orbit_bias.md) | Shadow-orbit bias constant | **Open** |
 | [`C2/gap6_lipschitz_lambda.md`](C2/gap6_lipschitz_lambda.md) | Lipschitz constant of $\lambda$ | **Open** |
 
-The former template `proofs/kani/lyapunov_proofs.rs` was deleted in Q4
+The former template `proofs/kani/lyapunov_proofs.rs` (deleted 2026-12-02, see TODO.md "Cleanup") was deleted in Q4
 (2026-12-02; see "Former Kani templates" below).
 
 ---
