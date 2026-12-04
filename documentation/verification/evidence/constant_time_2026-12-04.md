@@ -73,3 +73,55 @@ time limit during the last benchmark.
   and ctgrind-style analysis of the machine code.
 
 No statement "constant time" is made on the basis of these runs.
+
+## Work log (from TODO.md)
+
+Moved verbatim from [TODO.md](../../../TODO.md) on 2026-12-04 (Q22); TODO.md keeps the
+open items and a one-paragraph status.
+
+### TODO item 3 — C5, side-channel hardening
+
+- Done (2026-11-29): [audit by reading](../../security/side_channel_audit_2026-11-29.md)
+  of the encrypt/decrypt paths. It found no place there that needs an additional
+  `subtle` primitive. Dependencies, parsing, CLI and bindings were not covered.
+- Done (Q6, S1 2026-12-04): dudect fixed-vs-random-key measurement of
+  encrypt/decrypt, [results](constant_time_2026-12-04.md), bench
+  `tests/constant_time_bench/src/encrypt_decrypt.rs`
+  (`constant_time_bench --filter bench_ct_`).
+  - Paths: `ChaChaStream` (the cipher `Kelvin::encrypt`/`decrypt` use after the
+    orbital setup, 32-byte key), `KelvinPhotonAuthenticated` and
+    `KelvinQuantumAuthenticated` (`encrypt_final`/`decrypt_final`, 2048-byte
+    seed). Fixed 256-byte plaintext; only the encrypt/decrypt call is timed.
+    Reading of "keys": the cipher key/seed, not the `OrbitalConfig` (building a
+    `Kelvin` per measurement would run the simulation each time).
+  - Pinning: `start /affinity F0 /high` = logical CPUs 4–7 (2 physical cores
+    with SMT siblings) of a Xeon E5-2683 v4, priority High; Windows 11,
+    100 ns timer. Turbo/frequency scaling not disabled.
+  - Measurements: 100,000 per benchmark per run; two complete runs (2: 15:54–
+    16:22, 3: 16:22–16:50) with the final harness, plus a first run with a
+    harness whose untimed preparation differed between classes (Right drew
+    2048 random bytes, Left did not; fixed after it, stopped by a tool time
+    limit before the last benchmark).
+  - Nothing else ran: no Docker container (`docker ps` empty, the user stopped
+    the long jobs), no cargo/Kani/Lean job, the other sessions idle, processor
+    load 0 % at the start; Docker Desktop and the idle sessions stayed resident.
+  - max t (run 2 / run 3): chacha encrypt −1.55 / −2.07, chacha decrypt
+    +2.34 / +1.47, photon decrypt −1.69 / −1.56, quantum encrypt +1.43 (from a
+    crop of a few hundred samples) / −2.74, quantum decrypt +2.09 / −1.68,
+    **photon encrypt +5.74 / +2.90** (first harness: −6.31, photon decrypt
+    −7.76).
+  - Reading: no key-dependent timing detected at 10^5 measurements for
+    ChaCha20-Poly1305, Quantum and Photon decrypt. Photon encrypt is
+    **inconclusive/unstable** (above 4.5 once, below once, sign flips across
+    harness versions; decrypt runs the same keystream code and stays below).
+    Not claimed constant-time. Open: 10^6+ measurements on one isolated physical
+    core with turbo off for Photon; AES-GCM, Prism/Split/Flare/Chaos/streaming;
+    failing tag checks; ctgrind on the machine code.
+- Done (2026-12-02): NIST SP 800-90B `ea_iid` / `ea_non_iid` (official tool,
+  Docker) on 1,000,000 bytes of keystream per mode, `documentation/verification/evidence/nist_ea_2026-12-02.md`.
+  IID min-entropy 7.865 (photon), 7.874 (quantum), 7.878 (secure) bits per byte;
+  non-IID 7.315 / 7.126 / 7.250. All IID tests pass. An OS-random control gives
+  7.882 / 7.276, so the values are in the control's range. One key per mode.
+  This is a statistical check of the conditioned output, not a side-channel
+  result (filed here as requested; it belongs with item 4 as well) and says
+  nothing about the entropy of the orbital state.

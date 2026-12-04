@@ -147,3 +147,47 @@ docker compose -f docker/docker-compose.yml run --rm kani --proof verify_c3_step
 - [PROOF_INDEX.md](../PROOF_INDEX.md)
 - [C3 gap documents](.)
 - [Lean proofs](../../../proofs/lean/README.md)
+
+## Work log (from TODO.md)
+
+Moved verbatim from [TODO.md](../../../TODO.md) on 2026-12-04 (Q22); TODO.md keeps the
+open items and a one-paragraph status.
+
+### TODO item 5 — C3, quantum reduction
+
+- Done (2026-12-04, Q17): stated precisely in
+  `documentation/verification/C3/readme.md` ("Precise statement").
+  Seed `s` uniform in `{0,1}^256` (the ChaCha12 key of a fresh
+  `thread_rng`, read from `kelvin-cli/src/keygen.rs`), `C = Gen(s)`,
+  `K = KS(C)`, SHAKE256 a random oracle `H`, `t` = most seeds sharing one
+  keystream. Lemma (conditional): every quantum `A` with `q` queries to `H`
+  recovers a matching seed with probability at most `c(q+1)²t/2^256`;
+  Grover over the seeds reaches constant probability with `O(√(2^256/t))`
+  queries. So generated keys give `Θ(2^128)`, not `Ω(2^960)`: `|Θ| ≥ 2^1920`
+  counts representable configurations, not the ones `keygen` can output.
+- Which kind of check (Q17 rule): C3 is a quantum query-complexity bound
+  relative to an oracle. It is neither a statement about the integer
+  arithmetic (Lean) nor a statistical one (Rust test), so the bound itself is
+  **not** proved or tested. What is checked:
+  - Lean `proofs/lean/src/KelvinProofs/QuantumSearchSpace.lean` (8 theorems,
+    `check.sh` passes with 175): a generator driven by a `b`-bit seed outputs
+    at most `2^b` distinct keys (`generated_image_le`, `keygen_image_le`);
+    `2^256 < 2^1920` (`seed_space_lt_representable`); exponent form
+    `2^256 ≤ 2^(a+γ+τ)(q+1)²` from success `≥ 2^-a`, `c ≤ 2^γ`, `t ≤ 2^τ`
+    (`query_exponent`); over `≤ 2^256` seeds the bound never asks for more
+    than `2^128` queries and with `a=γ=τ=0` gives `q+1 ≥ 2^128`
+    (`generated_bound_le_2_128`, `keygen_query_bound`).
+  - Not checked: the `c(q+1)²t/N` bound (literature: BBBV 1997, Zalka 1999);
+    SHAKE256 as a random oracle (assumption); `t` small (planet angles pass
+    through `f64`, 53-bit mantissa, so distinct seeds can collide, which only
+    lowers the effective space); that `keygen` is the first `thread_rng` use
+    in its process (read, not proved); the step from search success to a
+    keystream-distinguishing advantage (C4).
+  - Reading taken: Q17 asked to "restate C3 as a precise lemma". The claim
+    as written (`Ω(2^960)` over `Θ`) is false for generated keys, so the
+    lemma is restated over the seed space the code actually samples, which
+    is the strongest true form. `gap2_quantum_query_lower_bound.md` carried
+    "unconditional" and "C5 proven"; a correction note now heads it.
+  - Side finding, not fixed: `documentation/concept/keyspace_analysis.md` counts 128
+    bits for each `f64` angle pair; an `f64` in `[0, 2π)` or `acos` of one
+    carries at most 53 bits.

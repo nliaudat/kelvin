@@ -124,3 +124,32 @@ aims for the same shape:
 Steps 1–2 are partly done (Lean + three Kani harnesses). Steps 3–6 are not.
 
 **Last updated:** 2026-11-23
+
+## Work log (from TODO.md)
+
+Moved verbatim from [TODO.md](../../TODO.md) on 2026-12-04 (Q22); TODO.md keeps the
+open items and a one-paragraph status.
+
+### TODO "Kani" section — cross-target runs and `target-cpu=native` (Q1, Q12)
+
+Cross-target (2026-12-02, `docker/build-multiarch.sh`): `kelvin-core` builds
+for x86_64, aarch64, riscv64, wasm32 and s390x. The pinned-hash `determinism`
+tests pass on x86_64 and, under QEMU, on aarch64, riscv64 and s390x. The
+golden hash matches on big-endian s390x. Before this run the script had never
+executed a foreign-target test: it looked for test binaries in the wrong
+place, did not give QEMU a sysroot, and counted `test result: FAILED` as a
+pass (fixed). Since 2026-12-02 the script also runs the Flare and Quantum
+known-answer tests on i686 and aarch64 (`--kat`; items 10 and 11).
+
+Finding (2026-12-02): `.cargo/config.toml` sets `-C target-cpu=native` for
+every target. For a foreign target rustc 1.100.1 crashes (SIGSEGV in LLVM)
+when building the `kelvin` crate's tests for aarch64. For the host it makes
+binaries specific to the build machine. The cross script overrides it with
+`RUSTFLAGS` for the known-answer tests.
+Decision (2026-12-03, Q12): `target-cpu=native` is removed from the default
+config. The default build is portable and does not depend on the build machine's
+instruction set (this also keeps the compiler from fusing f64 multiply-adds
+differently per machine). Native code is an opt-in for local benchmarks:
+`RUSTFLAGS="-C opt-level=3 -C codegen-units=1 -C target-cpu=native" cargo bench`
+(`RUSTFLAGS` replaces the config's rustflags). Release binaries from
+the default config run on any CPU of the target architecture.

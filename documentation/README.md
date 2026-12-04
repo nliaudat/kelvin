@@ -34,12 +34,13 @@ only the files GitHub expects: [README](../README.md), [SECURITY](../SECURITY.md
 - [README.md](verification/README.md): index, findings, how to build
 - [PROOF_INDEX.md](verification/PROOF_INDEX.md): every gap, one row each; [C1](verification/C1/readme.md) to [C5](verification/C5/readme.md)
 - [Kani results](verification/kani_results.md), [harness review](verification/HARNESS_REVIEW.md), [code verification](verification/code_verification.md)
+- Work logs moved from TODO.md: [acceleration overflow](verification/accel_overflow.md) (item 9), [integrator reversibility](verification/integrator_reversibility.md) (item 12); the others are the `Work log` section of the matching C*/readme, Kani, code-verification or evidence file
 
 ## Evidence (inside verification)
 
 [NIST 800-90B](verification/evidence/nist_800_90b_report.md), [NIST EA](verification/evidence/nist_ea_2026-12-02.md), [test anomalies](verification/evidence/nist_test_anomalies.md),
 [entropy](verification/evidence/entropy_report.md), [period observation](verification/evidence/period_observed_2026-12-02.md),
-[constant time](verification/evidence/constant_time_2026-12-04.md), [benchmarks](verification/evidence/bench_comparative.md), [1 GB](verification/evidence/bench_1gb.md), [SHAKE256](verification/evidence/shake256_benchmark_analysis.md)
+[constant time](verification/evidence/constant_time_2026-12-04.md), [fuzzing and mutation](verification/evidence/fuzz_mutation_2026-12-02.md), [benchmarks](verification/evidence/bench_comparative.md), [1 GB](verification/evidence/bench_1gb.md), [SHAKE256](verification/evidence/shake256_benchmark_analysis.md)
 
 ## Keeping it clean
 

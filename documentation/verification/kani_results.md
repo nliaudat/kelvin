@@ -183,3 +183,144 @@ Update, 2026-11-29: a single `--all` run on `dev` at `8e1e599` passed all 46 har
 Update, 2026-11-29 (later): a single `--all` run on `dev` at `639d3b4`, which includes the Clippy fixes, passed all 46 harnesses (about 67 min), with every cover property satisfied; details in [`proofs/kani/RESULTS_2026-11-25.md`](../../proofs/kani/RESULTS_2026-11-25.md).
 
 Update, 2026-11-29 (C1): a single `--all` run on `dev` at `0232d4e` plus the C1 harness changes passed all 46 harnesses (about 56 min), with every cover property satisfied; details in [`proofs/kani/RESULTS_2026-11-25.md`](../../proofs/kani/RESULTS_2026-11-25.md).
+
+## Work log (from TODO.md)
+
+Moved verbatim from [TODO.md](../../TODO.md) on 2026-12-04 (Q22); TODO.md keeps the
+open items and a one-paragraph status.
+
+### TODO "Kani" section (harness list, runs, Q14 note, name-collision fix)
+
+84 harnesses (69 in `kelvin-core`, 12 in `kelvin-kdf`, 3 in `kelvin`):
+
+- 8 in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`;
+- 56 in `proofs/kani/*.rs`, included by `kelvin-core/src/kani_harnesses.rs`
+  under `#[cfg(kani)]` (29, plus 27 integrated 2026-12-02, see "Cleanup");
+- 5 in `kelvin-core/src/integrator.rs` (3 from Q8, 2 from Q11) and 3 in
+  `kelvin-kdf/src/config.rs` (Q8), all 2026-12-04, item 9;
+- 12 in `kelvin-kdf` in all: 4 in `schedule.rs`, 2 in `extractor.rs`, 3 in
+  `lyapunov.rs` (Q3), 3 in `config.rs`.
+
+The list below names the 57 harnesses outside the 27 former templates; those
+27 are named under "Cleanup" and in
+`documentation/verification/PROOF_INDEX.md` (K-INC).
+
+```
+# fixed_math.rs
+verify_add_no_overflow
+verify_sub_no_overflow
+verify_mul_range
+verify_c1_preimage_bound
+verify_c1_large_divisors_collide
+verify_c1_division_remainder
+verify_c3_step_damping
+verify_c3_two_step_dispersion
+
+# included from proofs/kani/
+verify_information_loss_total          verify_information_loss_monotone
+verify_saturation_point                verify_information_loss_saturating
+verify_information_loss_cap_boundary   verify_lyapunov_spectrum_comprehensive
+verify_lyapunov_division               verify_lyapunov_error_bounds
+verify_lyapunov_quantization           verify_shadow_orbit_bias
+verify_perturbation_in_range           verify_c3_quantum_reduction
+verify_c3_exponent_arithmetic          verify_c3_exponent_law
+verify_c3_contraction_arithmetic       verify_domain_separation
+verify_framing_deterministic           verify_shake256_grover_arithmetic
+verify_bound_is_min_of_two             verify_ct_select_i128
+verify_ct_select_sign_bits             verify_ct_is_zero_u64
+verify_ct_select_u64                   verify_ct_select_u64_is_exact
+verify_floyd_cycle_detection           verify_hare_leads
+verify_find_cycle_is_complete_and_correct
+verify_find_cycle_is_sound_for_any_budget
+verify_find_cycle_zero_budget
+
+# kelvin-kdf (schedule.rs, extractor.rs, lyapunov.rs)
+verify_schedule_info_injective
+verify_schedule_key_and_nonce_info_separated
+verify_schedule_first_indices
+verify_schedule_limit_invariant
+verify_extraction_header_injective
+verify_extraction_body_injective
+verify_pade_ln_bound
+verify_lambda_division_no_overflow
+verify_perturbation_linear_regime
+
+# kelvin-kdf (config.rs) and kelvin-core (integrator.rs), item 9
+verify_q64_product_fits_matches_reference
+verify_q64_product_fits_default_g
+verify_q64_product_fits_b_below_2_64
+verify_dist_cubed_floor_concrete_cases
+verify_dist_cubed_floor_any_dc_heavy_pair
+verify_dist_cubed_floor_any_dc_mixed_pair
+verify_select_divisor
+verify_mul_mag_matches_fixed_mul_narrow
+
+# kelvin (authenticated.rs)
+verify_chunk_prefix_injective
+verify_chunk_open_all_or_nothing
+verify_chunk_opens_only_in_place
+```
+
+```bash
+docker compose -f docker/docker-compose.yml build kani
+docker compose -f docker/docker-compose.yml run --rm kani --list
+docker compose -f docker/docker-compose.yml run --rm kani --proof <name>
+docker compose -f docker/docker-compose.yml run --rm kani          # all 84
+```
+
+Latest full run (Q13, 2026-12-04, `a25a1b3`, Kani 0.68.0, CBMC 6.11.0): all
+84 listed harnesses passed in one `--all` run, 84 of 84 SUCCESSFUL, every
+cover property satisfied, 70 min wall time. The slowest were
+`verify_lyapunov_division` (905 s) and `verify_q64_product_fits_matches_reference`
+(892 s) ([record](../../proofs/kani/RESULTS_2026-12-04.md)). Q13 asked for "all 76";
+since then Q8 and Q11 had brought the list to 84, so the run covered all 84
+(the 76 are a subset). The two unlisted long jobs (`verify_dist_cubed_floor_no_overflow`,
+`verify_sum_floor_root`) were still running in their own containers and are
+not part of this result. Previous full run: 2026-12-02, `8b19158`, 46 of 46,
+about 28 min ([record](../../proofs/kani/RESULTS_2026-12-02.md)).
+
+Documentation touch-up (Q14, 2026-12-04, S1): README, SECURITY.md,
+THREAT_MODEL.md, `documentation/verification/*`, `proofs/lean/README.md`
+and this file now give 84 Kani harnesses (all passing in the Q13 run), 182 Lean
+theorems (`check.sh` count re-run by grep: 182, 155 primary), the Q11 fix
+(item 9) and the conditional CryptoVerif extraction model (Q16, items 2 and 7).
+Reading taken: Q7 and Q12 changed tests and build flags, not proof counts, so
+they needed no doc change beyond their own TODO entries; the 2026-12-02
+records (HARNESS_REVIEW scope, Q3 history) keep their historical counts.
+
+Fixed (2026-12-02): the `kelvin-kdf` harness added from `lyapunov.rs` was also
+named `verify_lyapunov_division`, like the `kelvin-core` one in
+`proofs/kani/C2_verify_lyapunov_spectrum.rs`. `run-kani.sh` picks the crate by
+name, so both list entries ran the kdf harness (and wrote the same log), and
+the core harness had stopped running. The kdf harness is now
+`verify_lambda_division_no_overflow`; the list has 76 distinct names. After
+the fix both ran through `run-kani.sh --proof` in the right crate and passed:
+`lyapunov::kani_proofs::verify_lambda_division_no_overflow` (42 s) and
+`kani_harnesses::c2_lyapunov::verify_lyapunov_division` (1,313 s, machine
+shared with other jobs).
+
+### TODO "Cleanup" — Q4, the former templates
+
+- Done (2026-12-02, Q4): the 14 uncompiled `proofs/kani/*.rs` templates were
+  each compiled into `kani_harnesses.rs` and every harness run alone
+  (`cargo kani --harness`, Kani 0.68.0, 900 s limit, 53 harnesses). 27 passed
+  and state a property of the code; they are now in `run-kani.sh` (76
+  harnesses in all). All 27 passed again in the full 84-harness `--all` run of
+  2026-12-04 (Q13); not mutation tested. The rest was deleted:
+  - failed because the specification was wrong, not the code: the single-body
+    "no change" harnesses (a lone body still drifts at its velocity), total
+    energy of the two-body system, kinetic energy and momentum with a mass that
+    can be zero or negative, `verify_pade_ln_bound` (pade rounds to 0 just above
+    1) and `check_fixed_zero` (no `kani::proof` path);
+  - 900 s timeout: `verify_acceleration_action_reaction`, `verify_mul_commutative`,
+    `verify_div_inverse`, `verify_sqrt_inverse`, `verify_vec3_dot_equivalence`,
+    `verify_vec3_dot_commutative` and three `verify_vec3_cross_*`;
+  - vacuous: all of `orbital_state_proofs.rs` (asserts on constants), and the
+    perturbation harness in `lyapunov_proofs.rs` (no symbolic input);
+    `verify_lyapunov_division` there duplicated the integrated one;
+  - stale API: `stability_proofs.rs`, `extraction_proofs.rs`; needs `sha3`,
+    which `kelvin-core` does not have: `pipeline_proofs.rs`;
+  - no harness at all or only a comment: `configuration_proofs.rs`,
+    `keystream_proofs.rs`, `quantum_hardness.rs`; withdrawn C1 claim:
+    `information_loss.rs` (the C1 harnesses are in `C1_verify_...rs`).
+  The deleted files are in git history. Documentation counts updated to 73.

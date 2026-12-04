@@ -124,3 +124,58 @@ entropy statement, and the model harnesses do not support the withdrawn rate.
 - [PROOF_INDEX.md](../PROOF_INDEX.md)
 - [C1 gap documents](.)
 - [Lean proofs](../../../proofs/lean/README.md)
+
+## Work log (from TODO.md)
+
+Moved verbatim from [TODO.md](../../../TODO.md) on 2026-12-04 (Q22); TODO.md keeps the
+open items and a one-paragraph status.
+
+### TODO item 4 — C1, entropy accounting
+
+- Done: the placeholder `kelvin-core/src/information_loss.rs` (which returned
+  `steps * 1.0`) and its public export were deleted.
+- Done (2026-11-29): `RoundingLoss.lean` characterises the collisions of one
+  `Div` and one `Mul` with the other operand fixed.
+- Done (2026-11-29): the claim that every division loses at least 1 bit (C1
+  gaps 1 and 4) is withdrawn, with the 40 bits/step and 96-step figures and the
+  C3 and C4 terms built on it. With the default `G` the division is injective
+  for `dist_cubed ≤ 6` (distance up to about 1.8 AU).
+- Done (2026-11-29): the claim that `dist_cubed` is uniformly distributed (C1
+  gap 2) is withdrawn. `tests/information_loss` rejects it (K–S p = 0.000000).
+- Done (2026-11-29): C1 gap 5 (independence of rounding errors) is relabelled
+  Open, since no measurement supports it.
+- Done (2026-12-01): an upper bound on the loss of one division, for every
+  distribution of `dist_cubed` on `1 .. U`. Each quotient has at most
+  `(U - 1) / m + 1` preimages, `m = ⌊G·2^64 / U⌋` (`divisor_fibre_span`), so the
+  min-entropy drops by at most `log2` of that. Default `G`: at most 1 bit up to
+  `dist_cubed = 8.0`, under 35 bits up to `2^20`. The step from the count to
+  min-entropy is by reading.
+- Done (2026-12-01): along a chain of steps that each have one varying input,
+  the first monotone, fibre widths multiply, so the min-entropy losses add
+  (`fibreWidth_comp`).
+- Remaining: a Verlet step is not such a chain. `dx * factor` and the sums over
+  bodies take two inputs that both depend on the state, which this does not
+  cover. A lower bound (that information *is* lost) is not claimed.
+- Done (2026-12-01): **at the level of the whole state, a Verlet step loses
+  nothing.** `Integrator.lean` (`unstepR_stepR`, `iterate_stepR_injective`)
+  proves that the step as the Rust code rounds it, with the acceleration,
+  half-kick and drift as arbitrary functions, has an exact inverse, so any
+  number of steps is injective on the full state (positions and velocities of
+  every body). The rounding losses inside one operation, bounded above, are
+  recovered from the variables the step keeps. They do not aggregate across
+  steps: the min-entropy of the full state is preserved exactly. Information can
+  only be lost where the state is reduced: the extraction that hashes or
+  truncates it. This is the proof of the bit-for-bit Verlet reversal measured
+  in item 12.
+- Done (2026-12-02): `kelvin-core/tests/verlet_reversal.rs` runs the inverse on
+  the real Rust step: `unstep` mirrors `unstepR` (undo kick, drift, kick with the
+  same `Fixed` operations) and `unstep(verlet_step(s)) == s` held bit for bit on
+  6,000 steps of 300 random 2–5 body configurations, and on 300 more with
+  bodies placed within a few raw units of each other or coincident (the
+  `dist_cubed` floor). A test on finitely many inputs; the proof is the Lean one.
+- Consequence: any claim that the integration itself is one-way, or that
+  information loss accumulates with the number of steps, is false for the full
+  state. One-wayness has to come from the extraction.
+- Done (2026-12-01): an antitone first step on a range (`fibreWidth_comp_anti`).
+  `(G / dist_cubed) * mass` with mass at least 1.0 merges no more values of
+  `dist_cubed` than the division alone (`force_factor_times_mass_span`).

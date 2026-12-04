@@ -11,6 +11,24 @@
 //! can actually check, and documents what it does *not* establish.
 //!
 //! This module is only compiled under `cfg(kani)`.
+//!
+//! Paired files. For C1, C2, C3, C5 and C6 there are two files: a
+//! `C<n>_verify_*.rs` and a `verify_*.rs` (`legacy_*` modules below). Both were
+//! templates for the same claim, written separately and corrected on
+//! 2026-11-23. They are not copies: each holds different harnesses, all listed
+//! in `docker/run-kani.sh` (checked 2026-12-04 by diff and by name, Q22), so
+//! neither file can be removed without losing harnesses.
+//!
+//! | Claim | `C<n>_*.rs` (module `c<n>_*`) | `verify_*.rs` (module `legacy_*`) |
+//! |---|---|---|
+//! | C1 | `verify_information_loss_total`, `_monotone`, `verify_saturation_point` | `verify_information_loss_saturating`, `_cap_boundary` |
+//! | C2 | `verify_lyapunov_spectrum_comprehensive`, `verify_lyapunov_division`, `verify_lyapunov_error_bounds` | `verify_lyapunov_quantization`, `verify_shadow_orbit_bias`, `verify_perturbation_in_range` |
+//! | C3 | `verify_c3_quantum_reduction`, `verify_c3_exponent_arithmetic` | `verify_c3_exponent_law`, `verify_c3_contraction_arithmetic` |
+//! | C5 | `verify_ct_select_i128`, `verify_ct_select_sign_bits`, `verify_ct_is_zero_u64` | `verify_ct_select_u64`, `verify_ct_select_u64_is_exact` |
+//! | C6 | `verify_floyd_cycle_detection`, `verify_hare_leads` (abstract Floyd invariant) | `verify_find_cycle_is_complete_and_correct`, `_is_sound_for_any_budget`, `verify_find_cycle_zero_budget` (the real `find_cycle`) |
+//!
+//! C4 has one file (`C4_verify_security_bound.rs`). The C-numbers are those
+//! of TODO.md (C5 = side channels).
 
 mod c1_information_loss {
     include!("../../proofs/kani/C1_verify_information_loss_total.rs");
