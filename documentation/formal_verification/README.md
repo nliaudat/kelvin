@@ -5,7 +5,7 @@ cryptosystem.
 
 > **Read this first.** No security claim about the orbital construction
 > (C1–C6) is machine-checked. What *is* machine-checked:
-> - 167 Lean theorems: arithmetic, scheduling, framing, cycle detection, the
+> - 175 Lean theorems: arithmetic, scheduling, framing, cycle detection, the
 >   behaviour of single fixed-point operations, the exact invertibility of
 >   the rounded Verlet step on the full state, and that the Lyapunov `ln`
 >   estimate never exceeds `ln` (not the Lyapunov spectrum);
@@ -38,7 +38,7 @@ cryptosystem.
 
 ## What Lean checks
 
-167 theorems (140 in these modules, 27 in the entry point and legacy adapters),
+175 theorems (148 in these modules, 27 in the entry point and legacy adapters),
 with no `sorry`, `admit`, `axiom` or `native_decide`. The modules model the Rust
 code; the link between the two is by reading, not a verified refinement.
 
@@ -53,6 +53,7 @@ code; the link between the two is by reading, not a verified refinement.
 | [`FloydCorrectness`](../../proofs/lean/src/KelvinProofs/FloydCorrectness.lean) | A transcription of `find_cycle` is sound, complete and terminating |
 | [`LyapunovLn`](../../proofs/lean/src/KelvinProofs/LyapunovLn.lean) | The integer parts of the Lyapunov `ln` estimate |
 | [`LnBound`](../../proofs/lean/src/KelvinProofs/LnBound.lean) | The whole `ln` estimate is at most `ln(ratio)` (Padé ≤ ln, `c ≤ ln 10`, super-additivity); `y ≤ ln x` stated on every Taylor partial sum of `exp y` |
+| [`QuantumSearchSpace`](../../proofs/lean/src/KelvinProofs/QuantumSearchSpace.lean) | C3 counting only: a 256-bit seed gives at most `2^256` keys; exponent arithmetic of the query bound. Not the quantum bound |
 | [`RoundingLoss`](../../proofs/lean/src/KelvinProofs/RoundingLoss.lean) | Which operands one `Div` or `Mul` merges; how many divisors share a quotient, which caps the min-entropy one division removes; losses along a chain of one-input steps add |
 | [`QuotientRange`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) | When `G / dist_cubed` fits in Q32.64; the `dist_cubed` floor keeps the force factor and its products with the masses in range |
 
@@ -60,7 +61,7 @@ code; the link between the two is by reading, not a verified refinement.
 
 | Check | Result |
 |-------|--------|
-| `proofs/lean/check.sh` | passes with `LnBound.lean` (Q15), 167 theorems, no `sorry`/`admit`/`axiom`/`native_decide` (2026-12-03) |
+| `proofs/lean/check.sh` | passes with `QuantumSearchSpace.lean` (Q17), 175 theorems, no `sorry`/`admit`/`axiom`/`native_decide` (2026-12-04) |
 | Kani, 76 harnesses in `docker/run-kani.sh` | not yet run together. 46 passed in one `--all` run on `8b19158`, Kani 0.68.0 ([record](../../proofs/kani/RESULTS_2026-12-02.md); earlier runs in [`RESULTS_2026-11-25.md`](../../proofs/kani/RESULTS_2026-11-25.md)). The other 30 passed one at a time on 2026-12-02: 27 former templates ([`TODO.md`](../../TODO.md), "Cleanup") and 3 older `kelvin-kdf` harnesses ([`HARNESS_REVIEW.md`](HARNESS_REVIEW.md)) |
 | `docker/build-multiarch.sh` | builds pass on x86_64, aarch64, riscv64, wasm32 and s390x; pinned-hash determinism tests pass on all four executable targets, and the golden hash matches on big-endian s390x ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |
 | ProVerif, `formal/proverif/kelvin_{key_schedule,hybrid_keys}.pv` | all secrecy and independence queries true; reachability and state-compromise traces found as expected ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |
@@ -154,6 +155,13 @@ target and has never been run.
 | [`C3/gap1_ambainis_adversary.md`](C3/gap1_ambainis_adversary.md) | Ambainis adversary method | **Open** |
 | [`C3/gap2_quantum_query_lower_bound.md`](C3/gap2_quantum_query_lower_bound.md) | $\Omega(2^{S k/2})$ lower bound | **Open** |
 | [`C3/gap3_c1_c3_link.md`](C3/gap3_c1_c3_link.md) | Link $k$ to the C1 $\varepsilon$-bound | **Open** |
+
+Precise statement (2026-12-04, Q17, [C3 overview](C3/readme.md#precise-statement-q17-2026-12-04)):
+a quantum query bound in the random-oracle model, over the seeds `keygen`
+actually draws from (at most `2^256`), so `Θ(2^128)` queries, not
+`Ω(2^960)`. It is neither integer arithmetic nor statistical; Lean
+(`QuantumSearchSpace.lean`) checks only the counting and the exponent
+arithmetic. The bound itself stays open.
 
 The Grover/Ambainis argument is prose. It depends on Grover optimality (Zalka
 1999) and the configuration-space size, neither of which is formalised.

@@ -25,14 +25,14 @@ Status vocabulary:
 | 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. CryptoVerif proves key secrecy for the key schedule (two epochs, PRF assumptions, item 7), not for the orbital extraction. |
 | 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). Not measured, not proved. |
 | 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. On the full state a Verlet step loses nothing: `Integrator.lean` proves the rounded step exactly invertible, and `verlet_reversal.rs` confirms it on the Rust step. Loss can only occur at the extraction, which is not accounted for. |
-| 5 | C3 — Quantum reduction | **Open** | Informal Grover/Ambainis argument only. |
+| 5 | C3 — Quantum reduction | **Open** (stated precisely; `Ω(2^960)` withdrawn for generated keys) | A quantum query bound in the random-oracle model over the `≤ 2^256` seeds `keygen` draws from: `Θ(2^128)` queries, not `Ω(2^960)`. `QuantumSearchSpace.lean` proves the counting and exponent arithmetic; the bound itself (BBBV/Zalka) and the random-oracle and few-preimage hypotheses are not checked (item 5). |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 10^7 steps on four 3-body configurations, 2026-12-02; an observation, not proved). |
 
 ## Machine-checked artifacts (2026-11-29)
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 167 theorems (140 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 175 theorems (148 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -47,6 +47,7 @@ Self-contained, no Mathlib. 167 theorems (140 primary + 27 legacy adapters), no
 | `RoundingLoss.lean` | `Div` and `Mul` (modelled): which operands collide; default-`G` division injective for `dist_cubed ≤ 6`; how many divisors up to `U` share a quotient (`divisor_fibre_span`) |
 | `LyapunovLn.lean` | the `ln` estimate of `LyapunovEstimator::estimate`: the Padé term is computed rounding down and never decreases with its argument; `k` divisions by 10 leave exactly `⌊ratio / 10^k⌋` (C2) |
 | `LnBound.lean` | the whole `ln` estimate never exceeds `ln`: Padé `2(X-1)/(X+1) ≤ ln X`, the rounded Padé term, `c ≤ ln 10`, `ln` super-additive, so `k·c + padeRaw ⌊r/10^k⌋ ≤ ln r` (`estimate_lnGe`); `y ≤ ln x` stated as "every Taylor partial sum of `exp y` is `≤ x`" (C2, item 1) |
+| `QuantumSearchSpace.lean` | C3 counting and arithmetic: a generator driven by a 256-bit seed outputs at most `2^256` keys (`keygen_image_le`); exponent form of the query bound (`query_exponent`); over `2^256` seeds it gives `q+1 ≥ 2^128` and no more (item 5). Not the quantum bound |
 | `QuotientRange.lean` | when `G / dist_cubed` fits in `i128`; the default softening does not guarantee it; the `dist_cubed` floor keeps `G / D` and its product with either mass in range when `G * mass` fits (`floor_mul_fits`, open work 9) |
 
 ### Kani (`docker/run-kani.sh`)
@@ -316,8 +317,42 @@ real simulator.
   `dist_cubed` than the division alone (`force_factor_times_mass_span`).
 
 ### 5. C3 — Quantum reduction
-- Keep the argument in prose; it depends on Grover optimality and the
-  configuration-space size, neither of which is formalised.
+- Done (2026-12-04, Q17): stated precisely in
+  `documentation/formal_verification/C3/readme.md` ("Precise statement").
+  Seed `s` uniform in `{0,1}^256` (the ChaCha12 key of a fresh
+  `thread_rng`, read from `kelvin-cli/src/keygen.rs`), `C = Gen(s)`,
+  `K = KS(C)`, SHAKE256 a random oracle `H`, `t` = most seeds sharing one
+  keystream. Lemma (conditional): every quantum `A` with `q` queries to `H`
+  recovers a matching seed with probability at most `c(q+1)²t/2^256`;
+  Grover over the seeds reaches constant probability with `O(√(2^256/t))`
+  queries. So generated keys give `Θ(2^128)`, not `Ω(2^960)`: `|Θ| ≥ 2^1920`
+  counts representable configurations, not the ones `keygen` can output.
+- Which kind of check (Q17 rule): C3 is a quantum query-complexity bound
+  relative to an oracle. It is neither a statement about the integer
+  arithmetic (Lean) nor a statistical one (Rust test), so the bound itself is
+  **not** proved or tested. What is checked:
+  - Lean `proofs/lean/src/KelvinProofs/QuantumSearchSpace.lean` (8 theorems,
+    `check.sh` passes with 175): a generator driven by a `b`-bit seed outputs
+    at most `2^b` distinct keys (`generated_image_le`, `keygen_image_le`);
+    `2^256 < 2^1920` (`seed_space_lt_representable`); exponent form
+    `2^256 ≤ 2^(a+γ+τ)(q+1)²` from success `≥ 2^-a`, `c ≤ 2^γ`, `t ≤ 2^τ`
+    (`query_exponent`); over `≤ 2^256` seeds the bound never asks for more
+    than `2^128` queries and with `a=γ=τ=0` gives `q+1 ≥ 2^128`
+    (`generated_bound_le_2_128`, `keygen_query_bound`).
+  - Not checked: the `c(q+1)²t/N` bound (literature: BBBV 1997, Zalka 1999);
+    SHAKE256 as a random oracle (assumption); `t` small (planet angles pass
+    through `f64`, 53-bit mantissa, so distinct seeds can collide, which only
+    lowers the effective space); that `keygen` is the first `thread_rng` use
+    in its process (read, not proved); the step from search success to a
+    keystream-distinguishing advantage (C4).
+  - Reading taken: Q17 asked to "restate C3 as a precise lemma". The claim
+    as written (`Ω(2^960)` over `Θ`) is false for generated keys, so the
+    lemma is restated over the seed space the code actually samples, which
+    is the strongest true form. `gap2_quantum_query_lower_bound.md` carried
+    "unconditional" and "C5 proven"; a correction note now heads it.
+  - Side finding, not fixed: `documentation/keyspace_analysis.md` counts 128
+    bits for each `f64` angle pair; an `f64` in `[0, 2π)` or `acos` of one
+    carries at most 53 bits.
 
 ### 6. C6 — Periodicity detection
 - Done: `find_cycle` / `detect_orbital_period` run Floyd on the real simulator.

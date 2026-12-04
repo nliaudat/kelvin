@@ -68,6 +68,7 @@ docs are real.
 | `src/KelvinProofs/FloydCorrectness.lean` | Correctness of a transcription of `find_cycle` |
 | `src/KelvinProofs/LyapunovLn.lean` | The `ln` estimate of the Lyapunov estimator: rounding, monotonicity, the division loop |
 | `src/KelvinProofs/LnBound.lean` | The whole `ln` estimate never exceeds `ln` (Padé, `c ≤ ln 10`, super-additivity) |
+| `src/KelvinProofs/QuantumSearchSpace.lean` | C3: at most `2^256` generated keys; exponent arithmetic of the query bound (not the bound) |
 | `src/KelvinProofs/RoundingLoss.lean` | Which operands one `Div` or `Mul` merges; how many divisors share a quotient |
 | `src/KelvinProofs/QuotientRange.lean` | When `G / dist_cubed` fits in Q32.64 |
 | `src/fixed_point/FixedPoint.lean` | Legacy adapter: bounds, division, sqrt postcondition |
@@ -77,7 +78,7 @@ docs are real.
 | `src/entropy_extraction/Shake256Extraction.lean` | Legacy adapter: framing, conditional separation |
 | `src/key_schedule/HKDFDerivation.lean` | Legacy adapter: info-string injectivity |
 
-167 theorems in total: 140 in the primary modules, 27 in the entry point and the
+175 theorems in total: 148 in the primary modules, 27 in the entry point and the
 legacy adapters.
 
 ## What is proved
@@ -129,6 +130,12 @@ These are facts about the integer model, and each one is checked by the kernel:
   With no reals, `y ≤ ln x` is stated as "every Taylor partial sum of
   `exp y` is at most `x`" (`LnGe`); reading that as `exp y ≤ x` uses the
   definition of `exp` by its series, the one step not in Lean.
+- **`QuantumSearchSpace`** (C3) — counting and arithmetic only: a generator
+  driven by a `b`-bit seed outputs at most `2^b` distinct keys
+  (`generated_image_le`; `keygen` uses a 256-bit seed); the exponent form of a
+  `c(q+1)²t/N` query bound (`query_exponent`); over `2^256` seeds that bound
+  gives `q + 1 ≥ 2^128` and never more (`keygen_query_bound`,
+  `generated_bound_le_2_128`). The quantum query bound itself is not proved.
 - **`LyapunovExponents` (legacy)** — the Kaplan–Yorke dimension `j + S/g` is at
   least `j` and non-negative when `S ≥ 0` and `g > 0`. Nothing about the
   measured exponent.

@@ -6,6 +6,14 @@
 
 > **Status:** Open. Conditional on C5 and on Grover optimality; not proved.
 
+> **Corrected (2026-12-04, Q17):** the text below calls the bound
+> "unconditional" and C5 "proven". Neither is true: C5 is open, the bound
+> needs SHAKE256 as a random oracle and few preimages per keystream, and
+> generated keys come from a 256-bit seed, so the search space is at most
+> `2^256` (Lean `keygen_image_le`) and Grover over the seeds needs only
+> `O(2^128)` queries. The precise, conditional statement is in
+> [the C3 overview](readme.md#precise-statement-q17-2026-12-04).
+
 > **Date:** 2026-05-31
 > **Conjecture:** C3 — Sequential Simulation Hardness Against Quantum Adversaries
 > **Proven prerequisites:** C3 Gap 1 (corrected attack model), C5 (|Θ| ≥ 2^{1920})

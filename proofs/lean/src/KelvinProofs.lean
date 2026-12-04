@@ -22,3 +22,4 @@ import KelvinProofs.RoundingLoss
 import KelvinProofs.QuotientRange
 import KelvinProofs.LyapunovLn
 import KelvinProofs.LnBound
+import KelvinProofs.QuantumSearchSpace

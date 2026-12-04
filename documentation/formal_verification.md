@@ -1,8 +1,8 @@
 # Formal Verification — Kelvin Cryptosystem
 
 > **Status (2026-12-02):**
-> - **Lean:** 167 theorems machine-checked in `proofs/lean` (`check.sh`;
->   self-contained, no Mathlib; 140 primary + 27 legacy adapters). They cover
+> - **Lean:** 175 theorems machine-checked in `proofs/lean` (`check.sh`;
+>   self-contained, no Mathlib; 148 primary + 27 legacy adapters). They cover
 >   integer arithmetic, Verlet scheduling and the exact inverse of the rounded
 >   Verlet step, pairwise momentum, domain framing, Kaplan–Yorke arithmetic,
 >   correctness of a transcription of Floyd cycle detection, which operands one
@@ -88,6 +88,11 @@ Every link in that chain is either empirical or open. The C1 figure of at least
 40 bits lost per step was **withdrawn** on 2026-11-29: the claim of at least 1
 bit per division is false
 ([C1 gap 1](formal_verification/C1/gap1_kop_shannon_bound.md)).
+The C3 and C4 exponents (`2^960`, `2^-960`) are also **withdrawn** for
+generated keys (2026-12-04): `keygen` draws keys from a 256-bit seed, so the
+search space is at most `2^256` (Lean `keygen_image_le`) and Grover over the
+seeds needs `O(2^128)` queries. The precise, conditional C3 statement is in
+[C3](formal_verification/C3/readme.md#precise-statement-q17-2026-12-04).
 
 The first link fails as written. At the level of the full state the
 integration is **not** irreversible: `Integrator.lean` proves that the rounded

@@ -34,6 +34,7 @@ Status legend:
 | K-INC | Kani: harnesses included from `proofs/kani/` | `kelvin-core/src/kani_harnesses.rs` |
 | L-LN | Lean: integer parts of the Lyapunov `ln` estimate | [`proofs/lean/src/KelvinProofs/LyapunovLn.lean`](../../proofs/lean/src/KelvinProofs/LyapunovLn.lean) |
 | L-LNB | Lean: the `ln` estimate never exceeds `ln` | [`proofs/lean/src/KelvinProofs/LnBound.lean`](../../proofs/lean/src/KelvinProofs/LnBound.lean) |
+| L-QSS | Lean: generated keys number at most `2^256`; exponent arithmetic of the C3 query bound (not the quantum bound) | [`proofs/lean/src/KelvinProofs/QuantumSearchSpace.lean`](../../proofs/lean/src/KelvinProofs/QuantumSearchSpace.lean) |
 | K-KDF | Kani: key schedule, extraction framing, Lyapunov arithmetic | `kelvin-kdf/src/schedule.rs`, `extractor.rs`, `lyapunov.rs` |
 | K-AUTH | Kani: authenticated chunk protocol (ideal tag) | `kelvin/src/authenticated.rs` |
 
@@ -125,6 +126,7 @@ constrains, which ones exercise the crate, and the mutation results.
 | [C3/gap1](C3/gap1_ambainis_adversary.md) | Ambainis adversary method | — | Open |
 | [C3/gap2](C3/gap2_quantum_query_lower_bound.md) | Query lower bound | — | Open |
 | [C3/gap3](C3/gap3_c1_c3_link.md) | Link to C1 $\varepsilon$ | — | Open |
+| [C3 precise statement](C3/readme.md#precise-statement-q17-2026-12-04) | Search space of generated keys `≤ 2^256`; query-bound arithmetic | L-QSS | Counting and arithmetic proved; the quantum bound is literature + random-oracle assumption, not checked |
 
 K-CORE contains `verify_c3_step_damping` and
 `verify_c3_two_step_dispersion`. On concrete large denominators they check that
@@ -195,6 +197,7 @@ This section records, gap by gap, what a real proof would still have to supply.
 | Gap | What is missing |
 |-----|-----------------|
 | Ambainis adversary method | A formal quantum query model for the keystream predicate. |
+| Search space | Proved (L-QSS): generated keys are at most `2^256`, so any `√N` bound gives at most `2^128`, not `2^960`. |
 | `Ω(2^{Sk/2})` | Depends on C5 **and** on the predicate having few preimages; with `t` matches the bound is `Ω(√(N/t))`. |
 | Link to C1 `ε` | The C1 bound it linked to is withdrawn. |
 
