@@ -33,6 +33,7 @@ Status legend:
 | K-CORE | Kani: harnesses in the crate | `kelvin-core/src/fixed_math.rs` (`#[cfg(kani)]`) |
 | K-INC | Kani: harnesses included from `proofs/kani/` | `kelvin-core/src/kani_harnesses.rs` |
 | L-LN | Lean: integer parts of the Lyapunov `ln` estimate | [`proofs/lean/src/KelvinProofs/LyapunovLn.lean`](../../proofs/lean/src/KelvinProofs/LyapunovLn.lean) |
+| L-LNB | Lean: the `ln` estimate never exceeds `ln` | [`proofs/lean/src/KelvinProofs/LnBound.lean`](../../proofs/lean/src/KelvinProofs/LnBound.lean) |
 | K-KDF | Kani: key schedule, extraction framing, Lyapunov arithmetic | `kelvin-kdf/src/schedule.rs`, `extractor.rs`, `lyapunov.rs` |
 | K-AUTH | Kani: authenticated chunk protocol (ideal tag) | `kelvin/src/authenticated.rs` |
 
@@ -250,11 +251,12 @@ stated and accepted:
    checking.
 3. **C1 as a conditional theorem** — fix a distribution, then prove the entropy
    bound under stated independence assumptions.
-4. **C2 Padé error** — formalizable against a reference `ln`, but needs a
-   real-analysis library (Mathlib or hand-rolled). Until then:
-   `LyapunovLn.lean` proves the integer parts, and
-   `kelvin-kdf/src/lyapunov_ln_tests.rs` checks the Rust estimate against that
-   model bit for bit and against an 80-digit `ln` on 574 ratios.
+4. **C2 Padé error** — one side is proved (2026-12-03): `LnBound.lean` shows
+   the modelled estimate never exceeds `ln(ratio)`, with `y ≤ ln x` stated on
+   every Taylor partial sum of `exp y` (no Mathlib). `LyapunovLn.lean` proves
+   the integer parts, and `kelvin-kdf/src/lyapunov_ln_tests.rs` ties the Rust
+   code to the model bit for bit. Still open: an upper bound on
+   `ln x − pade(x)` and the Lyapunov spectrum itself.
 5. **C3/C4** — require formalized probability and quantum query games; outside
    what Kani can express.
 

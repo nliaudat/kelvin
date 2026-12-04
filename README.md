@@ -127,7 +127,7 @@ See the [Stream Cipher Security Analysis](documentation/stream_cipher_security.m
 - **Constant-time operations**: Integer-only arithmetic; dudect-bencher (|t| < 5) on 12 primitive-level benches (full pipeline not covered — see COMPLIANCE.md §5)
 - **Memory safety**: `#![forbid(unsafe_code)]` across all crates
 - **Zeroization**: All secret material cleared on drop (verified by runtime read-back test)
-- **Formal verification**: 76 Kani harnesses (arithmetic safety/equivalence, key derivation inputs, framing, loop invariants), 130 Lean theorems (integrator schedule and exact invertibility of the rounded Verlet step, gravity momentum cancellation, key/domain framing, cycle detection, single-operation rounding, the integer parts of the `ln` estimate), Tamarin and ProVerif models of the key schedule and hybrid key derivation, and a CryptoVerif proof of key-schedule key secrecy under PRF assumptions. The C1–C6 security claims about the orbital construction are **not** machine-checked — see [Formal Verification](#formal-verification) section
+- **Formal verification**: 76 Kani harnesses (arithmetic safety/equivalence, key derivation inputs, framing, loop invariants), 167 Lean theorems (integrator schedule and exact invertibility of the rounded Verlet step, gravity momentum cancellation, key/domain framing, cycle detection, single-operation rounding, the Lyapunov `ln` estimate never exceeding `ln`), Tamarin and ProVerif models of the key schedule and hybrid key derivation, and a CryptoVerif proof of key-schedule key secrecy under PRF assumptions. The C1–C6 security claims about the orbital construction are **not** machine-checked — see [Formal Verification](#formal-verification) section
 - **NIST SP 800-90B health tests**: built-in (repetition, adaptive proportion, runs, longest run, Shannon entropy, chi-square, correlation). The official EntropyAssessment tool gives 7.87 bits per byte (IID track) on 10^6 bytes of photon, quantum and secure keystream, the same range as an OS-RNG control. This measures the conditioned SHAKE256/ChaCha20 output, not the entropy of the orbital state, and is not a certification ([record](documentation/nist_ea_2026-12-02.md))
 - **NIST SP 800-22 tests**: 13–15 of 15 statistical tests pass on orbital keystream depending on mode (Random Excursions inapplicable on some 1-MB samples; see `nist_test_anomalies.md`)
 - **Post-quantum identity**: ML-DSA-65 (FIPS 204) signatures + ML-KEM-768 (FIPS 203) key encapsulation
@@ -262,7 +262,7 @@ kelvin analyze --config my-key.json
 
 ## Formal Verification
 
-Kelvin follows Apple's corecrypto blueprint as a *model*, using the Kani Rust Verifier and Lean 4. Only part of it is realised. `docker/run-kani.sh` lists 76 harnesses (64 in `kelvin-core`, 9 in `kelvin-kdf`, 3 in `kelvin`); 46 of them passed together in one full run, and the other 30 passed one at a time (2026-12-02). `proofs/kani/` holds no uncompiled templates. `proofs/lean/check.sh` checks 130 theorems:
+Kelvin follows Apple's corecrypto blueprint as a *model*, using the Kani Rust Verifier and Lean 4. Only part of it is realised. `docker/run-kani.sh` lists 76 harnesses (64 in `kelvin-core`, 9 in `kelvin-kdf`, 3 in `kelvin`); 46 of them passed together in one full run, and the other 30 passed one at a time (2026-12-02). `proofs/kani/` holds no uncompiled templates. `proofs/lean/check.sh` checks 167 theorems:
 
 | Level | Target | Status |
 |-------|--------|--------|

@@ -1,13 +1,14 @@
 # Formal Verification — Kelvin Cryptosystem
 
 > **Status (2026-12-02):**
-> - **Lean:** 130 theorems machine-checked in `proofs/lean` (`check.sh`;
->   self-contained, no Mathlib; 103 primary + 27 legacy adapters). They cover
+> - **Lean:** 167 theorems machine-checked in `proofs/lean` (`check.sh`;
+>   self-contained, no Mathlib; 140 primary + 27 legacy adapters). They cover
 >   integer arithmetic, Verlet scheduling and the exact inverse of the rounded
 >   Verlet step, pairwise momentum, domain framing, Kaplan–Yorke arithmetic,
 >   correctness of a transcription of Floyd cycle detection, which operands one
 >   fixed-point operation merges, when the force factor `G / dist_cubed` fits
->   in Q32.64, and the integer parts of the Lyapunov `ln` estimate.
+>   in Q32.64, and that the Lyapunov `ln` estimate never exceeds `ln`
+>   (`LnBound.lean`; `ln` characterised by the Taylor partial sums of `exp`).
 > - **Kani:** 76 harnesses: 64 compiled into `kelvin-core` (8 in
 >   `fixed_math.rs`, 56 included from `proofs/kani/`), 9 in `kelvin-kdf` and 3 in
 >   `kelvin`. 46 passed together in one full run; the other 30 passed one at a

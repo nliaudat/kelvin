@@ -21,7 +21,7 @@ Status vocabulary:
 
 | # | Item | Status | Evidence |
 |---|------|--------|----------|
-| 1 | C2 — Lyapunov spectrum | **Open** (ln(10) constant fixed; integer parts of the `ln` estimate proved) | `LyapunovLn.lean` models the `ln` estimate (integer parts); `ln_estimate` matches it bit for bit and stays below an 80-digit `ln` on 574 ratios (test, item 1). Padé ≤ ln and the spectrum itself are not proved. |
+| 1 | C2 — Lyapunov spectrum | **Open** (the `ln` estimate is proved never to exceed `ln`; the spectrum is not) | `LyapunovLn.lean` + `LnBound.lean` prove the modelled estimate `k·c + padeRaw ⌊r/10^k⌋ ≤ ln(r)` for every ratio, with `exp` as the limit of its Taylor partial sums (item 1); `ln_estimate` matches the model bit for bit (test). The Lyapunov spectrum itself is not proved. |
 | 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. CryptoVerif proves key secrecy for the key schedule (two epochs, PRF assumptions, item 7), not for the orbital extraction. |
 | 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). Not measured, not proved. |
 | 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. On the full state a Verlet step loses nothing: `Integrator.lean` proves the rounded step exactly invertible, and `verlet_reversal.rs` confirms it on the Rust step. Loss can only occur at the extraction, which is not accounted for. |
@@ -32,7 +32,7 @@ Status vocabulary:
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 130 theorems (103 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 167 theorems (140 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -46,6 +46,7 @@ Self-contained, no Mathlib. 130 theorems (103 primary + 27 legacy adapters), no
 | `FloydCorrectness.lean` | `find_cycle` (transcribed): sound, complete, terminating; finds every cycle on `n` states within `n` steps |
 | `RoundingLoss.lean` | `Div` and `Mul` (modelled): which operands collide; default-`G` division injective for `dist_cubed ≤ 6`; how many divisors up to `U` share a quotient (`divisor_fibre_span`) |
 | `LyapunovLn.lean` | the `ln` estimate of `LyapunovEstimator::estimate`: the Padé term is computed rounding down and never decreases with its argument; `k` divisions by 10 leave exactly `⌊ratio / 10^k⌋` (C2) |
+| `LnBound.lean` | the whole `ln` estimate never exceeds `ln`: Padé `2(X-1)/(X+1) ≤ ln X`, the rounded Padé term, `c ≤ ln 10`, `ln` super-additive, so `k·c + padeRaw ⌊r/10^k⌋ ≤ ln r` (`estimate_lnGe`); `y ≤ ln x` stated as "every Taylor partial sum of `exp y` is `≤ x`" (C2, item 1) |
 | `QuotientRange.lean` | when `G / dist_cubed` fits in `i128`; the default softening does not guarantee it; the `dist_cubed` floor keeps `G / D` and its product with either mass in range when `G * mass` fits (`floor_mul_fits`, open work 9) |
 
 ### Kani (`docker/run-kani.sh`)
@@ -211,6 +212,39 @@ real simulator.
   `kelvin-kdf/src/config.rs` (lines 932 and 949) and five lints in
   `kelvin-kdf/src/orbital_state.rs` (lines 808 to 871). Not fixed here:
   other sessions are working on those files.
+- Proved (2026-12-03, Q15, `proofs/lean/src/KelvinProofs/LnBound.lean`,
+  37 theorems, no Mathlib, `check.sh` passes with 167 theorems): the `ln`
+  estimate never exceeds `ln`.
+  - How `ln` is stated: the Lean library has no reals, so `y ≤ ln x` is the
+    `Rat` proposition `LnGe x y := ∀ N, Σ_{n≤N} yⁿ/n! ≤ x` (every Taylor
+    partial sum of `exp y` is at most `x`). For `y ≥ 0` the partial sums
+    increase to `exp y`, so this is exactly `exp y ≤ x`; that equivalence
+    (the definition of `exp` by its series) is the only step outside Lean.
+    No limit or approximation is used inside the proofs.
+  - `pade_lnGe`: `2(X-1)/(X+1) ≤ ln X` for every rational `X ≥ 1`, from
+    `E_N(2z)(1-z) + z·T_N(2z) ≤ 1+z` (`z = (X-1)/(X+1)`, induction on `N`).
+  - `padeRaw_lnGe`: the term as the code computes it (`padeRaw`, Q32.64,
+    rounded down) satisfies `padeRaw x / 2^64 ≤ ln(x / 2^64)` for every raw
+    `x ≥ 2^64`.
+  - `lnTen_lnGe`: `0x2_4D763776AAA2B05B / 2^64 ≤ ln 10`, from the tail bound
+    `E_N(w) ≤ E_40(w) + T_40(w)` (`2w ≤ 41`) and one exact rational
+    computation checked by the kernel (`decide +kernel`, not `native_decide`).
+    The margin is about `3.6e-19`; the tail term is about `4e-34`.
+  - `lnGe_add`: `u ≤ ln a ∧ v ≤ ln b → u + v ≤ ln(ab)`, via the binomial
+    identity `T_n(u+v) = Σ_i T_i(u)T_{n-i}(v)` and
+    `E_N(u+v) ≤ E_N(u)·E_N(v)`.
+  - `estimate_lnGe`: for every raw ratio `r` and `k` with `⌊r/10^k⌋ ≥ 2^64`,
+    `(k·c + padeRaw ⌊r/10^k⌋) / 2^64 ≤ ln(r / 2^64)`. `loop_keeps_ge_one`
+    shows the Rust loop always stops with `⌊r/10^k⌋ ≥ 2^64` when
+    `r > 2^64` (for `r ≤ 2^64` the code returns 0).
+  - Not covered: the Rust code is tied to the model by the bit-for-bit test
+    above, not by a proof; the Q32.64 additions are modelled as exact (no
+    `i128` overflow: `k ≤ 18`, sum below `45·2^64`); and the Lyapunov
+    spectrum (the rest of C2) is not proved.
+  - Reading taken (Q15 asked for "a real-valued ln bound without Mathlib"):
+    the Taylor-partial-sum characterisation of `exp` was chosen over an
+    `atanh`-series definition of `ln`, because with the latter Padé ≤ ln is
+    true by definition (Padé is its first term) and says nothing.
 
 ### 2. C4 — Keystream indistinguishability
 - Write the game sequence and the two hybrid bounds explicitly.

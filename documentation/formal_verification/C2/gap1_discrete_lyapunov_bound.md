@@ -34,7 +34,11 @@ prove a bound on `Real.log`. Neither theorem existed in the sources.
 
 1. A model of the estimator, including the Padé `ln` and the Q32.64 rounding.
 2. A proved bound on `|ln x − pade(x)|` over the used range, plus a proof that
-   the range is respected.
+   the range is respected. One side is done (2026-12-03):
+   [`LnBound.lean`](../../../proofs/lean/src/KelvinProofs/LnBound.lean) proves
+   `pade(x) ≤ ln x`, and the whole estimate `k·c + pade ≤ ln(ratio)` with the
+   loop keeping `x ≥ 1`; the upper bound on `ln x − pade(x)` (≤ 0.67) is not
+   proved.
 3. A deterministic shadowing argument (not an i.i.d. statistical one) to replace
    the $\sigma/\sqrt S$ term.
 

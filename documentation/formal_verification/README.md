@@ -5,9 +5,10 @@ cryptosystem.
 
 > **Read this first.** No security claim about the orbital construction
 > (C1–C6) is machine-checked. What *is* machine-checked:
-> - 130 Lean theorems: arithmetic, scheduling, framing, cycle detection, the
->   behaviour of single fixed-point operations, and the exact invertibility of
->   the rounded Verlet step on the full state;
+> - 167 Lean theorems: arithmetic, scheduling, framing, cycle detection, the
+>   behaviour of single fixed-point operations, the exact invertibility of
+>   the rounded Verlet step on the full state, and that the Lyapunov `ln`
+>   estimate never exceeds `ln` (not the Lyapunov spectrum);
 > - 76 Kani harnesses over fixed-point arithmetic, model arithmetic, key
 >   derivation inputs, framing and loop invariants;
 > - symbolic models (Tamarin, ProVerif) of the key schedule and the hybrid key
@@ -16,7 +17,7 @@ cryptosystem.
 >
 > Everything else is empirical, an explicit assumption, or open.
 
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-03
 
 ## Status summary
 
@@ -37,7 +38,7 @@ cryptosystem.
 
 ## What Lean checks
 
-130 theorems (103 in these modules, 27 in the entry point and legacy adapters),
+167 theorems (140 in these modules, 27 in the entry point and legacy adapters),
 with no `sorry`, `admit`, `axiom` or `native_decide`. The modules model the Rust
 code; the link between the two is by reading, not a verified refinement.
 
@@ -51,6 +52,7 @@ code; the link between the two is by reading, not a verified refinement.
 | [`PeriodDetection`](../../proofs/lean/src/KelvinProofs/PeriodDetection.lean) | Floyd loop invariants |
 | [`FloydCorrectness`](../../proofs/lean/src/KelvinProofs/FloydCorrectness.lean) | A transcription of `find_cycle` is sound, complete and terminating |
 | [`LyapunovLn`](../../proofs/lean/src/KelvinProofs/LyapunovLn.lean) | The integer parts of the Lyapunov `ln` estimate |
+| [`LnBound`](../../proofs/lean/src/KelvinProofs/LnBound.lean) | The whole `ln` estimate is at most `ln(ratio)` (Padé ≤ ln, `c ≤ ln 10`, super-additivity); `y ≤ ln x` stated on every Taylor partial sum of `exp y` |
 | [`RoundingLoss`](../../proofs/lean/src/KelvinProofs/RoundingLoss.lean) | Which operands one `Div` or `Mul` merges; how many divisors share a quotient, which caps the min-entropy one division removes; losses along a chain of one-input steps add |
 | [`QuotientRange`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) | When `G / dist_cubed` fits in Q32.64; the `dist_cubed` floor keeps the force factor and its products with the masses in range |
 
@@ -58,7 +60,7 @@ code; the link between the two is by reading, not a verified refinement.
 
 | Check | Result |
 |-------|--------|
-| `proofs/lean/check.sh` | passes on `cb4bf29`, 130 theorems, no `sorry`/`admit`/`axiom`/`native_decide` (2026-12-02) |
+| `proofs/lean/check.sh` | passes with `LnBound.lean` (Q15), 167 theorems, no `sorry`/`admit`/`axiom`/`native_decide` (2026-12-03) |
 | Kani, 76 harnesses in `docker/run-kani.sh` | not yet run together. 46 passed in one `--all` run on `8b19158`, Kani 0.68.0 ([record](../../proofs/kani/RESULTS_2026-12-02.md); earlier runs in [`RESULTS_2026-11-25.md`](../../proofs/kani/RESULTS_2026-11-25.md)). The other 30 passed one at a time on 2026-12-02: 27 former templates ([`TODO.md`](../../TODO.md), "Cleanup") and 3 older `kelvin-kdf` harnesses ([`HARNESS_REVIEW.md`](HARNESS_REVIEW.md)) |
 | `docker/build-multiarch.sh` | builds pass on x86_64, aarch64, riscv64, wasm32 and s390x; pinned-hash determinism tests pass on all four executable targets, and the golden hash matches on big-endian s390x ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |
 | ProVerif, `formal/proverif/kelvin_{key_schedule,hybrid_keys}.pv` | all secrecy and independence queries true; reachability and state-compromise traces found as expected ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |

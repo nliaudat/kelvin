@@ -67,6 +67,7 @@ docs are real.
 | `src/KelvinProofs/PeriodDetection.lean` | Floyd loop invariants |
 | `src/KelvinProofs/FloydCorrectness.lean` | Correctness of a transcription of `find_cycle` |
 | `src/KelvinProofs/LyapunovLn.lean` | The `ln` estimate of the Lyapunov estimator: rounding, monotonicity, the division loop |
+| `src/KelvinProofs/LnBound.lean` | The whole `ln` estimate never exceeds `ln` (Padé, `c ≤ ln 10`, super-additivity) |
 | `src/KelvinProofs/RoundingLoss.lean` | Which operands one `Div` or `Mul` merges; how many divisors share a quotient |
 | `src/KelvinProofs/QuotientRange.lean` | When `G / dist_cubed` fits in Q32.64 |
 | `src/fixed_point/FixedPoint.lean` | Legacy adapter: bounds, division, sqrt postcondition |
@@ -76,7 +77,7 @@ docs are real.
 | `src/entropy_extraction/Shake256Extraction.lean` | Legacy adapter: framing, conditional separation |
 | `src/key_schedule/HKDFDerivation.lean` | Legacy adapter: info-string injectivity |
 
-130 theorems in total: 103 in the primary modules, 27 in the entry point and the
+167 theorems in total: 140 in the primary modules, 27 in the entry point and the
 legacy adapters.
 
 ## What is proved
@@ -119,6 +120,15 @@ These are facts about the integer model, and each one is checked by the kernel:
   `compute_accelerations` now puts on `dist_cubed`, `(G·m >> 63) + 1` with `m`
   the heavier mass (at least 1.0), keeps `G / D` and its product with either
   mass in range whenever `G·m` fits (`floor_mul_fits`).
+- **`LyapunovLn`** — the Padé term is computed rounding down and never
+  decreases with its argument; `k` divisions by 10 leave `⌊ratio / 10^k⌋`.
+- **`LnBound`** — the `ln` estimate never exceeds `ln`: for every raw ratio
+  `r` and `k` with `⌊r/10^k⌋ ≥ 2^64`,
+  `(k·c + padeRaw ⌊r/10^k⌋) / 2^64 ≤ ln(r / 2^64)` (`estimate_lnGe`), from
+  `2(X-1)/(X+1) ≤ ln X`, `c ≤ ln 10` and `u ≤ ln a ∧ v ≤ ln b → u+v ≤ ln ab`.
+  With no reals, `y ≤ ln x` is stated as "every Taylor partial sum of
+  `exp y` is at most `x`" (`LnGe`); reading that as `exp y ≤ x` uses the
+  definition of `exp` by its series, the one step not in Lean.
 - **`LyapunovExponents` (legacy)** — the Kaplan–Yorke dimension `j + S/g` is at
   least `j` and non-negative when `S ≥ 0` and `g > 0`. Nothing about the
   measured exponent.
