@@ -23,7 +23,7 @@ Status vocabulary:
 |---|------|--------|----------|
 | 1 | C2 — Lyapunov spectrum | **Open** (the `ln` estimate is proved never to exceed `ln`; the spectrum is not) | `LyapunovLn.lean` + `LnBound.lean` prove the modelled estimate `k·c + padeRaw ⌊r/10^k⌋ ≤ ln(r)` for every ratio, with `exp` as the limit of its Taylor partial sums (item 1); `ln_estimate` matches the model bit for bit (test). The Lyapunov spectrum itself is not proved. |
 | 2 | C4 — Keystream bound | **Open** (conditional CryptoVerif result) | `Adv ≤ negl(n) + 2^-128` is not proved. CryptoVerif proves key secrecy for the key schedule (two epochs, PRF assumptions) and, with SHAKE256 as a random oracle, secrecy of the extracted seed, the first key and a keystream block up to `8·qH/\|config\|` (+`2·Pf`), assuming a uniform configuration and `Φ^t` a bijection (item 7). The configuration's min-entropy, which this bound depends on, is not established. |
-| 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/security/side_channel_audit_2026-11-29.md)). dudect fixed-vs-random-key measurement, 2 runs × 10^5 measurements per path, pinned to logical CPUs 4–7, nothing else running ([results](documentation/evidence/constant_time_2026-12-04.md)): ChaCha20-Poly1305, Quantum and Photon decrypt \|t\| ≤ 2.75 in both runs; Photon encrypt inconclusive (t = 5.74, then 2.90). Not proved constant-time (item 3). |
+| 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/security/side_channel_audit_2026-11-29.md)). dudect fixed-vs-random-key measurement, 2 runs × 10^5 measurements per path, pinned to logical CPUs 4–7, nothing else running ([results](documentation/verification/evidence/constant_time_2026-12-04.md)): ChaCha20-Poly1305, Quantum and Photon decrypt \|t\| ≤ 2.75 in both runs; Photon encrypt inconclusive (t = 5.74, then 2.90). Not proved constant-time (item 3). |
 | 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. On the full state a Verlet step loses nothing: `Integrator.lean` proves the rounded step exactly invertible, and `verlet_reversal.rs` confirms it on the Rust step. Loss can only occur at the extraction, which is not accounted for. |
 | 5 | C3 — Quantum reduction | **Open** (stated precisely; `Ω(2^960)` withdrawn for generated keys) | A quantum query bound in the random-oracle model over the `≤ 2^256` seeds `keygen` draws from: `Θ(2^128)` queries, not `Ω(2^960)`. `QuantumSearchSpace.lean` proves the counting and exponent arithmetic; the bound itself (BBBV/Zalka) and the random-oracle and few-preimage hypotheses are not checked (item 5). |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 10^7 steps on four 3-body configurations, 2026-12-02; an observation, not proved). |
@@ -301,7 +301,7 @@ real simulator.
   of the encrypt/decrypt paths. It found no place there that needs an additional
   `subtle` primitive. Dependencies, parsing, CLI and bindings were not covered.
 - Done (Q6, S1 2026-12-04): dudect fixed-vs-random-key measurement of
-  encrypt/decrypt, [results](documentation/evidence/constant_time_2026-12-04.md), bench
+  encrypt/decrypt, [results](documentation/verification/evidence/constant_time_2026-12-04.md), bench
   `tests/constant_time_bench/src/encrypt_decrypt.rs`
   (`constant_time_bench --filter bench_ct_`).
   - Paths: `ChaChaStream` (the cipher `Kelvin::encrypt`/`decrypt` use after the
@@ -334,7 +334,7 @@ real simulator.
     core with turbo off for Photon; AES-GCM, Prism/Split/Flare/Chaos/streaming;
     failing tag checks; ctgrind on the machine code.
 - Done (2026-12-02): NIST SP 800-90B `ea_iid` / `ea_non_iid` (official tool,
-  Docker) on 1,000,000 bytes of keystream per mode, `documentation/evidence/nist_ea_2026-12-02.md`.
+  Docker) on 1,000,000 bytes of keystream per mode, `documentation/verification/evidence/nist_ea_2026-12-02.md`.
   IID min-entropy 7.865 (photon), 7.874 (quantum), 7.878 (secure) bits per byte;
   non-IID 7.315 / 7.126 / 7.250. All IID tests pass. An OS-random control gives
   7.882 / 7.276, so the values are in the control's range. One key per mode.
@@ -447,7 +447,7 @@ real simulator.
   default softening. All four: **no period found within 10,000,000 steps**
   (the hare ran 2x10^7). This is an observation, not a proof: a period longer
   than 10^7 steps, or none within what a 128-bit-per-field state allows, is not
-  excluded. Details in `documentation/evidence/period_observed_2026-12-02.md`.
+  excluded. Details in `documentation/verification/evidence/period_observed_2026-12-02.md`.
 
 ### 7. Protocol-level proofs (tooling in place)
 - Images: `docker/docker-compose.formal.yml` (ProVerif, Tamarin, CryptoVerif,

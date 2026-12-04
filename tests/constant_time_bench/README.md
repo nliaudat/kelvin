@@ -38,7 +38,7 @@ cargo run -p constant_time_bench -- --continuous mul
 | `bench_simulate` | Full simulation timing across inputs |
 | `bench_extract_seed` | Seed extraction timing across inputs |
 | `bench_key_schedule` | Key schedule timing across inputs |
-| `bench_ct_{chacha,photon,quantum}_{encrypt,decrypt}` | Encrypt/decrypt, fixed key vs. random key (Q6); results in [constant_time_2026-12-04.md](../../documentation/evidence/constant_time_2026-12-04.md) |
+| `bench_ct_{chacha,photon,quantum}_{encrypt,decrypt}` | Encrypt/decrypt, fixed key vs. random key (Q6); results in [constant_time_2026-12-04.md](../../documentation/verification/evidence/constant_time_2026-12-04.md) |
 
 ```bash
 # Encrypt/decrypt only, pinned to logical CPUs 4-7 (Windows cmd)

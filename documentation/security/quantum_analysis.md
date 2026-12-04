@@ -113,7 +113,7 @@ kelvin analyze --config key.json
 This performs a single-bit perturbation analysis on the orbital initial conditions and confirms that the resulting **Post-Quantum identity** (ML-KEM) undergoes a full avalanche (>110 bits changed out of 256).
 
 ### 3.2 Entropy Audit
-Large-scale entropy audits have confirmed that the generator produces uniformly distributed seeds across the full 2048-byte SHAKE256 pool. See the [Entropy Report](../evidence/entropy_report.md) for more details.
+Large-scale entropy audits have confirmed that the generator produces uniformly distributed seeds across the full 2048-byte SHAKE256 pool. See the [Entropy Report](../verification/evidence/entropy_report.md) for more details.
 
 ### 3.3 Bodyguard Validation Coverage
 The Bodyguard checks are verified by unit tests covering:

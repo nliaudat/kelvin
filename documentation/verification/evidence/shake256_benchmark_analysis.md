@@ -80,7 +80,7 @@ python scripts/bench.py 1 --level paranoid --in-memory
 ```
 
 This runs all 4 modes (secure, chaos, photon, quantum) in-memory, bypassing
-file I/O entirely. Results are written to `documentation/evidence/bench_1gb.md`.
+file I/O entirely. Results are written to `documentation/verification/evidence/bench_1gb.md`.
 
 ### File-based benchmark (original)
 

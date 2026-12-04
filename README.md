@@ -124,11 +124,11 @@ See the [Stream Cipher Security Analysis](documentation/security/stream_cipher_s
 - **Deterministic KDF**: Same (config, nonce) → same keystream. Tested, not proved: 18 pinned-hash determinism tests pass on x86_64 and, under QEMU, on aarch64, riscv64 and big-endian s390x, and the Flare and Quantum known-answer tests pass on i686 and aarch64 (one Rust toolchain, 2026-12-02)
 - **Chaotic divergence**: Lyapunov exponent λ ≈ 0.7/yr (positive → chaotic regime; pre-`ln(10)`-fix literature quotes 0.693)
 - **Key derivation chaining** (labeled "forward secrecy"): BLAKE3 reseeding prevents past key recovery from future state, but this is NOT Perfect Forward Secrecy — if the orbital config is compromised, all past and future keys can be recomputed. True PFS would require ephemeral key material.
-- **Constant-time operations**: Integer-only arithmetic; dudect-bencher (|t| < 5) on 12 primitive-level benches, plus a fixed-vs-random-key run on the ChaCha20-Poly1305, Quantum and Photon encrypt/decrypt paths (2026-12-04: no key-dependent timing detected at 10^5 measurements, except Photon encrypt, which was inconclusive; a measurement, not a proof — see [constant_time_2026-12-04.md](documentation/evidence/constant_time_2026-12-04.md) and COMPLIANCE.md §5)
+- **Constant-time operations**: Integer-only arithmetic; dudect-bencher (|t| < 5) on 12 primitive-level benches, plus a fixed-vs-random-key run on the ChaCha20-Poly1305, Quantum and Photon encrypt/decrypt paths (2026-12-04: no key-dependent timing detected at 10^5 measurements, except Photon encrypt, which was inconclusive; a measurement, not a proof — see [constant_time_2026-12-04.md](documentation/verification/evidence/constant_time_2026-12-04.md) and COMPLIANCE.md §5)
 - **Memory safety**: `#![forbid(unsafe_code)]` across all crates
 - **Zeroization**: All secret material cleared on drop (verified by runtime read-back test)
 - **Formal verification**: 84 Kani harnesses, all passing in one run (arithmetic safety/equivalence, force-factor and acceleration-divisor arithmetic, key derivation inputs, framing, loop invariants), 182 Lean theorems (integrator schedule and exact invertibility of the rounded Verlet step, no `i128` overflow in the acceleration sum, gravity momentum cancellation, key/domain framing, cycle detection, single-operation rounding, the Lyapunov `ln` estimate never exceeding `ln`, the counting behind C3), Tamarin and ProVerif models of the key schedule and hybrid key derivation, and CryptoVerif proofs of key-schedule key secrecy under PRF assumptions and, conditionally (SHAKE256 as a random oracle, uniform configuration), of the extraction step. The C1–C6 security claims about the orbital construction are **not** machine-checked — see [Formal Verification](#formal-verification) section
-- **NIST SP 800-90B health tests**: built-in (repetition, adaptive proportion, runs, longest run, Shannon entropy, chi-square, correlation). The official EntropyAssessment tool gives 7.87 bits per byte (IID track) on 10^6 bytes of photon, quantum and secure keystream, the same range as an OS-RNG control. This measures the conditioned SHAKE256/ChaCha20 output, not the entropy of the orbital state, and is not a certification ([record](documentation/evidence/nist_ea_2026-12-02.md))
+- **NIST SP 800-90B health tests**: built-in (repetition, adaptive proportion, runs, longest run, Shannon entropy, chi-square, correlation). The official EntropyAssessment tool gives 7.87 bits per byte (IID track) on 10^6 bytes of photon, quantum and secure keystream, the same range as an OS-RNG control. This measures the conditioned SHAKE256/ChaCha20 output, not the entropy of the orbital state, and is not a certification ([record](documentation/verification/evidence/nist_ea_2026-12-02.md))
 - **NIST SP 800-22 tests**: 13–15 of 15 statistical tests pass on orbital keystream depending on mode (Random Excursions inapplicable on some 1-MB samples; see `nist_test_anomalies.md`)
 - **Post-quantum identity**: ML-DSA-65 (FIPS 204) signatures + ML-KEM-768 (FIPS 203) key encapsulation
 - **⚠️ Reseeding note**: The SHAKE256 reseeding is a deterministic transformation — it cannot break finite-precision periodicity in the orbital simulation. See [Finite Precision Analysis](documentation/concept/proof_of_concept.md#48-finite-precision-periodicity-analysis-cang-et-al-2021--unsolved-concern).
@@ -258,7 +258,7 @@ kelvin analyze --config my-key.json
 | Setup + Keygen (8 bodies, 1M steps) | ~1.1s | — |
 | Setup + Keygen (8 bodies, 10M steps) | ~12.5s | — |
 
-> **Note:** All crypto throughput is measured on an AMD Ryzen 5 5600 with 1 GB buffers (in-memory, no file I/O). For 1 MiB buffers (smaller/fresh data), throughput is lower (e.g., KelvinQuantum H: 438 MB/s) — see [Comparative Benchmarks](documentation/evidence/bench_comparative.md). File-based benchmarks are bottlenecked by disk I/O (~48 MB/s) regardless of mode. See the [SHAKE256 Benchmark Analysis](documentation/evidence/shake256_benchmark_analysis.md) for details.
+> **Note:** All crypto throughput is measured on an AMD Ryzen 5 5600 with 1 GB buffers (in-memory, no file I/O). For 1 MiB buffers (smaller/fresh data), throughput is lower (e.g., KelvinQuantum H: 438 MB/s) — see [Comparative Benchmarks](documentation/verification/evidence/bench_comparative.md). File-based benchmarks are bottlenecked by disk I/O (~48 MB/s) regardless of mode. See the [SHAKE256 Benchmark Analysis](documentation/verification/evidence/shake256_benchmark_analysis.md) for details.
 
 ## Formal Verification
 
@@ -302,12 +302,12 @@ See the [documentation map](documentation/README.md), the [verification status](
 - [Project History](documentation/history/project_history.md) — Development timeline and milestones
 
 ### Performance & Benchmarks
-- [SHAKE256 Benchmark Analysis](documentation/evidence/shake256_benchmark_analysis.md) — Detailed throughput breakdown (in-memory vs I/O-bound)
-- [Comparative Benchmarks](documentation/evidence/bench_comparative.md) — Kelvin vs AES-256-GCM vs ChaCha20-Poly1305
-- [1 GB Benchmark Report](documentation/evidence/bench_1gb.md) — File-based 1 GB encryption tests
-- [Entropy Analysis Report](documentation/evidence/entropy_report.md) — NIST SP 800-90B statistical results
-- [NIST SP 800-90B Report](documentation/evidence/nist_800_90b_report.md) — Formal NIST validation tooling
-- [NIST Test Anomalies](documentation/evidence/nist_test_anomalies.md) — Edge cases and known limitations
+- [SHAKE256 Benchmark Analysis](documentation/verification/evidence/shake256_benchmark_analysis.md) — Detailed throughput breakdown (in-memory vs I/O-bound)
+- [Comparative Benchmarks](documentation/verification/evidence/bench_comparative.md) — Kelvin vs AES-256-GCM vs ChaCha20-Poly1305
+- [1 GB Benchmark Report](documentation/verification/evidence/bench_1gb.md) — File-based 1 GB encryption tests
+- [Entropy Analysis Report](documentation/verification/evidence/entropy_report.md) — NIST SP 800-90B statistical results
+- [NIST SP 800-90B Report](documentation/verification/evidence/nist_800_90b_report.md) — Formal NIST validation tooling
+- [NIST Test Anomalies](documentation/verification/evidence/nist_test_anomalies.md) — Edge cases and known limitations
 
 ### Research & Theory
 - [Proof of Concept](documentation/concept/proof_of_concept.md) — Test results and benchmarks

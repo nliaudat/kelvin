@@ -3,7 +3,7 @@
 Generate a human-readable Markdown report from criterion benchmark JSON data.
 
 Reads the latest results from target/criterion/ and writes
-documentation/evidence/bench_comparative.md
+documentation/verification/evidence/bench_comparative.md
 
 Usage:
     python scripts/bench_report.py          (after running cargo bench -p comparative-bench)

@@ -77,7 +77,7 @@ This means the 2048-byte seed is the **sole bridge** between the physical simula
 The robustness of this extraction process has been verified through large-scale statistical testing:
 - **Collision Resistance**: Analysis of 1,000 unique configurations showed zero collisions in the derived seeds.
 - **Sensitivity**: Even minimal changes to the Sun mass ($\pm 25\%$) result in complete avalanche across the 2048-byte entropy pool.
-- **Detailed Findings**: See the [Entropy Analysis Report](../evidence/entropy_report.md) for full statistical data.
+- **Detailed Findings**: See the [Entropy Analysis Report](../verification/evidence/entropy_report.md) for full statistical data.
 
 ---
 *Last Updated: 2026-05-18*

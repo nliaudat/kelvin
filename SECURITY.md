@@ -56,7 +56,7 @@ configurations below the measured chaos horizon are rejected at init.
 - **Testing**: NIST SP 800-90B health tests check the keystream; the official
   EntropyAssessment tool gives 7.87 bits per byte (IID track) on 10^6 bytes of
   conditioned keystream per mode, like an OS-RNG control
-  ([record](documentation/evidence/nist_ea_2026-12-02.md)). This says nothing about the
+  ([record](documentation/verification/evidence/nist_ea_2026-12-02.md)). This says nothing about the
   min-entropy of the orbital state, which is what this assumption is about.
 - **Not a source of one-wayness**: the rounded Verlet step is exactly
   invertible on the full state (Lean `Integrator.lean`, Rust

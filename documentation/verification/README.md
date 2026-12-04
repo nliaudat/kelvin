@@ -77,8 +77,8 @@ code; the link between the two is by reading, not a verified refinement.
 | Known-answer tests, `docker/build-multiarch.sh --kat` | Flare and Quantum outputs on i686 (native and QEMU) and aarch64 (QEMU) match the pinned x86_64 values ([`TODO.md`](../../TODO.md), items 10 and 11) |
 | `kelvin-core/tests/verlet_reversal.rs` | the inverse step of `Integrator.lean` undoes the Rust `verlet_step` bit for bit on 12,000 steps; velocity-flip reversal returns to the start after 10^4 and 10^6 steps (TODO items 4 and 12) |
 | `kelvin-kdf/src/lyapunov_ln_tests.rs` | `ln_estimate` equals the `LyapunovLn.lean` closed form bit for bit, and never exceeds an 80-digit `ln` on 574 reference ratios (TODO item 1) |
-| NIST SP 800-90B EntropyAssessment, photon / quantum / secure | IID track, 7.865–7.878 bits per byte on 10^6 bytes, same range as an OS-RNG control. Measures the SHAKE256/ChaCha20 output, not the entropy of the orbital state ([record](../evidence/nist_ea_2026-12-02.md)) |
-| Floyd, `period_observed.rs` (ignored test) | no period within 10^7 steps on four 3-body configurations. An observation, not a proof of a long period ([record](../evidence/period_observed_2026-12-02.md)) |
+| NIST SP 800-90B EntropyAssessment, photon / quantum / secure | IID track, 7.865–7.878 bits per byte on 10^6 bytes, same range as an OS-RNG control. Measures the SHAKE256/ChaCha20 output, not the entropy of the orbital state ([record](evidence/nist_ea_2026-12-02.md)) |
+| Floyd, `period_observed.rs` (ignored test) | no period within 10^7 steps on four 3-body configurations. An observation, not a proof of a long period ([record](evidence/period_observed_2026-12-02.md)) |
 
 ## Findings (2026-11-29)
 

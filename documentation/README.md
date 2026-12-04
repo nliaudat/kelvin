@@ -9,8 +9,8 @@ only the files GitHub expects: [README](../README.md), [SECURITY](../SECURITY.md
 |---|---|
 | **How it works** (n-body idea, Q32.64, modes, key schedule, usage) | [concept/](concept/) |
 | **What is claimed and what is assumed** (assumptions, stream-cipher security, quantum, side channels) | [security/](security/), [../THREAT_MODEL.md](../THREAT_MODEL.md) |
-| **What is proved** (Lean, Kani, protocol models, claims C1 to C6) | [verification/STATUS.md](verification/STATUS.md), then [verification/README.md](verification/README.md) |
-| **What was measured** (NIST tests, entropy, fuzzing, benchmarks, constant time) | [evidence/](evidence/) |
+| **What is proved and measured** (Lean, Kani, protocol models, claims C1 to C6, NIST, fuzzing, timing) | [verification/STATUS.md](verification/STATUS.md), then [verification/README.md](verification/README.md) |
+| **Measurements only** (NIST tests, entropy, benchmarks, constant time) | [verification/evidence/](verification/evidence/) |
 | **Novelty and patent review** | [patent/](patent/) |
 | **How the project got here** (plans, progress reports, adversarial critiques) | [history/](history/) |
 | **Where did a file go?** | [MOVED.md](MOVED.md) |
@@ -35,15 +35,15 @@ only the files GitHub expects: [README](../README.md), [SECURITY](../SECURITY.md
 - [PROOF_INDEX.md](verification/PROOF_INDEX.md): every gap, one row each; [C1](verification/C1/readme.md) to [C5](verification/C5/readme.md)
 - [Kani results](verification/kani_results.md), [harness review](verification/HARNESS_REVIEW.md), [code verification](verification/code_verification.md)
 
-## Evidence
+## Evidence (inside verification)
 
-[NIST 800-90B](evidence/nist_800_90b_report.md), [NIST EA](evidence/nist_ea_2026-12-02.md), [test anomalies](evidence/nist_test_anomalies.md),
-[entropy](evidence/entropy_report.md), [period observation](evidence/period_observed_2026-12-02.md),
-[constant time](evidence/constant_time_2026-12-04.md), [benchmarks](evidence/bench_comparative.md), [1 GB](evidence/bench_1gb.md), [SHAKE256](evidence/shake256_benchmark_analysis.md)
+[NIST 800-90B](verification/evidence/nist_800_90b_report.md), [NIST EA](verification/evidence/nist_ea_2026-12-02.md), [test anomalies](verification/evidence/nist_test_anomalies.md),
+[entropy](verification/evidence/entropy_report.md), [period observation](verification/evidence/period_observed_2026-12-02.md),
+[constant time](verification/evidence/constant_time_2026-12-04.md), [benchmarks](verification/evidence/bench_comparative.md), [1 GB](verification/evidence/bench_1gb.md), [SHAKE256](verification/evidence/shake256_benchmark_analysis.md)
 
 ## Keeping it clean
 
 - A number that changes (harnesses, theorems) lives only in `verification/STATUS.md`. Run `bash documentation/gen_status.sh` after adding a harness or a theorem.
 - Run `python3 documentation/check_docs.py` before pushing: it fails on a broken link or a count that disagrees with `STATUS.md`.
-- Dated measurement reports go to `evidence/` and keep their date in the file name; the live docs link to them and do not copy their numbers.
+- Dated measurement reports go to `verification/evidence/` and keep their date in the file name; the live docs link to them and do not copy their numbers.
 - Plans and reports that describe the past go to `history/`.
