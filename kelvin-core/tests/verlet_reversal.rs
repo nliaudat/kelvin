@@ -84,10 +84,10 @@ fn random_config(r: &mut Rng, n: usize, close: bool) -> Vec<OrbitalBody> {
 }
 
 /// Returns (steps checked, configurations cut short by an overflow panic).
-/// With overflow checks on (debug), a close encounter can overflow the `i128`
-/// acceleration sum in `compute_accelerations` (see TODO item 9); that
-/// trajectory is then abandoned and counted. In release `+`/`-` wrap, which the
-/// Lean model covers (a wrapping add is undone by a wrapping subtract).
+/// With overflow checks on (debug), an overflow panic abandons the trajectory
+/// and is counted; since Q11 none is expected (TODO item 9). In release `+`/`-`
+/// would wrap, which the Lean model covers (a wrapping add is undone by a
+/// wrapping subtract).
 fn check_inverse(seed: u64, configs: usize, close: bool, steps: usize) -> (usize, usize) {
     use std::panic::{catch_unwind, AssertUnwindSafe};
     let mut r = Rng(seed);
@@ -129,11 +129,11 @@ fn unstep_inverts_verlet_step_random() {
 
 #[test]
 fn unstep_inverts_verlet_step_close_encounters() {
+    // Before Q11 (2026-12-03) 2 of these 300 trajectories overflowed in a
+    // debug build (TODO item 9); `compute_accelerations` now gives far pairs
+    // no force and bounds each pair, so every build completes all steps.
     let (checked, aborted) = check_inverse(0x434C_4F53, 300, true, 20);
-    assert!(checked > 1000, "too few steps checked: {checked}");
-    #[cfg(not(debug_assertions))]
     assert_eq!((checked, aborted), (6000, 0));
-    let _ = aborted;
 }
 
 fn flip(b: &mut [OrbitalBody]) {

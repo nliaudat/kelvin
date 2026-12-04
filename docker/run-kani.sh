@@ -2,8 +2,9 @@
 # =============================================================================
 # run-kani.sh — Run Kani proofs inside Docker container
 #
-# Runs 82 harnesses:
+# Runs 84 harnesses:
 #   - 8 integrated in kelvin-core/src/fixed_math.rs under #[cfg(kani)]
+#   - 2 in kelvin-core/src/integrator.rs (Q11: divisor selection, mul_mag)
 #   - 29 in proofs/kani/*.rs, included by kelvin-core/src/kani_harnesses.rs
 #   - 27 in proofs/kani/{acceleration_proofs,fixed_equivalence,integrator_proofs,
 #     vec3_proofs}.rs (former templates, integrated 2026-12-02)
@@ -291,6 +292,8 @@ run_proofs() {
         "verify_center_of_mass_two_equal_bodies:centre of mass of two equal bodies is their midpoint"
         "verify_compute_accelerations_newton_third_law:equal and opposite accelerations (momentum form)"
         "verify_compute_accelerations_single_body_zero:integrator: lone body, zero acceleration"
+        "verify_select_divisor:Q11 divisor selection (far mask, saturation, max of floors)"
+        "verify_mul_mag_matches_fixed_mul_narrow:Q11 mul_mag equals Fixed::mul (one factor < 2^16)"
         "verify_compute_accelerations_two_body_equal_mass:two equal masses: equal and opposite accelerations"
         "verify_euler_step_conserves_momentum:Euler step conserves momentum"
         "verify_verlet_step_conserves_momentum:Verlet step conserves momentum"
@@ -430,6 +433,8 @@ list_harnesses() {
         verify_center_of_mass_two_equal_bodies \
         verify_compute_accelerations_newton_third_law \
         verify_compute_accelerations_single_body_zero \
+        verify_select_divisor \
+        verify_mul_mag_matches_fixed_mul_narrow \
         verify_compute_accelerations_two_body_equal_mass \
         verify_euler_step_conserves_momentum \
         verify_verlet_step_conserves_momentum \

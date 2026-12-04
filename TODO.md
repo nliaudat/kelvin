@@ -555,6 +555,65 @@ real simulator.
   builds wrap instead, so the release run completes all 6,000 steps and the
   step stays exactly invertible (wrapping add/sub cancel), but the physics there
   is wrong. Not fixed; no pinned value changed.
+- Fixed (2026-12-04, Q11, S1). **Cause:** not the close pair itself. In both
+  trajectories an earlier close encounter had ejected a body to about 2^21 AU;
+  after the drift the `dist_sq * dist` of its pairs wrapped (`dist_cubed` above
+  2^63 AU^3), the wrapped value met the floor, and a pair millions of AU apart
+  received the largest possible force, which overflowed the sum. The floor also
+  never bounded `dx * (G/D * m)` nor the sum over pairs. **Change**
+  (`kelvin-core/src/integrator.rs`, `compute_accelerations`, `mul_mag`,
+  `select_divisor`):
+  - *far pairs get no force*: if `r_j - r_i`, a squared component, the squared
+    length plus `eps^2`, or `dist_cubed` does not fit in `i128` (default
+    softening: separation of about 2^21 AU or more), the pair contributes 0.
+    The true acceleration there is below about 2^-30 AU/yr^2 for the default G
+    and masses up to 100. This is a stated cut-off, not a silent saturation;
+  - *per-pair budget*: the divisor is the largest of `dist_cubed`, the old floor
+    `G*H/2^63 + 1`, and `G*H*|dx|_max / 2^(62-k) + 1` with `2^k > n - 1`
+    (saturated to `i128::MAX` if the product overflows). Each component of one
+    pair's acceleration is then below `2^(127-k)` raw and the sum of `n - 1` of
+    them below `2^127`. The new term only binds when one pair would exceed
+    about `2^(62-k)` AU/yr^2; with the default softening and masses up to 100 a
+    pair stays below 2^47 AU/yr^2 (`close_pair_acceleration_scale`). Proved for
+    up to 2^28 bodies (`debug_assert` above that).
+  - **Which outputs change:** only inputs where the former code overflowed
+    somewhere (wrapped in release, panicked in debug) or where the new term
+    binds. `tests/accel_overflow.rs` compares against the former code with
+    every operation checked: identical on every input where it fits (45,000
+    random configurations, close/ordinary/far/near-`i128`-limit positions,
+    masses to 2^10 and to 100, two softenings).
+  - Deterministic, no floats, selection by masks and `max` (no new
+    data-dependent branch in the source; assembly not re-inspected).
+  - **Regression tests:** `accel_overflow.rs::former_overflow_trajectories_step_without_panic`
+    (the two failing states, one step before the panic, then 50 steps);
+    `verlet_reversal.rs::unstep_inverts_verlet_step_close_encounters` now
+    requires all 6,000 steps with 0 aborted in debug as well as release;
+    `extreme_inputs_do_not_overflow` (100 coincident bodies, positions at
+    `i128::MIN/MAX`, heaviest mass `validate` accepts, softening up to
+    `i128::MAX`); unit tests `mul_mag_matches_checked_mul` (200,000 random
+    pairs + boundaries) and `select_divisor_cases`.
+  - **Lean** (`QuotientRange.lean`, 7 new theorems, suite 182 after rebasing on Q8/Q15/Q17):
+    `lt_of_sq_fits` (a component whose square fits is < 2^96), `budget_of_floor`,
+    `budget_of_saturated`, `pair_accel_le` (one pair < 2^(s+65)),
+    `sum_natAbs_le`, `sum_natAbs_lt` (fewer than 2^k terms < 2^(127-k) sum to
+    < 2^127, so every partial sum fits), `accel_component_fits` (combines them
+    with `floor_mul_fits` for the divisor the Rust code computes). Not modelled:
+    the far-pair detection itself (tested), and that signed `Fixed::mul` has
+    magnitude `mulMag` (by reading, as before).
+  - **Kani** (2 new harnesses in `integrator.rs`, added to `run-kani.sh`, now
+    84 with Q8): `verify_select_divisor` (all `dist_cubed, floor < 2^127`, any `gmx`,
+    overflow flag, `far`, shifts 34..61: divisor in `1..=i128::MAX`, equal to
+    `i128::MAX` when far or saturated, else exactly the max of the three terms)
+    SUCCESSFUL, 79 checks, 0.7 s; `verify_mul_mag_matches_fixed_mul_narrow`
+    (`a < 2^127`, `b < 2^16`: `mul_mag` equals `Fixed::mul`) SUCCESSFUL, 24
+    checks, 124 s. Full-width `mul_mag` is not Kani-checked (128x128 multiplier
+    equivalence; see Q8's 35 h run): covered by the random unit test only.
+    Q8's `check_pair` harnesses state the pre-Q11 divisor `max(dist_cubed,
+    floor)`; they still apply because the Q11 divisor is at least that (a
+    larger divisor only shrinks `G / D`).
+  - Reading taken for "extend the floor or another rule you justify": the far
+    cut-off is the rule for pairs whose separation does not fit; the budget
+    term is the extended floor. No pinned test value changed.
 
 - Kani (Q8, 2026-12-04, Kani 0.68.0, one harness per container, 30 min
   limit). This ties the Rust code to the Lean model for the narrow cases
