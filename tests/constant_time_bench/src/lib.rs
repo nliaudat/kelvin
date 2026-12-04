@@ -31,6 +31,7 @@
 //!   — Foundational paper on timing side-channel attacks.
 
 pub mod acceleration;
+pub mod encrypt_decrypt;
 pub mod euler_step;
 pub mod extract_seed;
 pub mod fixed_div;

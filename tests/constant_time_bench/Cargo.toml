@@ -13,3 +13,4 @@ path = "src/main.rs"
 dudect-bencher = "0.7"
 kelvin-core = { path = "../../kelvin-core" }
 kelvin-kdf = { path = "../../kelvin-kdf" }
+kelvin = { path = "../../kelvin" }

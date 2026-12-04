@@ -26,6 +26,10 @@
 //! ```
 
 use constant_time_bench::acceleration::bench_compute_accelerations;
+use constant_time_bench::encrypt_decrypt::{
+    bench_ct_chacha_decrypt, bench_ct_chacha_encrypt, bench_ct_photon_decrypt,
+    bench_ct_photon_encrypt, bench_ct_quantum_decrypt, bench_ct_quantum_encrypt,
+};
 use constant_time_bench::euler_step::bench_euler_step;
 use constant_time_bench::extract_seed::bench_extract_seed;
 use constant_time_bench::fixed_div::{bench_fixed_div_magnitude, bench_fixed_div_sign};
@@ -49,5 +53,11 @@ dudect_bencher::ctbench_main!(
     bench_euler_step,
     bench_simulate,
     bench_extract_seed,
-    bench_key_schedule
+    bench_key_schedule,
+    bench_ct_chacha_encrypt,
+    bench_ct_chacha_decrypt,
+    bench_ct_photon_encrypt,
+    bench_ct_photon_decrypt,
+    bench_ct_quantum_encrypt,
+    bench_ct_quantum_decrypt
 );

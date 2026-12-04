@@ -23,7 +23,7 @@ Status vocabulary:
 |---|------|--------|----------|
 | 1 | C2 — Lyapunov spectrum | **Open** (the `ln` estimate is proved never to exceed `ln`; the spectrum is not) | `LyapunovLn.lean` + `LnBound.lean` prove the modelled estimate `k·c + padeRaw ⌊r/10^k⌋ ≤ ln(r)` for every ratio, with `exp` as the limit of its Taylor partial sums (item 1); `ln_estimate` matches the model bit for bit (test). The Lyapunov spectrum itself is not proved. |
 | 2 | C4 — Keystream bound | **Open** (conditional CryptoVerif result) | `Adv ≤ negl(n) + 2^-128` is not proved. CryptoVerif proves key secrecy for the key schedule (two epochs, PRF assumptions) and, with SHAKE256 as a random oracle, secrecy of the extracted seed, the first key and a keystream block up to `8·qH/\|config\|` (+`2·Pf`), assuming a uniform configuration and `Φ^t` a bijection (item 7). The configuration's min-entropy, which this bound depends on, is not established. |
-| 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). Not measured, not proved. |
+| 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). dudect fixed-vs-random-key measurement, 2 runs × 10^5 measurements per path, pinned to logical CPUs 4–7, nothing else running ([results](documentation/constant_time_2026-12-04.md)): ChaCha20-Poly1305, Quantum and Photon decrypt \|t\| ≤ 2.75 in both runs; Photon encrypt inconclusive (t = 5.74, then 2.90). Not proved constant-time (item 3). |
 | 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. On the full state a Verlet step loses nothing: `Integrator.lean` proves the rounded step exactly invertible, and `verlet_reversal.rs` confirms it on the Rust step. Loss can only occur at the extraction, which is not accounted for. |
 | 5 | C3 — Quantum reduction | **Open** (stated precisely; `Ω(2^960)` withdrawn for generated keys) | A quantum query bound in the random-oracle model over the `≤ 2^256` seeds `keygen` draws from: `Θ(2^128)` queries, not `Ω(2^960)`. `QuantumSearchSpace.lean` proves the counting and exponent arithmetic; the bound itself (BBBV/Zalka) and the random-oracle and few-preimage hypotheses are not checked (item 5). |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 10^7 steps on four 3-body configurations, 2026-12-02; an observation, not proved). |
@@ -300,12 +300,39 @@ real simulator.
 - Done (2026-11-29): [audit by reading](documentation/side_channel_audit_2026-11-29.md)
   of the encrypt/decrypt paths. It found no place there that needs an additional
   `subtle` primitive. Dependencies, parsing, CLI and bindings were not covered.
-- Add dudect/ctgrind measurement before claiming constant-time behaviour.
-  Not run yet (Q6, S1 2026-12-04 15:23): S2 and S3 are idle, but the machine is
-  not quiet (gracious_beaver 40 h, docker-kani-run-de373dbee3f1 21 h,
-  kelvin-formal-cryptoverif-run-76560d8d3a85 19 h still running; Kani must not
-  be killed). S1 read "S2 and S3 idle" as necessary but not sufficient: Q6
-  stays blocked until no container is running.
+- Done (Q6, S1 2026-12-04): dudect fixed-vs-random-key measurement of
+  encrypt/decrypt, [results](documentation/constant_time_2026-12-04.md), bench
+  `tests/constant_time_bench/src/encrypt_decrypt.rs`
+  (`constant_time_bench --filter bench_ct_`).
+  - Paths: `ChaChaStream` (the cipher `Kelvin::encrypt`/`decrypt` use after the
+    orbital setup, 32-byte key), `KelvinPhotonAuthenticated` and
+    `KelvinQuantumAuthenticated` (`encrypt_final`/`decrypt_final`, 2048-byte
+    seed). Fixed 256-byte plaintext; only the encrypt/decrypt call is timed.
+    Reading of "keys": the cipher key/seed, not the `OrbitalConfig` (building a
+    `Kelvin` per measurement would run the simulation each time).
+  - Pinning: `start /affinity F0 /high` = logical CPUs 4–7 (2 physical cores
+    with SMT siblings) of a Xeon E5-2683 v4, priority High; Windows 11,
+    100 ns timer. Turbo/frequency scaling not disabled.
+  - Measurements: 100,000 per benchmark per run; two complete runs (2: 15:54–
+    16:22, 3: 16:22–16:50) with the final harness, plus a first run with a
+    harness whose untimed preparation differed between classes (Right drew
+    2048 random bytes, Left did not; fixed after it, stopped by a tool time
+    limit before the last benchmark).
+  - Nothing else ran: no Docker container (`docker ps` empty, the user stopped
+    the long jobs), no cargo/Kani/Lean job, the other sessions idle, processor
+    load 0 % at the start; Docker Desktop and the idle sessions stayed resident.
+  - max t (run 2 / run 3): chacha encrypt −1.55 / −2.07, chacha decrypt
+    +2.34 / +1.47, photon decrypt −1.69 / −1.56, quantum encrypt +1.43 (from a
+    crop of a few hundred samples) / −2.74, quantum decrypt +2.09 / −1.68,
+    **photon encrypt +5.74 / +2.90** (first harness: −6.31, photon decrypt
+    −7.76).
+  - Reading: no key-dependent timing detected at 10^5 measurements for
+    ChaCha20-Poly1305, Quantum and Photon decrypt. Photon encrypt is
+    **inconclusive/unstable** (above 4.5 once, below once, sign flips across
+    harness versions; decrypt runs the same keystream code and stays below).
+    Not claimed constant-time. Open: 10^6+ measurements on one isolated physical
+    core with turbo off for Photon; AES-GCM, Prism/Split/Flare/Chaos/streaming;
+    failing tag checks; ctgrind on the machine code.
 - Done (2026-12-02): NIST SP 800-90B `ea_iid` / `ea_non_iid` (official tool,
   Docker) on 1,000,000 bytes of keystream per mode, `documentation/nist_ea_2026-12-02.md`.
   IID min-entropy 7.865 (photon), 7.874 (quantum), 7.878 (secure) bits per byte;
@@ -691,6 +718,15 @@ real simulator.
     `verify_mul_mag_matches_fixed_mul_narrow`; see the Q11 entry above). All
     Q8 and Q11 harnesses passed again in the full 84-harness run of
     2026-12-04 (Q13).
+- Stopped by the user without a verdict (2026-12-04, recorded in Q6):
+  - gracious_beaver: Kani `verify_dist_cubed_floor_no_overflow`, full width,
+    about 36 h, no verdict; the Lean theorem `floor_mul_fits` covers the
+    statement.
+  - `verify_sum_floor_root` (docker-kani-run-de373dbee3f1): about 21 h, no
+    verdict; the Lean theorem `sum_natAbs_lt` covers it.
+  - The collision-based CryptoVerif run
+    (kelvin-formal-cryptoverif-run-76560d8d3a85): 14 h+, no verdict, obsolete,
+    replaced by the extraction model of Q16.
 
 ### 10. Flare scheme keys — fixed
 - Fixed (2026-11-29): `generate_fhe_key` separated schemes with a mask that
