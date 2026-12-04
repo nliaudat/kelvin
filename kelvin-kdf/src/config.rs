@@ -888,35 +888,36 @@ fn q64_product_fits(a: Fixed, b: Fixed) -> bool {
     hi < (1u128 << 63)
 }
 
+/// Reference: the exact rounded product, computed in 256 bits by hand
+/// with four u64 limbs.
+#[cfg(any(test, kani))]
+fn reference_fits(a: Fixed, b: Fixed) -> bool {
+    let a = a.to_raw().unsigned_abs();
+    let b = b.to_raw().unsigned_abs();
+    let al = [a as u64, (a >> 64) as u64];
+    let bl = [b as u64, (b >> 64) as u64];
+    let mut limbs = [0u128; 5];
+    for (i, &x) in al.iter().enumerate() {
+        for (j, &y) in bl.iter().enumerate() {
+            let p = u128::from(x) * u128::from(y);
+            limbs[i + j] += p & u128::from(u64::MAX);
+            limbs[i + j + 1] += p >> 64;
+        }
+    }
+    limbs[0] += 1u128 << 63;
+    for k in 0..4 {
+        let c = limbs[k] >> 64;
+        limbs[k] &= u128::from(u64::MAX);
+        limbs[k + 1] += c;
+    }
+    // value >> 64 < 2^127  <=>  value < 2^191  <=>  limbs 3 and 4 are zero
+    // and limb 2 (bits 128..191) is below 2^63.
+    limbs[4] == 0 && limbs[3] == 0 && limbs[2] < (1u128 << 63)
+}
+
 #[cfg(test)]
 pub(crate) mod product_fit_tests {
     use super::*;
-
-    /// Reference: the exact rounded product, computed in 256 bits by hand
-    /// with four u64 limbs.
-    fn reference_fits(a: Fixed, b: Fixed) -> bool {
-        let a = a.to_raw().unsigned_abs();
-        let b = b.to_raw().unsigned_abs();
-        let al = [a as u64, (a >> 64) as u64];
-        let bl = [b as u64, (b >> 64) as u64];
-        let mut limbs = [0u128; 5];
-        for (i, &x) in al.iter().enumerate() {
-            for (j, &y) in bl.iter().enumerate() {
-                let p = u128::from(x) * u128::from(y);
-                limbs[i + j] += p & u128::from(u64::MAX);
-                limbs[i + j + 1] += p >> 64;
-            }
-        }
-        limbs[0] += 1u128 << 63;
-        for k in 0..4 {
-            let c = limbs[k] >> 64;
-            limbs[k] &= u128::from(u64::MAX);
-            limbs[k + 1] += c;
-        }
-        // value >> 64 < 2^127  <=>  value < 2^191  <=>  limbs 3 and 4 are zero
-        // and limb 2 (bits 128..191) is below 2^63.
-        limbs[4] == 0 && limbs[3] == 0 && limbs[2] < (1u128 << 63)
-    }
 
     #[test]
     fn product_fit_matches_reference() {
@@ -1359,5 +1360,43 @@ pub(crate) mod product_fit_tests {
                 Vec3::new(Fixed::from_int(1_000_000), Fixed::ZERO, Fixed::ZERO)),
             Err(ConfigError::InitialEjection { body_index: 2 })
         ));
+    }
+}
+
+// ── Kani (Q8, TODO 9): q64_product_fits against the four-limb reference ──
+//
+// `OrbitalConfig::validate` uses q64_product_fits to accept G*m only when
+// `Fixed::mul` is exact. These harnesses check it against the independent
+// four-limb reference `reference_fits`. The full-width harness ranges over ALL
+// i128 pairs; the narrow ones bound one operand (below) so that CBMC finishes.
+#[cfg(kani)]
+mod kani_proofs {
+    use super::{q64_product_fits, reference_fits};
+    use kelvin_core::Fixed;
+
+    /// All a, b in i128 (no bound).
+    #[kani::proof]
+    fn verify_q64_product_fits_matches_reference() {
+        let a = Fixed::from_raw(kani::any());
+        let b = Fixed::from_raw(kani::any());
+        assert_eq!(q64_product_fits(a, b), reference_fits(a, b));
+    }
+
+    /// a = default G (the value validate actually uses), b any i128.
+    #[kani::proof]
+    fn verify_q64_product_fits_default_g() {
+        let a = Fixed::from_raw(0x0027_7A79_937C_8BBC_0000);
+        let b = Fixed::from_raw(kani::any());
+        assert_eq!(q64_product_fits(a, b), reference_fits(a, b));
+    }
+
+    /// a any i128, b any i64 raw (|b| <= 2^63, so b's high limb is zero and
+    /// the a_hi*b_hi term vanishes). A narrow case, not the masses validate sees.
+    #[kani::proof]
+    fn verify_q64_product_fits_b_below_2_64() {
+        let a = Fixed::from_raw(kani::any());
+        let b_raw: i64 = kani::any();
+        let b = Fixed::from_raw(i128::from(b_raw));
+        assert_eq!(q64_product_fits(a, b), reference_fits(a, b));
     }
 }

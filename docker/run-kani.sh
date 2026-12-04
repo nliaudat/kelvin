@@ -2,7 +2,7 @@
 # =============================================================================
 # run-kani.sh — Run Kani proofs inside Docker container
 #
-# Runs 76 harnesses:
+# Runs 82 harnesses:
 #   - 8 integrated in kelvin-core/src/fixed_math.rs under #[cfg(kani)]
 #   - 29 in proofs/kani/*.rs, included by kelvin-core/src/kani_harnesses.rs
 #   - 27 in proofs/kani/{acceleration_proofs,fixed_equivalence,integrator_proofs,
@@ -10,6 +10,12 @@
 #   - 4 in kelvin-kdf/src/schedule.rs, 2 in kelvin-kdf/src/extractor.rs and 3 in
 #     kelvin-kdf/src/lyapunov.rs
 #   - 3 in kelvin/src/authenticated.rs (chunk protocol)
+#   - 3 in kelvin-core/src/integrator.rs and 3 in kelvin-kdf/src/config.rs
+#     (dist_cubed floor and q64_product_fits, Q8 / TODO item 9)
+#
+# integrator.rs also holds verify_dist_cubed_floor_no_overflow (any masses in
+# [1, 100], any dist_cubed). It is not listed: CBMC had not finished it after
+# 35 h. Its full-width statement is the Lean theorem floor_mul_fits.
 #
 # Two older extractor harnesses (verify_extraction_deterministic,
 # verify_domain_separation_functional) were removed: CBMC pushed SHA3 through
@@ -94,7 +100,8 @@ draw_progress_bar() {
 package_for() {
     case "$1" in
         verify_schedule_* | verify_extraction_header_injective | verify_extraction_body_injective \
-        | verify_pade_ln_bound | verify_lambda_division_no_overflow | verify_perturbation_linear_regime)
+        | verify_pade_ln_bound | verify_lambda_division_no_overflow | verify_perturbation_linear_regime \
+        | verify_q64_product_fits_*)
             echo kelvin-kdf ;;
         verify_chunk_*) echo kelvin ;;
         *) echo kelvin-core ;;
@@ -168,7 +175,7 @@ print_banner() {
     echo ""
     echo "╔═══════════════════════════════════════════════════════════════╗"
     echo "║       KELVIN FORMAL VERIFICATION — Kani Model Checker       ║"
-    echo "║      76 harnesses (64 core + 9 kdf + 3 kelvin)              ║"
+    echo "║      82 harnesses (67 core + 12 kdf + 3 kelvin)             ║"
     echo "╚═══════════════════════════════════════════════════════════════╝"
     echo ""
     echo "  Kani:   $(cargo kani --version 2>/dev/null || echo 'unknown')"
@@ -257,6 +264,14 @@ run_proofs() {
         "verify_pade_ln_bound:Pade value is non-negative, at most x-1, below ln(10) at 10"
         "verify_lambda_division_no_overflow:lambda = ln_ratio / time does not overflow"
         "verify_perturbation_linear_regime:perturbation stays in the linear regime"
+        "verify_q64_product_fits_matches_reference:q64_product_fits equals the four-limb reference (all i128 pairs)"
+        "verify_q64_product_fits_default_g:q64_product_fits equals the reference for G = default"
+        "verify_q64_product_fits_b_below_2_64:q64_product_fits equals the reference for |b| < 2^63 raw"
+
+        # dist_cubed floor (kelvin-core/src/integrator.rs; Lean floor_mul_fits)
+        "verify_dist_cubed_floor_concrete_cases:no overflow at the floor for masses 1 and 100"
+        "verify_dist_cubed_floor_any_dc_heavy_pair:masses (100, 100), any dist_cubed: G/D and G/D*m fit"
+        "verify_dist_cubed_floor_any_dc_mixed_pair:masses (100, 1), any dist_cubed: G/D and G/D*m fit"
 
         # Authenticated chunk protocol (kelvin), with an ideal tag instead of KMAC128
         "verify_chunk_prefix_injective:index and final flag are bound unambiguously"
@@ -357,6 +372,12 @@ list_harnesses() {
         verify_pade_ln_bound \
         verify_lambda_division_no_overflow \
         verify_perturbation_linear_regime \
+        verify_q64_product_fits_matches_reference \
+        verify_q64_product_fits_default_g \
+        verify_q64_product_fits_b_below_2_64 \
+        verify_dist_cubed_floor_concrete_cases \
+        verify_dist_cubed_floor_any_dc_heavy_pair \
+        verify_dist_cubed_floor_any_dc_mixed_pair \
         verify_chunk_prefix_injective \
         verify_chunk_open_all_or_nothing \
         verify_chunk_opens_only_in_place \

@@ -52,11 +52,13 @@ Self-contained, no Mathlib. 175 theorems (148 primary + 27 legacy adapters), no
 
 ### Kani (`docker/run-kani.sh`)
 
-76 harnesses (64 in `kelvin-core`, 9 in `kelvin-kdf`, 3 in `kelvin`):
+82 harnesses (67 in `kelvin-core`, 12 in `kelvin-kdf`, 3 in `kelvin`):
 
 - 8 in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`;
 - 56 in `proofs/kani/*.rs`, included by `kelvin-core/src/kani_harnesses.rs`
-  under `#[cfg(kani)]` (29, plus 27 integrated 2026-12-02, see "Cleanup").
+  under `#[cfg(kani)]` (29, plus 27 integrated 2026-12-02, see "Cleanup");
+- 3 in `kelvin-core/src/integrator.rs` and 3 in `kelvin-kdf/src/config.rs`
+  (Q8, 2026-12-04, item 9).
 
 ```
 # fixed_math.rs
@@ -95,6 +97,14 @@ verify_schedule_limit_invariant
 verify_extraction_header_injective
 verify_extraction_body_injective
 
+# kelvin-kdf (config.rs) and kelvin-core (integrator.rs), item 9
+verify_q64_product_fits_matches_reference
+verify_q64_product_fits_default_g
+verify_q64_product_fits_b_below_2_64
+verify_dist_cubed_floor_concrete_cases
+verify_dist_cubed_floor_any_dc_heavy_pair
+verify_dist_cubed_floor_any_dc_mixed_pair
+
 # kelvin (authenticated.rs)
 verify_chunk_prefix_injective
 verify_chunk_open_all_or_nothing
@@ -105,7 +115,7 @@ verify_chunk_opens_only_in_place
 docker compose -f docker/docker-compose.yml build kani
 docker compose -f docker/docker-compose.yml run --rm kani --list
 docker compose -f docker/docker-compose.yml run --rm kani --proof <name>
-docker compose -f docker/docker-compose.yml run --rm kani          # all 76
+docker compose -f docker/docker-compose.yml run --rm kani          # all 82
 ```
 
 Latest full run (2026-12-02, `8b19158`, Kani 0.68.0, before the three kdf harnesses were added): 46 of 46 successful in
@@ -474,6 +484,49 @@ real simulator.
   builds wrap instead, so the release run completes all 6,000 steps and the
   step stays exactly invertible (wrapping add/sub cancel), but the physics there
   is wrong. Not fixed; no pinned value changed.
+
+- Kani (Q8, 2026-12-04, Kani 0.68.0, one harness per container, 30 min
+  limit). This ties the Rust code to the Lean model for the narrow cases
+  only:
+  - `verify_q64_product_fits_matches_reference` (`kelvin-kdf/src/config.rs`):
+    `q64_product_fits(a, b)` equals the four-limb reference `reference_fits`
+    for **all** `i128` pairs a, b, with no bound. SUCCESSFUL, 1,030 s.
+    `reference_fits` moved out of the test module (now `cfg(any(test, kani))`)
+    so the harness can call it. Two cheaper variants also pass:
+    `verify_q64_product_fits_default_g` (a = default G, b any; 22 s) and
+    `verify_q64_product_fits_b_below_2_64` (b any `i64` raw; 11 s). The
+    full-width harness finished, so no bound was needed.
+  - `dist_cubed` floor (`kelvin-core/src/integrator.rs`, `kani_proofs`). A
+    helper `check_pair` repeats the expressions of `compute_accelerations`
+    (heavier mass, `G * heavier`, `min_dist_cubed`, `G / max(dc, floor)`,
+    `factor * m` for both masses). It asserts that `G * heavier` and both
+    `factor * m` fit (128-bit limb check of the rounded product, since `Mul`
+    wraps), and that the quotient and products are non-negative. Results:
+    `verify_dist_cubed_floor_any_dc_heavy_pair` (masses 100, 100, **any**
+    positive `dist_cubed`; 27 s), `verify_dist_cubed_floor_any_dc_mixed_pair`
+    (masses 100, 1, any positive `dist_cubed`; 27 s) and
+    `verify_dist_cubed_floor_concrete_cases` (mass pairs from {1, 100},
+    `dist_cubed` in {1 raw, floor, 1.0}; 74 s): all SUCCESSFUL. Two windowed
+    variants (`dist_cubed` in a 2^16-raw window around the floor, masses fixed)
+    also passed; they were dropped because the any-`dist_cubed` harnesses cover
+    them.
+  - Did not finish: with symbolic masses in [1, 100], CBMC hit the 30 min
+    limit both for the floor alone (no division: `floor == (gm >> 63) + 1`,
+    `G * heavier` fits) and for a 2^16 window of `dist_cubed`. Those two
+    harnesses were removed. The full-width harness
+    `verify_dist_cubed_floor_no_overflow` (any masses in [1, 100], any positive
+    `dist_cubed`, unwind 200) has run in its own container since 2026-12-02
+    22:03 UTC: **Kani did not finish after 35 hours** (still running at the
+    time of this commit, no verdict). It stays in `integrator.rs` but is not in
+    `run-kani.sh`, and it is **not** claimed as proved.
+  - Split: the full-width statement (any `G * heavier` that fits, any divisor
+    at least the floor) is the Lean theorem `floor_mul_fits`
+    (`QuotientRange.lean`); `OrbitalConfig::validate` discharges its
+    hypothesis for validated configurations. Kani checks the Rust expressions
+    themselves, but only for the mass pairs (100, 100), (100, 1) and the
+    concrete cases, with default G. For other masses the link from the Rust code
+    to the Lean model is still by reading.
+  - Not covered by either: the acceleration sum found above (Q11, S1).
 
 ### 10. Flare scheme keys — fixed
 - Fixed (2026-11-29): `generate_fhe_key` separated schemes with a mask that

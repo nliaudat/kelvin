@@ -470,3 +470,107 @@ mod energy_momentum_tests {
         assert_eq!(total_momentum(&[]), Vec3::ZERO);
     }
 }
+
+// ── Kani: the dist_cubed floor (TODO item 9, Q8) ─────────────────────────
+//
+// Ties the Lean theorem floor_mul_fits (QuotientRange.lean) to the Rust code:
+// for masses in [1, 100] and the default G, the divisor used by
+// `compute_accelerations` gives G/dc and (G/dc)*m without overflow (the quotient
+// is non-negative, since a wrap would flip its sign, and each product fits, as
+// checked by `mul_fits`). Softening and positions reach this code only through
+// dist_cubed.
+//
+// `verify_dist_cubed_floor_no_overflow` is the full-width statement (any
+// masses in [1, 100], any positive dist_cubed). CBMC has not finished it (over
+// 35 h), so it is NOT in docker/run-kani.sh and is not claimed as proved. The
+// narrow harnesses below check the same expressions on inputs CBMC finishes:
+// fixed mass pairs (100, 100) and (100, 1) with any positive dist_cubed, and
+// concrete worst cases. With symbolic masses CBMC did not finish within 30 min,
+// even for the floor alone (no division). The full-width statement is the Lean
+// theorem; see TODO item 9 for which part is proved where.
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+    use crate::constants::DEFAULT_G;
+
+    /// Exactly the expressions in compute_accelerations for one pair. `Mul`
+    /// wraps, so each product is also checked to fit with `mul_fits`.
+    fn check_pair(m1: Fixed, m2: Fixed, dist_cubed: Fixed) {
+        let heavier = m1.max(m2).max(Fixed::ONE);
+        assert!(mul_fits(DEFAULT_G, heavier));
+        let g_mass = DEFAULT_G * heavier;
+        let factor = DEFAULT_G / dist_cubed.max(min_dist_cubed(g_mass));
+        assert!(factor.to_raw() >= 0);
+        assert!(mul_fits(factor, m1));
+        assert!((factor * m1).to_raw() >= 0);
+        assert!(mul_fits(factor, m2));
+        assert!((factor * m2).to_raw() >= 0);
+    }
+
+    fn any_mass() -> Fixed {
+        let one = Fixed::ONE.to_raw();
+        let raw: i128 = kani::any();
+        kani::assume(raw >= one && raw <= 100 * one);
+        Fixed::from_raw(raw)
+    }
+
+    /// Full width: any masses in [1, 100], any positive dist_cubed.
+    #[kani::proof]
+    #[kani::unwind(129)]
+    fn verify_dist_cubed_floor_no_overflow() {
+        let dc_raw: i128 = kani::any();
+        kani::assume(dc_raw > 0);
+        check_pair(any_mass(), any_mass(), Fixed::from_raw(dc_raw));
+    }
+
+    /// Concrete worst cases: masses at the ends of [1, 100], dist_cubed at the
+    /// floor (the largest quotient), one raw unit, and 1.0.
+    #[kani::proof]
+    #[kani::unwind(129)]
+    fn verify_dist_cubed_floor_concrete_cases() {
+        let one = Fixed::ONE;
+        let hundred = Fixed::from_int(100);
+        for (m1, m2) in [(one, one), (hundred, hundred), (hundred, one), (one, hundred)] {
+            let floor = min_dist_cubed(DEFAULT_G * m1.max(m2).max(one));
+            for dc in [Fixed::from_raw(1), floor, one] {
+                check_pair(m1, m2, dc);
+            }
+        }
+    }
+
+    /// Masses (100, 100), any positive dist_cubed.
+    #[kani::proof]
+    #[kani::unwind(129)]
+    fn verify_dist_cubed_floor_any_dc_heavy_pair() {
+        let dc_raw: i128 = kani::any();
+        kani::assume(dc_raw > 0);
+        let hundred = Fixed::from_int(100);
+        check_pair(hundred, hundred, Fixed::from_raw(dc_raw));
+    }
+
+    /// Masses (100, 1), any positive dist_cubed.
+    #[kani::proof]
+    #[kani::unwind(129)]
+    fn verify_dist_cubed_floor_any_dc_mixed_pair() {
+        let dc_raw: i128 = kani::any();
+        kani::assume(dc_raw > 0);
+        check_pair(Fixed::from_int(100), Fixed::ONE, Fixed::from_raw(dc_raw));
+    }
+
+    /// Whether the rounded Q32.64 product has magnitude below 2^127, i.e.
+    /// whether `Fixed::mul` (which wraps) returns it exactly.
+    fn mul_fits(a: Fixed, b: Fixed) -> bool {
+        let (a, b) = (a.to_raw().unsigned_abs(), b.to_raw().unsigned_abs());
+        let m = u128::from(u64::MAX);
+        let (ah, al, bh, bl) = (a >> 64, a & m, b >> 64, b & m);
+        let hh = ah * bh;
+        if hh >= (1u128 << 63) {
+            return false;
+        }
+        let r = (hh << 64)
+            .checked_add(ah * bl)
+            .and_then(|x| x.checked_add(al * bh))
+            .and_then(|x| x.checked_add((al * bl + (1 << 63)) >> 64));
+        matches!(r, Some(v) if v < (1u128 << 127))
+    }
+}
