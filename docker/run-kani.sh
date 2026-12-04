@@ -176,7 +176,7 @@ print_banner() {
     echo ""
     echo "╔═══════════════════════════════════════════════════════════════╗"
     echo "║       KELVIN FORMAL VERIFICATION — Kani Model Checker       ║"
-    echo "║      82 harnesses (67 core + 12 kdf + 3 kelvin)             ║"
+    echo "║      84 harnesses (69 core + 12 kdf + 3 kelvin)             ║"
     echo "╚═══════════════════════════════════════════════════════════════╝"
     echo ""
     echo "  Kani:   $(cargo kani --version 2>/dev/null || echo 'unknown')"

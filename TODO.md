@@ -115,14 +115,19 @@ verify_chunk_opens_only_in_place
 docker compose -f docker/docker-compose.yml build kani
 docker compose -f docker/docker-compose.yml run --rm kani --list
 docker compose -f docker/docker-compose.yml run --rm kani --proof <name>
-docker compose -f docker/docker-compose.yml run --rm kani          # all 82
+docker compose -f docker/docker-compose.yml run --rm kani          # all 84
 ```
 
-Latest full run (2026-12-02, `8b19158`, Kani 0.68.0, before the three kdf harnesses were added): 46 of 46 successful in
-about 28 min, `verify_lyapunov_division` 842 s
-([record](proofs/kani/RESULTS_2026-12-02.md)). The 30 harnesses added later
-that day (27 former templates, 3 older `kelvin-kdf` ones) passed one at a
-time; the 76 have not yet run together in one `--all` pass.
+Latest full run (Q13, 2026-12-04, `a25a1b3`, Kani 0.68.0, CBMC 6.11.0): all
+84 listed harnesses passed in one `--all` run, 84 of 84 SUCCESSFUL, every
+cover property satisfied, 70 min wall time. The slowest were
+`verify_lyapunov_division` (905 s) and `verify_q64_product_fits_matches_reference`
+(892 s) ([record](proofs/kani/RESULTS_2026-12-04.md)). Q13 asked for "all 76";
+since then Q8 and Q11 had brought the list to 84, so the run covered all 84
+(the 76 are a subset). The two unlisted long jobs (`verify_dist_cubed_floor_no_overflow`,
+`verify_sum_floor_root`) were still running in their own containers and are
+not part of this result. Previous full run: 2026-12-02, `8b19158`, 46 of 46,
+about 28 min ([record](proofs/kani/RESULTS_2026-12-02.md)).
 
 Fixed (2026-12-02): the `kelvin-kdf` harness added from `lyapunov.rs` was also
 named `verify_lyapunov_division`, like the `kelvin-core` one in
