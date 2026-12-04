@@ -111,7 +111,7 @@ Kelvin does **not** rely on system entropy (OS RNG) for keystream generation. Al
 
 - **Initial entropy**: The orbital configuration (positions, velocities, masses, G, softening, steps) is the shared secret.
 - **The simulation neither adds nor removes entropy** on the full state: the rounded Verlet step is a bijection (§3.1). Chaotic divergence (Lyapunov exponent) makes nearby configurations end far apart, which matters for search, not for entropy.
-- **Entropy extraction**: SHAKE256 XOF hashes the final orbital state. That its output is indistinguishable from uniform is an assumption (SECURITY.md, assumption 1); the NIST SP 800-90B EntropyAssessment on 10^6 bytes per mode is consistent with it ([record](documentation/nist_ea_2026-12-02.md)).
+- **Entropy extraction**: SHAKE256 XOF hashes the final orbital state. That its output is indistinguishable from uniform is an assumption (SECURITY.md, assumption 1); the NIST SP 800-90B EntropyAssessment on 10^6 bytes per mode is consistent with it ([record](documentation/nist_ea_2026-12-02.md)). A CryptoVerif model of this step (SHAKE256 as a random oracle, uniform configuration) proves the seed and first key secret up to `8·qH/|config|`; it is conditional on the configuration's min-entropy, which is not established (TODO.md, items 2 and 7).
 
 ### 3.3 Security Levels
 

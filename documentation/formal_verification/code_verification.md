@@ -3,11 +3,12 @@
 > **Purpose:** describe the L1 (functional equivalence) and L2 (composite
 > correctness) verification strategy for the Kelvin cryptosystem.
 >
-> **Scope (2026-12-02).** Every file left in `proofs/kani/` is compiled: the
+> **Scope (2026-12-04).** Every file left in `proofs/kani/` is compiled: the
 > former templates were integrated (27 harnesses) or deleted on 2026-12-02
-> (reasons in `TODO.md`, "Cleanup"). The 76 harnesses are the 8 in
-> `kelvin-core/src/fixed_math.rs`, the 56 included from `proofs/kani/`, 9 in
-> `kelvin-kdf` and 3 in `kelvin`. See
+> (reasons in `TODO.md`, "Cleanup"). The 84 harnesses are the 8 in
+> `kelvin-core/src/fixed_math.rs`, the 56 included from `proofs/kani/`, 5 in
+> `kelvin-core/src/integrator.rs`, 12 in `kelvin-kdf` and 3 in `kelvin`; all 84
+> passed in one full run on 2026-12-04. See
 > [`../../docker/run-kani.sh`](../../docker/run-kani.sh) for the list.
 
 ---

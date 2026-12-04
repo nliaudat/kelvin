@@ -28,11 +28,11 @@ Status vocabulary:
 | 5 | C3 — Quantum reduction | **Open** (stated precisely; `Ω(2^960)` withdrawn for generated keys) | A quantum query bound in the random-oracle model over the `≤ 2^256` seeds `keygen` draws from: `Θ(2^128)` queries, not `Ω(2^960)`. `QuantumSearchSpace.lean` proves the counting and exponent arithmetic; the bound itself (BBBV/Zalka) and the random-oracle and few-preimage hypotheses are not checked (item 5). |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 10^7 steps on four 3-body configurations, 2026-12-02; an observation, not proved). |
 
-## Machine-checked artifacts (2026-11-29)
+## Machine-checked artifacts (updated 2026-12-04)
 
 ### Lean (`proofs/lean`, `lake build`)
 
-Self-contained, no Mathlib. 175 theorems (148 primary + 27 legacy adapters), no
+Self-contained, no Mathlib. 182 theorems (155 primary + 27 legacy adapters), no
 `sorry`/`axiom`/`native_decide`.
 
 | Module | Proved |
@@ -48,17 +48,23 @@ Self-contained, no Mathlib. 175 theorems (148 primary + 27 legacy adapters), no
 | `LyapunovLn.lean` | the `ln` estimate of `LyapunovEstimator::estimate`: the Padé term is computed rounding down and never decreases with its argument; `k` divisions by 10 leave exactly `⌊ratio / 10^k⌋` (C2) |
 | `LnBound.lean` | the whole `ln` estimate never exceeds `ln`: Padé `2(X-1)/(X+1) ≤ ln X`, the rounded Padé term, `c ≤ ln 10`, `ln` super-additive, so `k·c + padeRaw ⌊r/10^k⌋ ≤ ln r` (`estimate_lnGe`); `y ≤ ln x` stated as "every Taylor partial sum of `exp y` is `≤ x`" (C2, item 1) |
 | `QuantumSearchSpace.lean` | C3 counting and arithmetic: a generator driven by a 256-bit seed outputs at most `2^256` keys (`keygen_image_le`); exponent form of the query bound (`query_exponent`); over `2^256` seeds it gives `q+1 ≥ 2^128` and no more (item 5). Not the quantum bound |
-| `QuotientRange.lean` | when `G / dist_cubed` fits in `i128`; the default softening does not guarantee it; the `dist_cubed` floor keeps `G / D` and its product with either mass in range when `G * mass` fits (`floor_mul_fits`, open work 9) |
+| `QuotientRange.lean` | when `G / dist_cubed` fits in `i128`; the default softening does not guarantee it; the `dist_cubed` floor keeps `G / D` and its product with either mass in range when `G * mass` fits (`floor_mul_fits`, open work 9); with the Q11 divisor each pair stays below `2^(127-k)` and every partial sum of the acceleration fits in `i128` (`accel_component_fits`, 7 theorems, item 9) |
 
 ### Kani (`docker/run-kani.sh`)
 
-82 harnesses (67 in `kelvin-core`, 12 in `kelvin-kdf`, 3 in `kelvin`):
+84 harnesses (69 in `kelvin-core`, 12 in `kelvin-kdf`, 3 in `kelvin`):
 
 - 8 in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`;
 - 56 in `proofs/kani/*.rs`, included by `kelvin-core/src/kani_harnesses.rs`
   under `#[cfg(kani)]` (29, plus 27 integrated 2026-12-02, see "Cleanup");
-- 3 in `kelvin-core/src/integrator.rs` and 3 in `kelvin-kdf/src/config.rs`
-  (Q8, 2026-12-04, item 9).
+- 5 in `kelvin-core/src/integrator.rs` (3 from Q8, 2 from Q11) and 3 in
+  `kelvin-kdf/src/config.rs` (Q8), all 2026-12-04, item 9;
+- 12 in `kelvin-kdf` in all: 4 in `schedule.rs`, 2 in `extractor.rs`, 3 in
+  `lyapunov.rs` (Q3), 3 in `config.rs`.
+
+The list below names the 57 harnesses outside the 27 former templates; those
+27 are named under "Cleanup" and in
+`documentation/formal_verification/PROOF_INDEX.md` (K-INC).
 
 ```
 # fixed_math.rs
@@ -89,13 +95,16 @@ verify_find_cycle_is_complete_and_correct
 verify_find_cycle_is_sound_for_any_budget
 verify_find_cycle_zero_budget
 
-# kelvin-kdf (schedule.rs, extractor.rs)
+# kelvin-kdf (schedule.rs, extractor.rs, lyapunov.rs)
 verify_schedule_info_injective
 verify_schedule_key_and_nonce_info_separated
 verify_schedule_first_indices
 verify_schedule_limit_invariant
 verify_extraction_header_injective
 verify_extraction_body_injective
+verify_pade_ln_bound
+verify_lambda_division_no_overflow
+verify_perturbation_linear_regime
 
 # kelvin-kdf (config.rs) and kelvin-core (integrator.rs), item 9
 verify_q64_product_fits_matches_reference
@@ -104,6 +113,8 @@ verify_q64_product_fits_b_below_2_64
 verify_dist_cubed_floor_concrete_cases
 verify_dist_cubed_floor_any_dc_heavy_pair
 verify_dist_cubed_floor_any_dc_mixed_pair
+verify_select_divisor
+verify_mul_mag_matches_fixed_mul_narrow
 
 # kelvin (authenticated.rs)
 verify_chunk_prefix_injective
@@ -128,6 +139,15 @@ since then Q8 and Q11 had brought the list to 84, so the run covered all 84
 `verify_sum_floor_root`) were still running in their own containers and are
 not part of this result. Previous full run: 2026-12-02, `8b19158`, 46 of 46,
 about 28 min ([record](proofs/kani/RESULTS_2026-12-02.md)).
+
+Documentation touch-up (Q14, 2026-12-04, S1): README, SECURITY.md,
+THREAT_MODEL.md, `documentation/formal_verification*`, `proofs/lean/README.md`
+and this file now give 84 Kani harnesses (all passing in the Q13 run), 182 Lean
+theorems (`check.sh` count re-run by grep: 182, 155 primary), the Q11 fix
+(item 9) and the conditional CryptoVerif extraction model (Q16, items 2 and 7).
+Reading taken: Q7 and Q12 changed tests and build flags, not proof counts, so
+they needed no doc change beyond their own TODO entries; the 2026-12-02
+records (HARNESS_REVIEW scope, Q3 history) keep their historical counts.
 
 Fixed (2026-12-02): the `kelvin-kdf` harness added from `lyapunov.rs` was also
 named `verify_lyapunov_division`, like the `kelvin-core` one in
@@ -661,7 +681,11 @@ real simulator.
     themselves, but only for the mass pairs (100, 100), (100, 1) and the
     concrete cases, with default G. For other masses the link from the Rust code
     to the Lean model is still by reading.
-  - Not covered by either: the acceleration sum found above (Q11, S1).
+  - Not covered by either: the acceleration sum found above. Covered since by
+    Q11 (Lean `accel_component_fits`, Kani `verify_select_divisor` and
+    `verify_mul_mag_matches_fixed_mul_narrow`; see the Q11 entry above). All
+    Q8 and Q11 harnesses passed again in the full 84-harness run of
+    2026-12-04 (Q13).
 
 ### 10. Flare scheme keys — fixed
 - Fixed (2026-11-29): `generate_fhe_key` separated schemes with a mask that
@@ -895,8 +919,8 @@ extractor are tested, not proved.
   each compiled into `kani_harnesses.rs` and every harness run alone
   (`cargo kani --harness`, Kani 0.68.0, 900 s limit, 53 harnesses). 27 passed
   and state a property of the code; they are now in `run-kani.sh` (76
-  harnesses in all). Not run in the full `--all` pass yet, and not mutation
-  tested. The rest was deleted:
+  harnesses in all). All 27 passed again in the full 84-harness `--all` run of
+  2026-12-04 (Q13); not mutation tested. The rest was deleted:
   - failed because the specification was wrong, not the code: the single-body
     "no change" harnesses (a lone body still drifts at its velocity), total
     energy of the two-body system, kinetic energy and momentum with a mass that

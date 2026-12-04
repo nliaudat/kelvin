@@ -5,19 +5,23 @@ cryptosystem.
 
 > **Read this first.** No security claim about the orbital construction
 > (C1–C6) is machine-checked. What *is* machine-checked:
-> - 175 Lean theorems: arithmetic, scheduling, framing, cycle detection, the
+> - 182 Lean theorems: arithmetic, scheduling, framing, cycle detection, the
 >   behaviour of single fixed-point operations, the exact invertibility of
->   the rounded Verlet step on the full state, and that the Lyapunov `ln`
->   estimate never exceeds `ln` (not the Lyapunov spectrum);
-> - 76 Kani harnesses over fixed-point arithmetic, model arithmetic, key
->   derivation inputs, framing and loop invariants;
+>   the rounded Verlet step on the full state, that the acceleration sum fits
+>   in `i128`, that the Lyapunov `ln` estimate never exceeds `ln` (not the
+>   Lyapunov spectrum), and the counting behind C3 (not the quantum bound);
+> - 84 Kani harnesses over fixed-point arithmetic, model arithmetic, key
+>   derivation inputs, framing, loop invariants and the force-factor and
+>   divisor arithmetic of `compute_accelerations`, all 84 passing in one run;
 > - symbolic models (Tamarin, ProVerif) of the key schedule and the hybrid key
->   derivation, and a computational one (CryptoVerif) of the key schedule,
->   which proves key secrecy for two epochs under stated PRF assumptions.
+>   derivation, and computational ones (CryptoVerif): key secrecy of the key
+>   schedule for two epochs under stated PRF assumptions, and secrecy of the
+>   extracted seed and first key with SHAKE256 as a random oracle and a uniform
+>   configuration (conditional; C4 is not proved).
 >
 > Everything else is empirical, an explicit assumption, or open.
 
-**Last updated:** 2026-12-03
+**Last updated:** 2026-12-04
 
 ## Status summary
 
@@ -38,7 +42,7 @@ cryptosystem.
 
 ## What Lean checks
 
-175 theorems (148 in these modules, 27 in the entry point and legacy adapters),
+182 theorems (155 in these modules, 27 in the entry point and legacy adapters),
 with no `sorry`, `admit`, `axiom` or `native_decide`. The modules model the Rust
 code; the link between the two is by reading, not a verified refinement.
 
@@ -55,14 +59,14 @@ code; the link between the two is by reading, not a verified refinement.
 | [`LnBound`](../../proofs/lean/src/KelvinProofs/LnBound.lean) | The whole `ln` estimate is at most `ln(ratio)` (Padé ≤ ln, `c ≤ ln 10`, super-additivity); `y ≤ ln x` stated on every Taylor partial sum of `exp y` |
 | [`QuantumSearchSpace`](../../proofs/lean/src/KelvinProofs/QuantumSearchSpace.lean) | C3 counting only: a 256-bit seed gives at most `2^256` keys; exponent arithmetic of the query bound. Not the quantum bound |
 | [`RoundingLoss`](../../proofs/lean/src/KelvinProofs/RoundingLoss.lean) | Which operands one `Div` or `Mul` merges; how many divisors share a quotient, which caps the min-entropy one division removes; losses along a chain of one-input steps add |
-| [`QuotientRange`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) | When `G / dist_cubed` fits in Q32.64; the `dist_cubed` floor keeps the force factor and its products with the masses in range |
+| [`QuotientRange`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) | When `G / dist_cubed` fits in Q32.64; the `dist_cubed` floor keeps the force factor and its products with the masses in range; with the Q11 divisor every per-pair term and partial sum of the acceleration fits in `i128` (`accel_component_fits`) |
 
-## Latest results (2026-12-02)
+## Latest results (2026-12-04)
 
 | Check | Result |
 |-------|--------|
-| `proofs/lean/check.sh` | passes with `QuantumSearchSpace.lean` (Q17), 175 theorems, no `sorry`/`admit`/`axiom`/`native_decide` (2026-12-04) |
-| Kani, 76 harnesses in `docker/run-kani.sh` | not yet run together. 46 passed in one `--all` run on `8b19158`, Kani 0.68.0 ([record](../../proofs/kani/RESULTS_2026-12-02.md); earlier runs in [`RESULTS_2026-11-25.md`](../../proofs/kani/RESULTS_2026-11-25.md)). The other 30 passed one at a time on 2026-12-02: 27 former templates ([`TODO.md`](../../TODO.md), "Cleanup") and 3 older `kelvin-kdf` harnesses ([`HARNESS_REVIEW.md`](HARNESS_REVIEW.md)) |
+| `proofs/lean/check.sh` | passes, 182 theorems (with `QuantumSearchSpace.lean`, Q17, and the Q11 acceleration-sum theorems), no `sorry`/`admit`/`axiom`/`native_decide` (2026-12-04) |
+| Kani, 84 harnesses in `docker/run-kani.sh` | all 84 SUCCESSFUL in one `--all` run on `a25a1b3`, Kani 0.68.0, 70 min, every cover property satisfied ([record](../../proofs/kani/RESULTS_2026-12-04.md); earlier runs: 46 of 46 on `8b19158`, [`RESULTS_2026-12-02.md`](../../proofs/kani/RESULTS_2026-12-02.md), and [`RESULTS_2026-11-25.md`](../../proofs/kani/RESULTS_2026-11-25.md)). Not listed and not counted: the full-width `verify_dist_cubed_floor_no_overflow`, which has no verdict ([`TODO.md`](../../TODO.md), item 9) |
 | `docker/build-multiarch.sh` | builds pass on x86_64, aarch64, riscv64, wasm32 and s390x; pinned-hash determinism tests pass on all four executable targets, and the golden hash matches on big-endian s390x ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |
 | ProVerif, `formal/proverif/kelvin_{key_schedule,hybrid_keys}.pv` | all secrecy and independence queries true; reachability and state-compromise traces found as expected ([record](../../proofs/kani/RESULTS_2026-12-02.md)) |
 | Tamarin, `formal/tamarin/kelvin_{key_schedule,hybrid_keys}.spthy` | verified (5 and 6 lemmas); the controls with a shared label or tag are falsified ([`TODO.md`](../../TODO.md), item 7) |
@@ -80,6 +84,7 @@ code; the link between the two is by reading, not a verified refinement.
 |---------|-------|
 | "At least 1 bit lost per division" is false: with the default `G` the division is injective for `dist_cubed ≤ 6` (`RoundingLoss`) | C1 gaps 1 and 4 **withdrawn**, with the figures built on them; gap 2 (uniformity) too, because its test rejects it |
 | In very close encounters `G / dist_cubed` does not fit and `Div` keeps the low bits, so the force is wrong (`QuotientRange`; reproduced once in Rust) | **Fixed** by a floor on `dist_cubed` (pull request 93); the floor is proved in the model (`floor_mul_fits`), and `G * mass` is now checked at validation: [`TODO.md`](../../TODO.md), item 9 |
+| Even with the floor, the `i128` acceleration sum overflowed in 2 of 300 close-encounter trajectories (debug panic, release wrap); cause: a far pair whose `dist_cubed` wrapped (2026-12-02) | **Fixed** (2026-12-04, Q11): far pairs get no force and the divisor bounds each pair; Lean `accel_component_fits`, Kani `verify_select_divisor`; output identical wherever the former code fit: [`TODO.md`](../../TODO.md), item 9 |
 | Flare scheme keys were related by a public value ([audit](../side_channel_audit_2026-11-29.md), by reading and one test) | **Fixed**; keys from `generate_fhe_key` changed. Not machine-checked |
 | Quantum (H) mode simulates its orbits in `f64`, not only the reseed ([audit](../side_channel_audit_2026-11-29.md)) | **Open**; the known-answer test of the x86_64 output passes on i686 and aarch64 (2026-12-02); x87-only targets are untested: [`TODO.md`](../../TODO.md), item 11 |
 | A Verlet step loses no information on the full state: the rounded step has an exact inverse (`Integrator.lean`), confirmed on the Rust code (`verlet_reversal.rs`) | **Settled** (2026-12-01/02). The integration is not one-way; any one-wayness must come from the extraction ([`TODO.md`](../../TODO.md), items 4 and 12) |
@@ -91,11 +96,11 @@ The side-channel audit measured no timing; no path is shown to be constant-time.
 | Artifact | Location | How to run |
 |----------|----------|-----------|
 | Lean 4 proofs | [`proofs/lean/`](../../proofs/lean/README.md) | `cd proofs/lean && lake build` |
-| Kani harnesses (in-crate) | `kelvin-core/src/fixed_math.rs` (`#[cfg(kani)]`) | `docker compose -f docker/docker-compose.yml run --rm kani` |
-| Kani harnesses (included from `proofs/kani/`) | `kelvin-core/src/kani_harnesses.rs` | same; `--list` names all 76 |
-| Kani harnesses (`kelvin-kdf`) | `kelvin-kdf/src/schedule.rs`, `extractor.rs`, `lyapunov.rs` | same |
+| Kani harnesses (in-crate) | `kelvin-core/src/fixed_math.rs`, `integrator.rs` (`#[cfg(kani)]`) | `docker compose -f docker/docker-compose.yml run --rm kani` |
+| Kani harnesses (included from `proofs/kani/`) | `kelvin-core/src/kani_harnesses.rs` | same; `--list` names all 84 |
+| Kani harnesses (`kelvin-kdf`) | `kelvin-kdf/src/schedule.rs`, `extractor.rs`, `lyapunov.rs`, `config.rs` | same |
 | Kani harnesses (`kelvin`) | `kelvin/src/authenticated.rs` | same |
-| Protocol proof tooling (no Kelvin models yet) | [`docker/formal/`](../../docker/formal/README.md), [`formal/`](../../formal/README.md) | `docker compose -f docker/docker-compose.formal.yml run --rm proverif ...` |
+| Protocol models (Tamarin, ProVerif, CryptoVerif) | [`docker/formal/`](../../docker/formal/README.md), [`formal/`](../../formal/README.md) | `docker compose -f docker/docker-compose.formal.yml run --rm proverif ...` |
 
 ## Quick links
 
@@ -142,8 +147,8 @@ Irreversibility of fixed-point rounding.
 | [`C2/gap5_shadow_orbit_bias.md`](C2/gap5_shadow_orbit_bias.md) | Shadow-orbit bias constant | **Open** |
 | [`C2/gap6_lipschitz_lambda.md`](C2/gap6_lipschitz_lambda.md) | Lipschitz constant of $\lambda$ | **Open** |
 
-`proofs/kani/lyapunov_proofs.rs` is a template that is **not** part of any Cargo
-target and has never been run.
+The former template `proofs/kani/lyapunov_proofs.rs` was deleted in Q4
+(2026-12-02; see "Former Kani templates" below).
 
 ---
 
@@ -242,4 +247,5 @@ negative mass, Padé at 1), harnesses that did not finish in 900 s
 (multiplication commutativity, `Div` inverse, `sqrt` inverse, dot and cross
 products, action-reaction), vacuous ones (assertions on constants, a concrete
 input), and files written against an older API or with no harness.
-The 27 were verified one at a time, not yet in a full `--all` run.
+The 27 were first verified one at a time; all of them passed in the full
+84-harness `--all` run of 2026-12-04.

@@ -1,13 +1,13 @@
 # Security Policy
 
-> Last updated 2026-12-02. Status tracking lives in [COMPLIANCE.md](COMPLIANCE.md)
+> Last updated 2026-12-04. Status tracking lives in [COMPLIANCE.md](COMPLIANCE.md)
 > and [TODO.md](TODO.md);
 > full assumption catalog in [documentation/security_assumptions.md](documentation/security_assumptions.md)
 > (7 assumptions); threat model in [THREAT_MODEL.md](THREAT_MODEL.md); what is
 > machine-checked in [documentation/formal_verification/README.md](documentation/formal_verification/README.md).
-> Latest workspace test run (2026-12-02, `cargo test --workspace --exclude
-> kelvin-fuzz`, on `cb4bf29` plus documentation and a Kani-only harness rename): 514 passed,
-> 0 failed, 16 ignored. The full `test_all.bat`
+> Latest workspace test run (2026-12-04, on `a25a1b3`, Q11): 543 passed in
+> debug and in release builds (earlier: 514 passed, 0 failed, 16 ignored on
+> `cb4bf29`, 2026-12-02, `--exclude kelvin-fuzz`). The full `test_all.bat`
 > gate was last recorded green on 2026-10-10.
 
 ## Supported Versions
@@ -35,6 +35,11 @@ The keystream is derived from the orbital state via SHAKE256 (a NIST-standardize
 
 - **Standard**: NIST SP 800-185 / FIPS 202
 - **Status**: NIST-approved, widely deployed in post-quantum cryptography (Kyber, Dilithium)
+- **Model**: CryptoVerif (`formal/cryptoverif/kelvin_extraction*.ocv`, 2026-12-04)
+  proves the extracted seed, the first key and a keystream block secret up to
+  `2·Pf + 8·qH/|config|`, with SHAKE256 as a random oracle, a uniform
+  configuration and `Φ^t` a bijection. The configuration's min-entropy is not
+  established (assumption 2), so this does not prove C4 ([TODO.md](TODO.md), items 2 and 7).
 - **Risk**: A cryptanalytic break of SHAKE256 would compromise all modes (V1, V2, V3, H)
 
 ### Assumption 2: Orbital chaos feeds the extractor (no quantified min-entropy rate)
@@ -73,7 +78,8 @@ When the key schedule reseeds, the new key is derived from the original seed via
   public nonces and the next seed, assuming HKDF and prefixed BLAKE3 together
   act as one PRF keyed by the seed (a random-oracle-style assumption for
   BLAKE3). The assumptions are listed exactly in [TODO.md](TODO.md), item 7.
-  These cover the key schedule only, not the orbital extraction.
+  These cover the key schedule only; the extraction step has its own,
+  conditional CryptoVerif model (assumption 1).
 - **Risk**: A cryptanalytic break of BLAKE3 would compromise schedule chaining guarantees
 
 ### Assumption 4: Integer-only arithmetic bounds timing hazards (not a constant-time proof)

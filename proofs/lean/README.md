@@ -70,7 +70,7 @@ docs are real.
 | `src/KelvinProofs/LnBound.lean` | The whole `ln` estimate never exceeds `ln` (Padé, `c ≤ ln 10`, super-additivity) |
 | `src/KelvinProofs/QuantumSearchSpace.lean` | C3: at most `2^256` generated keys; exponent arithmetic of the query bound (not the bound) |
 | `src/KelvinProofs/RoundingLoss.lean` | Which operands one `Div` or `Mul` merges; how many divisors share a quotient |
-| `src/KelvinProofs/QuotientRange.lean` | When `G / dist_cubed` fits in Q32.64 |
+| `src/KelvinProofs/QuotientRange.lean` | When `G / dist_cubed` fits in Q32.64; the `dist_cubed` floor (`floor_mul_fits`); with the Q11 divisor every partial sum of the acceleration fits in `i128` (`accel_component_fits`) |
 | `src/fixed_point/FixedPoint.lean` | Legacy adapter: bounds, division, sqrt postcondition |
 | `src/n_body/NewtonianGravity.lean` | Legacy adapter: dot product, action–reaction |
 | `src/dynamics/VerletIntegrator.lean` | Legacy adapter: schedule, reversibility |
@@ -78,7 +78,7 @@ docs are real.
 | `src/entropy_extraction/Shake256Extraction.lean` | Legacy adapter: framing, conditional separation |
 | `src/key_schedule/HKDFDerivation.lean` | Legacy adapter: info-string injectivity |
 
-175 theorems in total: 148 in the primary modules, 27 in the entry point and the
+182 theorems in total: 155 in the primary modules, 27 in the entry point and the
 legacy adapters.
 
 ## What is proved

@@ -127,7 +127,7 @@ See the [Stream Cipher Security Analysis](documentation/stream_cipher_security.m
 - **Constant-time operations**: Integer-only arithmetic; dudect-bencher (|t| < 5) on 12 primitive-level benches (full pipeline not covered — see COMPLIANCE.md §5)
 - **Memory safety**: `#![forbid(unsafe_code)]` across all crates
 - **Zeroization**: All secret material cleared on drop (verified by runtime read-back test)
-- **Formal verification**: 76 Kani harnesses (arithmetic safety/equivalence, key derivation inputs, framing, loop invariants), 175 Lean theorems (integrator schedule and exact invertibility of the rounded Verlet step, gravity momentum cancellation, key/domain framing, cycle detection, single-operation rounding, the Lyapunov `ln` estimate never exceeding `ln`), Tamarin and ProVerif models of the key schedule and hybrid key derivation, and a CryptoVerif proof of key-schedule key secrecy under PRF assumptions. The C1–C6 security claims about the orbital construction are **not** machine-checked — see [Formal Verification](#formal-verification) section
+- **Formal verification**: 84 Kani harnesses, all passing in one run (arithmetic safety/equivalence, force-factor and acceleration-divisor arithmetic, key derivation inputs, framing, loop invariants), 182 Lean theorems (integrator schedule and exact invertibility of the rounded Verlet step, no `i128` overflow in the acceleration sum, gravity momentum cancellation, key/domain framing, cycle detection, single-operation rounding, the Lyapunov `ln` estimate never exceeding `ln`, the counting behind C3), Tamarin and ProVerif models of the key schedule and hybrid key derivation, and CryptoVerif proofs of key-schedule key secrecy under PRF assumptions and, conditionally (SHAKE256 as a random oracle, uniform configuration), of the extraction step. The C1–C6 security claims about the orbital construction are **not** machine-checked — see [Formal Verification](#formal-verification) section
 - **NIST SP 800-90B health tests**: built-in (repetition, adaptive proportion, runs, longest run, Shannon entropy, chi-square, correlation). The official EntropyAssessment tool gives 7.87 bits per byte (IID track) on 10^6 bytes of photon, quantum and secure keystream, the same range as an OS-RNG control. This measures the conditioned SHAKE256/ChaCha20 output, not the entropy of the orbital state, and is not a certification ([record](documentation/nist_ea_2026-12-02.md))
 - **NIST SP 800-22 tests**: 13–15 of 15 statistical tests pass on orbital keystream depending on mode (Random Excursions inapplicable on some 1-MB samples; see `nist_test_anomalies.md`)
 - **Post-quantum identity**: ML-DSA-65 (FIPS 204) signatures + ML-KEM-768 (FIPS 203) key encapsulation
@@ -262,11 +262,12 @@ kelvin analyze --config my-key.json
 
 ## Formal Verification
 
-Kelvin follows Apple's corecrypto blueprint as a *model*, using the Kani Rust Verifier and Lean 4. Only part of it is realised. `docker/run-kani.sh` lists 76 harnesses (64 in `kelvin-core`, 9 in `kelvin-kdf`, 3 in `kelvin`); 46 of them passed together in one full run, and the other 30 passed one at a time (2026-12-02). `proofs/kani/` holds no uncompiled templates. `proofs/lean/check.sh` checks 167 theorems:
+Kelvin follows Apple's corecrypto blueprint as a *model*, using the Kani Rust Verifier and Lean 4. Only part of it is realised. `docker/run-kani.sh` lists 84 harnesses (69 in `kelvin-core`, 12 in `kelvin-kdf`, 3 in `kelvin`); all 84 passed together in one full run (2026-12-04, [record](proofs/kani/RESULTS_2026-12-04.md)). `proofs/kani/` holds no uncompiled templates. `proofs/lean/check.sh` checks 182 theorems. By proof level:
 
 | Level | Target | Status |
 |-------|--------|--------|
 | L0: Safety | No overflow for bounded add/sub/mul | ✅ Kani (`fixed_math.rs`) + Lean `FixedPoint` |
+| L0: Safety | No `i128` overflow in `compute_accelerations` for validated configurations | ⚠️ Lean `accel_component_fits` on a model of the code (link by reading); Kani on the divisor selection and narrow cases; far-pair cut-off tested (TODO item 9) |
 | L1: Functional Equivalence | Division/remainder identities | ⚠️ Partial — identities only, not full arithmetic equivalence |
 | L2: Composite Correctness | Newtonian gravity in `compute_accelerations` | ⚠️ Partial — Lean pairwise momentum cancellation only |
 | L3: Pipeline Integrity | Full `simulate_and_extract_seed` correctness | ❌ Not proved (tested only) |
@@ -276,7 +277,8 @@ Other results, none of which proves a C1–C6 claim:
 
 - **C1, state level:** a Verlet step loses no information on the full state. The rounded step has an exact inverse (Lean `Integrator.lean`; bit-for-bit on the Rust step in `kelvin-core/tests/verlet_reversal.rs`), so information can only be lost where the state is reduced, at the extraction. The integration is not one-way (TODO items 4 and 12).
 - **C6:** Floyd's algorithm is proved correct (`FloydCorrectness.lean`); on four 3-body configurations it found no period within 10^7 steps. This is an observation, not a proof of a long period.
-- **Protocol models:** Tamarin and ProVerif (symbolic) for the key schedule and hybrid key derivation; CryptoVerif (computational) for the key schedule only. Assumptions are listed in TODO item 7.
+- **Protocol models:** Tamarin and ProVerif (symbolic) for the key schedule and hybrid key derivation; CryptoVerif (computational) for the key schedule and for the extraction step. The extraction result assumes SHAKE256 is a random oracle and the configuration is uniform; the configuration's min-entropy is not established, so C4 is not proved. Assumptions are listed in TODO item 7.
+- **C3:** stated precisely as a conditional random-oracle query bound over the `≤ 2^256` seeds `keygen` draws from, `Θ(2^128)` queries; `Ω(2^960)` is withdrawn for generated keys. Lean checks only the counting and the exponent arithmetic (TODO item 5).
 
 See [formal_verification.md](documentation/formal_verification.md) and [formal_verification/README.md](documentation/formal_verification/README.md) for details.
 

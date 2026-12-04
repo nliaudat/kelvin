@@ -1,21 +1,29 @@
 # Formal Verification — Kelvin Cryptosystem
 
-> **Status (2026-12-02):**
-> - **Lean:** 175 theorems machine-checked in `proofs/lean` (`check.sh`;
->   self-contained, no Mathlib; 148 primary + 27 legacy adapters). They cover
+> **Status (2026-12-04):**
+> - **Lean:** 182 theorems machine-checked in `proofs/lean` (`check.sh`;
+>   self-contained, no Mathlib; 155 primary + 27 legacy adapters). They cover
 >   integer arithmetic, Verlet scheduling and the exact inverse of the rounded
 >   Verlet step, pairwise momentum, domain framing, Kaplan–Yorke arithmetic,
 >   correctness of a transcription of Floyd cycle detection, which operands one
 >   fixed-point operation merges, when the force factor `G / dist_cubed` fits
->   in Q32.64, and that the Lyapunov `ln` estimate never exceeds `ln`
->   (`LnBound.lean`; `ln` characterised by the Taylor partial sums of `exp`).
-> - **Kani:** 76 harnesses: 64 compiled into `kelvin-core` (8 in
->   `fixed_math.rs`, 56 included from `proofs/kani/`), 9 in `kelvin-kdf` and 3 in
->   `kelvin`. 46 passed together in one full run; the other 30 passed one at a
->   time (2026-12-02). `proofs/kani/` holds no uncompiled templates.
+>   in Q32.64 and that every per-pair term and partial sum of the acceleration
+>   fits in `i128` (`QuotientRange.lean`, `TODO.md` item 9), that the Lyapunov
+>   `ln` estimate never exceeds `ln` (`LnBound.lean`; `ln` characterised by the
+>   Taylor partial sums of `exp`), and the counting behind the C3 statement
+>   (`QuantumSearchSpace.lean`; not the quantum bound).
+> - **Kani:** 84 harnesses: 69 compiled into `kelvin-core` (8 in
+>   `fixed_math.rs`, 56 included from `proofs/kani/`, 5 in `integrator.rs`),
+>   12 in `kelvin-kdf` and 3 in `kelvin`. All 84 passed together in one full
+>   `--all` run (2026-12-04, `a25a1b3`, Kani 0.68.0,
+>   [record](../proofs/kani/RESULTS_2026-12-04.md)). `proofs/kani/` holds no
+>   uncompiled templates. The full-width `verify_dist_cubed_floor_no_overflow`
+>   is not listed and has no verdict (`TODO.md` item 9).
 > - **Protocol models:** Tamarin and ProVerif (symbolic) for the key schedule
 >   and the hybrid key derivation; CryptoVerif (computational) for the key
->   schedule, under PRF assumptions listed in `TODO.md`, item 7.
+>   schedule under PRF assumptions, and for the extraction step with SHAKE256
+>   as a random oracle and a uniform configuration (conditional; C4 is not
+>   proved). Assumptions are listed in `TODO.md`, item 7.
 > - **C1–C5:** **none of the 23 security gaps is machine-checked.** Two have a
 >   partial arithmetic artifact, three are empirical, fifteen are open and three
 >   claims are withdrawn. See
@@ -37,7 +45,10 @@ Lean (proofs/lean, zero dependencies)
 ├── PeriodDetection.lean   → Floyd loop invariants
 ├── FloydCorrectness.lean  → soundness and completeness of find_cycle
 ├── RoundingLoss.lean      → collisions of one Div or Mul
-└── QuotientRange.lean     → when G / dist_cubed fits
+├── LyapunovLn.lean        → integer parts of the ln estimate
+├── LnBound.lean           → the ln estimate never exceeds ln
+├── QuantumSearchSpace.lean→ C3 counting and exponent arithmetic
+└── QuotientRange.lean     → when G / dist_cubed fits; acceleration sum fits
         │  (link by inspection — not a verified refinement)
         ▼
 Rust (kelvin-core/src)
@@ -56,9 +67,10 @@ correspondence is by inspection, and the models are deliberately coarse.
 
 The Kani strategy is described in
 [`formal_verification/code_verification.md`](formal_verification/code_verification.md).
-76 harnesses run: 8 in `kelvin-core/src/fixed_math.rs`, 56 included from
-`proofs/kani/` by `kelvin-core/src/kani_harnesses.rs`, 9 in `kelvin-kdf` and 3
-in `kelvin`. Run them with:
+84 harnesses run: 8 in `kelvin-core/src/fixed_math.rs`, 56 included from
+`proofs/kani/` by `kelvin-core/src/kani_harnesses.rs`, 5 in
+`kelvin-core/src/integrator.rs`, 12 in `kelvin-kdf` and 3 in `kelvin`. Run them
+with:
 
 ```bash
 docker compose -f docker/docker-compose.yml run --rm kani --list
@@ -115,7 +127,7 @@ SHAKE256 extraction, so any one-wayness has to come from there
 
 | Level | What is checked | Where |
 |-------|-----------------|-------|
-| **L0: Safety** | No overflow for bounded add/sub | [`FixedPoint.lean`](../proofs/lean/src/KelvinProofs/FixedPoint.lean) + Kani `verify_add_no_overflow`, `verify_sub_no_overflow`, `verify_mul_range` |
+| **L0: Safety** | No overflow for bounded add/sub; no overflow in `compute_accelerations` for validated configurations | [`FixedPoint.lean`](../proofs/lean/src/KelvinProofs/FixedPoint.lean) + Kani `verify_add_no_overflow`, `verify_sub_no_overflow`, `verify_mul_range`; [`QuotientRange.lean`](../proofs/lean/src/KelvinProofs/QuotientRange.lean) (`floor_mul_fits`, `accel_component_fits`) + Kani `verify_select_divisor` and narrow cases (`TODO.md` item 9) |
 | **L1: Functional eq.** | Division/remainder identities | [`FixedPoint.lean`](../proofs/lean/src/KelvinProofs/FixedPoint.lean) + Kani `verify_c1_division_remainder` |
 | **L2: Composite** | Pairwise momentum cancellation | [`Gravity.lean`](../proofs/lean/src/KelvinProofs/Gravity.lean) |
 | **L3: Pipeline** | Verlet scheduling, domain framing | [`Integrator.lean`](../proofs/lean/src/KelvinProofs/Integrator.lean), [`Entropy.lean`](../proofs/lean/src/KelvinProofs/Entropy.lean) |
@@ -185,6 +197,14 @@ Pool → HKDF-SHA512(domain_sep, pool) → (KEY, NONCE, reseed_counter) → BLAK
 - **Kani:** `verify_add_no_overflow`, `verify_sub_no_overflow`, `verify_mul_range`
   (`kelvin-core/src/fixed_math.rs`).
 - **Scope:** physical-domain bounds. Multiplication is checked by Kani, not Lean.
+- **Acceleration (2026-12-04, Q11):** far pairs whose separation does not fit
+  get no force, and the divisor is chosen so that each pair stays below
+  `2^(127-k)` raw with `2^k > n - 1`. Lean `accel_component_fits` proves every
+  partial sum fits in `i128` (up to `2^28` bodies) for the divisor the Rust code
+  computes; Kani checks `select_divisor` for all inputs below `2^127` and `mul_mag` against
+  `Fixed::mul` for one factor below `2^16`. The far-pair detection and the
+  full-width `mul_mag` are tested, not proved; the Lean-to-Rust link is by
+  reading (`TODO.md` item 9).
 
 ## 6. L1: Functional equivalence
 

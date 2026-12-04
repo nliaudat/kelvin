@@ -29,19 +29,27 @@ Status legend:
 | L-PD | Lean: Floyd loop invariants | [`proofs/lean/src/KelvinProofs/PeriodDetection.lean`](../../proofs/lean/src/KelvinProofs/PeriodDetection.lean) |
 | L-FC | Lean: Floyd correctness (transcription) | [`proofs/lean/src/KelvinProofs/FloydCorrectness.lean`](../../proofs/lean/src/KelvinProofs/FloydCorrectness.lean) |
 | L-RL | Lean: rounding collisions | [`proofs/lean/src/KelvinProofs/RoundingLoss.lean`](../../proofs/lean/src/KelvinProofs/RoundingLoss.lean) |
-| L-QR | Lean: range of `G / dist_cubed` | [`proofs/lean/src/KelvinProofs/QuotientRange.lean`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) |
-| K-CORE | Kani: harnesses in the crate | `kelvin-core/src/fixed_math.rs` (`#[cfg(kani)]`) |
+| L-QR | Lean: range of `G / dist_cubed`; the acceleration sum fits in `i128` | [`proofs/lean/src/KelvinProofs/QuotientRange.lean`](../../proofs/lean/src/KelvinProofs/QuotientRange.lean) |
+| K-CORE | Kani: harnesses in the crate | `kelvin-core/src/fixed_math.rs`, `integrator.rs` (`#[cfg(kani)]`) |
 | K-INC | Kani: harnesses included from `proofs/kani/` | `kelvin-core/src/kani_harnesses.rs` |
 | L-LN | Lean: integer parts of the Lyapunov `ln` estimate | [`proofs/lean/src/KelvinProofs/LyapunovLn.lean`](../../proofs/lean/src/KelvinProofs/LyapunovLn.lean) |
 | L-LNB | Lean: the `ln` estimate never exceeds `ln` | [`proofs/lean/src/KelvinProofs/LnBound.lean`](../../proofs/lean/src/KelvinProofs/LnBound.lean) |
 | L-QSS | Lean: generated keys number at most `2^256`; exponent arithmetic of the C3 query bound (not the quantum bound) | [`proofs/lean/src/KelvinProofs/QuantumSearchSpace.lean`](../../proofs/lean/src/KelvinProofs/QuantumSearchSpace.lean) |
-| K-KDF | Kani: key schedule, extraction framing, Lyapunov arithmetic | `kelvin-kdf/src/schedule.rs`, `extractor.rs`, `lyapunov.rs` |
+| K-KDF | Kani: key schedule, extraction framing, Lyapunov arithmetic, `q64_product_fits` | `kelvin-kdf/src/schedule.rs`, `extractor.rs`, `lyapunov.rs`, `config.rs` |
 | K-AUTH | Kani: authenticated chunk protocol (ideal tag) | `kelvin/src/authenticated.rs` |
+| CV-KS | CryptoVerif: key-schedule key secrecy (PRF assumptions, two epochs) | [`formal/cryptoverif/`](../../formal/cryptoverif/) `kelvin_key_schedule*.ocv` |
+| CV-EX | CryptoVerif: extraction step, SHAKE256 as a random oracle, uniform configuration, `Φ^t` bijective (conditional) | [`formal/cryptoverif/`](../../formal/cryptoverif/) `kelvin_extraction*.ocv` |
 
-**K-CORE (8):** `verify_add_no_overflow`, `verify_sub_no_overflow`,
-`verify_mul_range`, `verify_c1_preimage_bound`, `verify_c1_large_divisors_collide`,
-`verify_c1_division_remainder`, `verify_c3_step_damping`,
-`verify_c3_two_step_dispersion`.
+**K-CORE (13):** in `fixed_math.rs`: `verify_add_no_overflow`,
+`verify_sub_no_overflow`, `verify_mul_range`, `verify_c1_preimage_bound`,
+`verify_c1_large_divisors_collide`, `verify_c1_division_remainder`,
+`verify_c3_step_damping`, `verify_c3_two_step_dispersion`; in `integrator.rs`
+(TODO item 9, Q8 and Q11): `verify_dist_cubed_floor_concrete_cases`,
+`verify_dist_cubed_floor_any_dc_heavy_pair`,
+`verify_dist_cubed_floor_any_dc_mixed_pair`, `verify_select_divisor`,
+`verify_mul_mag_matches_fixed_mul_narrow`. The full-width
+`verify_dist_cubed_floor_no_overflow` is also in `integrator.rs` but is not
+listed: it has no verdict.
 
 **K-INC (56)**, 29 run since November plus 27 former templates integrated on
 2026-12-02. The 29: `verify_information_loss_total`,
@@ -60,8 +68,8 @@ Status legend:
 `verify_find_cycle_is_complete_and_correct`,
 `verify_find_cycle_is_sound_for_any_budget`, `verify_find_cycle_zero_budget`.
 The 27 (from `acceleration_proofs.rs`, `fixed_equivalence.rs`,
-`integrator_proofs.rs`, `vec3_proofs.rs`; each passed alone, not yet in a full
-run): `verify_acceleration_direction`, `verify_acceleration_proportional_to_mass`,
+`integrator_proofs.rs`, `vec3_proofs.rs`; each passed alone on 2026-12-02 and
+again in the full run of 2026-12-04): `verify_acceleration_direction`, `verify_acceleration_proportional_to_mass`,
 `verify_single_body_zero_acceleration`, `verify_three_body_symmetry`,
 `verify_add_functional_equivalence`, `verify_sub_functional_equivalence`,
 `verify_mul_identity`, `verify_mul_zero`, `verify_vec3_length_squared_equivalence`,
@@ -77,21 +85,24 @@ run): `verify_acceleration_direction`, `verify_acceleration_proportional_to_mass
 `verify_vec3_scale_one`, `verify_vec3_scale_zero`, `verify_vec3_sub_self_zero`,
 `verify_orbital_body_zero_velocity_zero_ke`.
 
-**K-KDF (9):** `verify_schedule_info_injective`,
+**K-KDF (12):** `verify_schedule_info_injective`,
 `verify_schedule_key_and_nonce_info_separated`, `verify_schedule_first_indices`,
 `verify_schedule_limit_invariant`, `verify_extraction_header_injective`,
 `verify_extraction_body_injective` (in `kelvin-kdf/src/schedule.rs` and
 `extractor.rs`); `verify_pade_ln_bound`, `verify_lambda_division_no_overflow`,
 `verify_perturbation_linear_regime` (in `kelvin-kdf/src/lyapunov.rs`, each
-passed alone on 2026-12-02).
+passed alone on 2026-12-02); `verify_q64_product_fits_matches_reference`,
+`verify_q64_product_fits_default_g`, `verify_q64_product_fits_b_below_2_64`
+(in `kelvin-kdf/src/config.rs`, TODO item 9).
 
 **K-AUTH (3):** `verify_chunk_prefix_injective`,
 `verify_chunk_open_all_or_nothing`, `verify_chunk_opens_only_in_place` (in
 `kelvin/src/authenticated.rs`).
 
-All 76 are listed by `docker compose -f docker/docker-compose.yml run --rm kani --list`
-and run by the same command without arguments; the last full run (46
-harnesses, 2026-12-02) predates the 30 added that day. They check arithmetic, scheduling,
+All 84 (69 in `kelvin-core`, 12 in `kelvin-kdf`, 3 in `kelvin`) are listed by
+`docker compose -f docker/docker-compose.yml run --rm kani --list` and run by
+the same command without arguments; the last full run (2026-12-04, `a25a1b3`)
+passed all 84 ([record](../../proofs/kani/RESULTS_2026-12-04.md)). They check arithmetic, scheduling,
 framing and loop invariants; **none of them establishes a C1–C5 security gap.**
 See [`HARNESS_REVIEW.md`](HARNESS_REVIEW.md) for what each one actually
 constrains, which ones exercise the crate, and the mutation results.
@@ -139,7 +150,7 @@ K-INC exponent and contraction harnesses are arithmetic only.
 
 | Gap | Claim | Artifact | Status |
 |-----|-------|----------|--------|
-| [C4/gap1](C4/gap1_game_based_reduction.md) | Game-based reduction | — | Open |
+| [C4/gap1](C4/gap1_game_based_reduction.md) | Game-based reduction | CV-KS, CV-EX (conditional games; TODO item 7) | Open |
 | [C4/gap2](C4/gap2_domain_separation_all_modes.md) | Domain separation | L-EN (`domain_separation`, conditional) | Partial |
 | [C4/gap3](C4/gap3_advantage_bound.md) | Advantage bound | — | Open |
 
@@ -205,7 +216,7 @@ This section records, gap by gap, what a real proof would still have to supply.
 
 | Gap | What is missing |
 |-----|-----------------|
-| Game-based reduction | Formal probabilistic games and the SHAKE256 → random-oracle switch. |
+| Game-based reduction | CV-EX gives secrecy of the seed, first key and a keystream block up to `8·qH/\|config\|` (+`2·Pf`) with SHAKE256 as a random oracle, but assumes a uniform configuration; the configuration's min-entropy (C5) is not established, so the bound cannot be evaluated. |
 | Domain separation | The framing injection is proved; XOF injectivity is conditional and SHAKE256 is not literally injective as a variable-length function. |
 | Advantage bound | The reduction itself: `Adv ≤ negl(n) + 2^{-128}` is asserted, never derived. |
 
