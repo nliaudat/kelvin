@@ -1,0 +1,133 @@
+(* Kelvin - CryptoVerif model of the extraction step (Q16, TODO items 2 and 7):
+   orbital configuration -> simulated state -> SHAKE256 extraction -> seed ->
+   KeySchedule::next_key, plus the per-step keystream blocks of process_chunk.
+
+   Code modelled:
+     run_simulation_pipeline (kelvin/src/lib.rs):
+       seed = SHAKE256(DOMSEP_ORBITAL_STATE_V1 || len(nonce) || nonce || G ||
+                       softening || step || n || per body: mass, pos, vel, acc)
+       with the bodies = Phi^S(config) (extract_shake256_into_with_nonce,
+       feed_orbital_state in kelvin-kdf/src/extractor.rs)
+     KeySchedule::next_key (kelvin-kdf/src/schedule.rs), as in
+       kelvin_key_schedule.ocv
+     process_chunk (kelvin/src/lib.rs): keystream block at step t =
+       SHAKE256(mode domain separator || nonce || ... || step t || state at t)
+
+   ASSUMPTIONS (the result is only as good as these):
+   E1. SHAKE256 on the framed orbital state is a random oracle H(hdr, state)
+       with a 2048-byte output of the uniform type `blk` (output length and
+       truncation abstracted, as in A1). The adversary may query H (qH times).
+   E2. The framing splits into a public header hdr = (domain separator, nonce,
+       step) and the state, and is injective: distinct (hdr, state) give
+       distinct hash inputs. This is what the Kani harnesses
+       verify_extraction_header_injective / verify_extraction_body_injective
+       check for the Rust framing (G, softening and body count are public and
+       folded into hdr; accelerations are a function of the state). The
+       library's domain separators must not be prefixes of one another
+       (extractor.rs comment); the model takes them as distinct constants.
+   E3. The secret is the orbital configuration `config` (OrbitalConfig.bodies).
+       The simulation sim(config, t) = Phi^t(config) is a PUBLIC deterministic
+       function: the adversary may compute it and also invert it (TODO item 12:
+       the Verlet step is exactly invertible, so the integration is not
+       one-way). Nothing is assumed about chaos or hardness of Phi.
+   E4. UNIFORM-CONFIGURATION ASSUMPTION (the crux): config is drawn uniformly
+       from a set of size |config|, and for each public step t, sim(., t) is a
+       public BIJECTION config -> state with public inverse unsim(., t)
+       (Integrator.lean: the rounded Verlet step is exactly invertible, so
+       Phi^t is injective on the configurations it is defined on). Then
+       guessing the state at any step is guessing config: probability
+       1/|config|. CryptoVerif eliminates these guesses itself (large type),
+       giving the qH/|config| terms of the bound. Real user configurations are
+       NOT uniform over a known set: replace |config| by 2^Hmin(config); that
+       min-entropy is NOT established (C1, C5), so this model gives the bound
+       in terms of |config|, it does not bound it. (A first version stated E4
+       as a CryptoVerif `collision` with `independent-of`; CryptoVerif 2.13
+       stayed in "global dependency analysis on c inside simplify" for
+       14 CPU-hours on it, and in 5 minutes on a one-query model, so the
+       bijection form is used.)
+   E5. Key schedule assumptions A1-A4 of kelvin_key_schedule.ocv: HKDF and
+       the BLAKE3 reseed are one PRF f keyed by the seed with distinct labels
+       (the seed is now the RO output, so "uniform 2048-byte seed" in A2
+       follows from E1 instead of being assumed).
+   E6. Public: every nonce, every step counter, every domain separator, G,
+       softening, the body count, the code. The adversary sees: the next
+       seed (seed2, forward secrecy), the first schedule nonce, one keystream
+       block of the same instance at another step (known plaintext), and the
+       seed of a second instance using the same config with another nonce.
+
+   Queries:
+     secret key1 - first ChaCha20 key of instance A
+     secret ksA2 - keystream block of instance A at step t2 (given step t1)
+   The seed itself is NOT real-or-random secret here, and cannot be: seed2 =
+   f(seedA, reseed) is public, so any candidate seed can be checked. Its
+   secrecy is the query of kelvin_extraction_seed.ocv (no schedule outputs).
+   Control: kelvin_extraction_same_header.ocv (keystream header = seed header).
+   Result (CryptoVerif 2.13): see TODO.md item 7.
+   Out of scope: the AEAD, side channels, the unbounded chain, the actual
+   value of Psim (the entropy of OrbitalConfig), more than two instances. *)
+
+type hashkey [fixed].
+type config [large, fixed].
+type state [large, fixed].
+type stepT [fixed].
+type domsepT [fixed].
+type nonceT [fixed].
+type hdr.
+type blk [large, fixed].
+type label [bounded].
+
+(* E3/E4: public simulation, a bijection for each step, with public inverse *)
+fun sim(config, stepT): state.
+fun unsim(state, stepT): config.
+equation forall c: config, t: stepT; unsim(sim(c, t), t) = c.
+equation forall s: state, t: stepT; sim(unsim(s, t), t) = s.
+equation forall c: config, s: state, t: stepT;
+  (sim(c, t) = s) = (c = unsim(s, t)).
+
+(* E2: injective framing with a public header *)
+fun mkhdr(domsepT, nonceT, stepT): hdr [data].
+const dom_orbital: domsepT.   (* DOMSEP_ORBITAL_STATE_V1 *)
+const dom_stream: domsepT.    (* the mode's keystream domain separator *)
+equation dom_orbital <> dom_stream.
+const nA: nonceT.
+const nB: nonceT.
+equation nA <> nB.
+const tS: stepT.              (* total_steps: seed extraction *)
+const t1: stepT.              (* keystream steps after setup *)
+const t2: stepT.
+equation tS <> t1.
+equation tS <> t2.
+equation t1 <> t2.
+
+(* E1: SHAKE256 as a random oracle *)
+expand ROM_hash_large_2(hashkey, hdr, state, blk, H, H_oracle, qH).
+
+(* E5: key schedule PRF *)
+fun lkey(): label [data].
+fun lnonce(): label [data].
+fun lreseed(): label [data].
+proba Pf.
+expand PRF_large(blk, label, blk, f, Pf).
+
+query secret key1.
+query secret ksA2.
+
+process
+  Ostart() :=
+  hk <-R hashkey;
+  c <-R config;
+  return();
+  ((
+    Ochallenge() :=
+    (* instance A: setup *)
+    seedA: blk <- H(hk, mkhdr(dom_orbital, nA, tS), sim(c, tS));
+    key1: blk <- f(seedA, lkey());
+    nonce1: blk <- f(seedA, lnonce());
+    seed2: blk <- f(seedA, lreseed());
+    (* instance A: keystream blocks at steps t1, t2 *)
+    ksA1: blk <- H(hk, mkhdr(dom_stream, nA, t1), sim(c, t1));
+    ksA2: blk <- H(hk, mkhdr(dom_stream, nA, t2), sim(c, t2));
+    (* instance B: same config, other nonce *)
+    seedB: blk <- H(hk, mkhdr(dom_orbital, nB, tS), sim(c, tS));
+    return(nonce1, seed2, ksA1, seedB)
+  ) | run H_oracle(hk))

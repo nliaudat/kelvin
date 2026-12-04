@@ -42,3 +42,11 @@ BLAKE3 reseed as one PRF keyed by the seed (labels key, nonce, reseed).
 secrecy given the public nonce and the next seed; `..._same_label.ocv` is the
 control and is not proved. Assumptions are listed in each file header and in
 TODO.md item 7. This is the key schedule only, not the orbital extraction.
+
+`kelvin_extraction.ocv` (+ `kelvin_extraction_seed.ocv`, control
+`kelvin_extraction_same_header.ocv`) adds the SHAKE256 extraction of the
+simulated orbital state (random oracle), the keystream blocks and a second
+instance: the seed, the first key and a keystream block are secret up to
+`8·qH/|config|` (+`2·Pf`), for a uniform configuration and a bijective
+simulation `Φ^t`. The entropy of real configurations is not bounded, so C4
+is still not proved (TODO.md items 2, 7).

@@ -1,0 +1,73 @@
+(* Kelvin - CryptoVerif CONTROL for kelvin_extraction.ocv (Q16).
+   Identical except that the keystream block given to the adversary (ksA1)
+   is computed with the SAME header as the seed extraction (domain separator
+   DOMSEP_ORBITAL_STATE_V1, step tS): then ksA1 = seedA and key1 =
+   f(seedA, key) is computable from public values. key1 must NOT be proved;
+   ksA2 still can be. This checks that the main result rests on the domain
+   separation / framing (E2) and is not vacuous. *)
+
+type hashkey [fixed].
+type config [large, fixed].
+type state [large, fixed].
+type stepT [fixed].
+type domsepT [fixed].
+type nonceT [fixed].
+type hdr.
+type blk [large, fixed].
+type label [bounded].
+
+(* E3/E4: public simulation, a bijection for each step, with public inverse *)
+fun sim(config, stepT): state.
+fun unsim(state, stepT): config.
+equation forall c: config, t: stepT; unsim(sim(c, t), t) = c.
+equation forall s: state, t: stepT; sim(unsim(s, t), t) = s.
+equation forall c: config, s: state, t: stepT;
+  (sim(c, t) = s) = (c = unsim(s, t)).
+
+(* E2: injective framing with a public header *)
+fun mkhdr(domsepT, nonceT, stepT): hdr [data].
+const dom_orbital: domsepT.   (* DOMSEP_ORBITAL_STATE_V1 *)
+const dom_stream: domsepT.    (* the mode's keystream domain separator *)
+equation dom_orbital <> dom_stream.
+const nA: nonceT.
+const nB: nonceT.
+equation nA <> nB.
+const tS: stepT.              (* total_steps: seed extraction *)
+const t1: stepT.              (* keystream steps after setup *)
+const t2: stepT.
+equation tS <> t1.
+equation tS <> t2.
+equation t1 <> t2.
+
+(* E1: SHAKE256 as a random oracle *)
+expand ROM_hash_large_2(hashkey, hdr, state, blk, H, H_oracle, qH).
+
+(* E5: key schedule PRF *)
+fun lkey(): label [data].
+fun lnonce(): label [data].
+fun lreseed(): label [data].
+proba Pf.
+expand PRF_large(blk, label, blk, f, Pf).
+
+query secret key1.
+query secret ksA2.
+
+process
+  Ostart() :=
+  hk <-R hashkey;
+  c <-R config;
+  return();
+  ((
+    Ochallenge() :=
+    (* instance A: setup *)
+    seedA: blk <- H(hk, mkhdr(dom_orbital, nA, tS), sim(c, tS));
+    key1: blk <- f(seedA, lkey());
+    nonce1: blk <- f(seedA, lnonce());
+    seed2: blk <- f(seedA, lreseed());
+    (* instance A: keystream blocks at steps t1, t2 *)
+    ksA1: blk <- H(hk, mkhdr(dom_orbital, nA, tS), sim(c, tS));  (* CONTROL *)
+    ksA2: blk <- H(hk, mkhdr(dom_stream, nA, t2), sim(c, t2));
+    (* instance B: same config, other nonce *)
+    seedB: blk <- H(hk, mkhdr(dom_orbital, nB, tS), sim(c, tS));
+    return(nonce1, seed2, ksA1, seedB)
+  ) | run H_oracle(hk))

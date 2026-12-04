@@ -1,0 +1,58 @@
+(* Kelvin - CryptoVerif, extraction step, seed secrecy (Q16, TODO items 2, 7).
+   Same code, assumptions E1-E4 and E6 as kelvin_extraction.ocv, without the
+   key schedule: the adversary gets the keystream blocks of instance A at
+   steps t1 and t2 and the seed of instance B (same config, other nonce),
+   and may query H. Query: the extracted seed of instance A is
+   indistinguishable from a random 2048-byte (blk) value.
+   Result (CryptoVerif 2.13): see TODO.md item 7. *)
+
+type hashkey [fixed].
+type config [large, fixed].
+type state [large, fixed].
+type stepT [fixed].
+type domsepT [fixed].
+type nonceT [fixed].
+type hdr.
+type blk [large, fixed].
+
+(* E3/E4: public simulation, a bijection for each step, with public inverse *)
+fun sim(config, stepT): state.
+fun unsim(state, stepT): config.
+equation forall c: config, t: stepT; unsim(sim(c, t), t) = c.
+equation forall s: state, t: stepT; sim(unsim(s, t), t) = s.
+equation forall c: config, s: state, t: stepT;
+  (sim(c, t) = s) = (c = unsim(s, t)).
+
+(* E2: injective framing with a public header *)
+fun mkhdr(domsepT, nonceT, stepT): hdr [data].
+const dom_orbital: domsepT.   (* DOMSEP_ORBITAL_STATE_V1 *)
+const dom_stream: domsepT.    (* the mode's keystream domain separator *)
+equation dom_orbital <> dom_stream.
+const nA: nonceT.
+const nB: nonceT.
+equation nA <> nB.
+const tS: stepT.              (* total_steps: seed extraction *)
+const t1: stepT.              (* keystream steps after setup *)
+const t2: stepT.
+equation tS <> t1.
+equation tS <> t2.
+equation t1 <> t2.
+
+(* E1: SHAKE256 as a random oracle *)
+expand ROM_hash_large_2(hashkey, hdr, state, blk, H, H_oracle, qH).
+
+query secret seedA.
+
+process
+  Ostart() :=
+  hk <-R hashkey;
+  c <-R config;
+  return();
+  ((
+    Ochallenge() :=
+    seedA: blk <- H(hk, mkhdr(dom_orbital, nA, tS), sim(c, tS));
+    ksA1: blk <- H(hk, mkhdr(dom_stream, nA, t1), sim(c, t1));
+    ksA2: blk <- H(hk, mkhdr(dom_stream, nA, t2), sim(c, t2));
+    seedB: blk <- H(hk, mkhdr(dom_orbital, nB, tS), sim(c, tS));
+    return(ksA1, ksA2, seedB)
+  ) | run H_oracle(hk))

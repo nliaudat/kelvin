@@ -22,7 +22,7 @@ Status vocabulary:
 | # | Item | Status | Evidence |
 |---|------|--------|----------|
 | 1 | C2 — Lyapunov spectrum | **Open** (the `ln` estimate is proved never to exceed `ln`; the spectrum is not) | `LyapunovLn.lean` + `LnBound.lean` prove the modelled estimate `k·c + padeRaw ⌊r/10^k⌋ ≤ ln(r)` for every ratio, with `exp` as the limit of its Taylor partial sums (item 1); `ln_estimate` matches the model bit for bit (test). The Lyapunov spectrum itself is not proved. |
-| 2 | C4 — Keystream bound | **Open** | Informal game-based argument only; `Adv ≤ negl(n) + 2^-128` is not proved. CryptoVerif proves key secrecy for the key schedule (two epochs, PRF assumptions, item 7), not for the orbital extraction. |
+| 2 | C4 — Keystream bound | **Open** (conditional CryptoVerif result) | `Adv ≤ negl(n) + 2^-128` is not proved. CryptoVerif proves key secrecy for the key schedule (two epochs, PRF assumptions) and, with SHAKE256 as a random oracle, secrecy of the extracted seed, the first key and a keystream block up to `8·qH/\|config\|` (+`2·Pf`), assuming a uniform configuration and `Φ^t` a bijection (item 7). The configuration's min-entropy, which this bound depends on, is not established. |
 | 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). Not measured, not proved. |
 | 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. On the full state a Verlet step loses nothing: `Integrator.lean` proves the rounded step exactly invertible, and `verlet_reversal.rs` confirms it on the Rust step. Loss can only occur at the extraction, which is not accounted for. |
 | 5 | C3 — Quantum reduction | **Open** (stated precisely; `Ω(2^960)` withdrawn for generated keys) | A quantum query bound in the random-oracle model over the `≤ 2^256` seeds `keygen` draws from: `Θ(2^128)` queries, not `Ω(2^960)`. `QuantumSearchSpace.lean` proves the counting and exponent arithmetic; the bound itself (BBBV/Zalka) and the random-oracle and few-preimage hypotheses are not checked (item 5). |
@@ -262,6 +262,14 @@ real simulator.
 - Decide the operational bound (`2^-128` vs `2^-960`) and state the SHAKE256
   assumption it rests on.
 - Do not describe it as proved until a checked artifact exists.
+- 2026-12-04 (Q16): the extraction step is now in a CryptoVerif model
+  (`formal/cryptoverif/kelvin_extraction*.ocv`, item 7). It gives
+  `Adv ≤ 2·Pf + 8·qH/|config|` for the first key and for a keystream block,
+  in the random-oracle model for SHAKE256, for a uniformly drawn configuration
+  and a bijective `Φ^t`. That is a conditional statement, not C4: the
+  `|config|` term (in practice `2^Hmin(config)`) is not bounded for real
+  configurations, the model has two instances and two keystream steps, and
+  it treats the ChaCha20/AEAD layer as out of scope.
 
 ### 3. C5 — Side-channel hardening
 - Done (2026-11-29): [audit by reading](documentation/side_channel_audit_2026-11-29.md)
@@ -431,6 +439,69 @@ real simulator.
   label; (A4) nonces are public. NOT covered: the orbital extraction (so C4 is
   NOT proved: this is the key schedule only), the AEAD, side channels, the
   unbounded chain (two epochs, not induction).
+- Done (2026-12-04, Q16): CryptoVerif 2.13 models of the EXTRACTION step,
+  `formal/cryptoverif/kelvin_extraction.ocv` (+ `_seed`, control
+  `_same_header`). Code covered: `run_simulation_pipeline` (seed =
+  SHAKE256 over `DOMSEP_ORBITAL_STATE_V1`, nonce, G, softening, step, body
+  count and the bodies after `total_steps` steps,
+  `extract_shake256_into_with_nonce`), `KeySchedule::next_key` on that
+  seed, and the per-step keystream blocks of `process_chunk`. Each file runs
+  in a few seconds. Results:
+  - `kelvin_extraction.ocv`: key 1 secret, given nonce 1, seed 2, the
+    keystream block of the same instance at another step, and the seed of a
+    second instance (same configuration, other nonce): advantage
+    `≤ 2·Pf(time_1, 3) + 8·qH/|config|`. The keystream block at step t2 is
+    secret given the one at t1: `≤ 8·qH/|config|`. "All queries proved."
+  - `kelvin_extraction_seed.ocv`: the extracted 2048-byte seed is secret
+    given both keystream blocks and the other instance's seed (no schedule
+    outputs): `≤ 8·qH/|config|`. The seed cannot be real-or-random secret
+    in the main game, because seed 2 = f(seed, reseed) is public and checks any
+    candidate; CryptoVerif refuses it there, and the `seedA` query also kept
+    it from proving key 1, hence the separate file.
+  - Control `kelvin_extraction_same_header.ocv` (the revealed keystream
+    block uses the seed's domain separator and step, so it equals the seed):
+    key 1 NOT proved; the block at t2 still proved. The result therefore
+    rests on the framing/domain separation.
+  Assumptions, exactly (also in the file header):
+  (E1) SHAKE256 on the framed state is a random oracle with one fixed-size
+  output type (output length/truncation abstracted, as A1); the adversary
+  makes qH oracle queries.
+  (E2) the framing is injective and splits into a public header (domain
+  separator, nonce, step; G, softening and body count are public) and the
+  state; the domain separators of orbital extraction and keystream are
+  distinct (the Kani harnesses `verify_extraction_header_injective` /
+  `_body_injective` check the Rust framing; the model takes it as given).
+  (E3) the simulation `Φ^t` is public and deterministic; the adversary can
+  run it forwards and backwards (item 12: not one-way). Nothing is assumed
+  about chaos.
+  (E4) THE CRUX: the secret configuration is uniform over a set of size
+  `|config|`, and for each public step `Φ^t` is a bijection from
+  configurations to states with a public inverse (true for the rounded
+  Verlet step by `Integrator.lean`, where the simulation is defined; not
+  shown for Euler; monitoring aborts are ignored). Guessing any state is
+  then guessing the configuration. For real inputs read `|config|` as
+  `2^Hmin(config)`; that min-entropy is NOT established (items 3, 4), so
+  the bound is only as strong as that unknown figure.
+  (E5) A1-A4 of the key-schedule model, with the uniform seed of A2 now
+  derived from E1 instead of assumed.
+  (E6) public: nonces, steps, domain separators, G, softening, body count,
+  code.
+  NOT covered: the min-entropy of `OrbitalConfig` (so C4 is still not
+  proved), more than two instances or two keystream steps, the unbounded
+  chain, ChaCha20/AEAD, side channels, Euler.
+  Run note: the first version stated E4 as a CryptoVerif `collision`
+  ("guessing `sim(config, t)` succeeds with probability Psim") with
+  `independent-of`. CryptoVerif stayed in "global dependency analysis on c
+  inside simplify": 14 CPU-hours on the full model and over 5 minutes on a
+  one-query model, with no verdict. The bijection form above replaced it.
+  Interpretation (no questions asked): "include the extraction" = model the
+  SHAKE256 extraction of the simulated state, with the configuration as the
+  secret and its entropy as a stated parameter. The task did not ask to
+  bound that entropy, and the model does not bound it.
+  The run of the old model (container
+  `kelvin-formal-cryptoverif-run-76560d8d3a85`, started 2026-12-03) was
+  still running at commit time; stopping it was not permitted from this
+  session. Its result does not matter (superseded) and it can be stopped.
 - Remaining: a protocol model if a handshake is added.
 
 ### 8. Dependency advisories — resolved
