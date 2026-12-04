@@ -13,11 +13,13 @@ L3: Pipeline        ──  Full simulate_and_extract_seed produces correct outp
 L4: Determinism     ──  Bit-identical results across platforms
 ```
 
-> **Status note.** 76 harnesses run (`docker/run-kani.sh --list`): 8 in
+> **Status note.** 84 harnesses run (`docker/run-kani.sh --list`): 8 in
 > `fixed_math.rs`, 56 included from `proofs/kani/` by `kani_harnesses.rs` (29 +
-> 27 integrated from former templates on 2026-12-02), 9 in
-> `kelvin-kdf` (key schedule, extraction framing, Lyapunov arithmetic) and 3 in `kelvin` (chunk
-> protocol). The L1–L3 sections below describe
+> 27 integrated from former templates on 2026-12-02), 5 in `integrator.rs`
+> (acceleration divisor and `dist_cubed` floor), 12 in
+> `kelvin-kdf` (key schedule, extraction framing, Lyapunov arithmetic, product-fit check) and 3 in `kelvin` (chunk
+> protocol). All 84 passed in one run on 2026-12-04
+> ([record](../proofs/kani/RESULTS_2026-12-04.md)). The L1–L3 sections below describe
 > **template** files (`fixed_equivalence.rs`, `acceleration_proofs.rs`,
 > `pipeline_proofs.rs`) that are not compiled, so their properties are targets,
 > not established results. See `documentation/formal_verification.md`.

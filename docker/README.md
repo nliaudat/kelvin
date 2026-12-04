@@ -17,8 +17,8 @@ docker compose -f docker/docker-compose.yml run --rm kani            # all 76
 docker compose -f docker/docker-compose.yml run --rm kani --proof verify_add_no_overflow
 ```
 
-76 harnesses run: 9 in `kelvin-kdf` (`src/schedule.rs`, `src/extractor.rs`, `src/lyapunov.rs`), 3
-in `kelvin` (`src/authenticated.rs`) and 64 compiled into `kelvin-core`:
+84 harnesses run (`docker/run-kani.sh --list`): 12 in `kelvin-kdf` (`src/schedule.rs`, `src/extractor.rs`, `src/lyapunov.rs`, `src/config.rs`), 3
+in `kelvin` (`src/authenticated.rs`) and 69 compiled into `kelvin-core`:
 
 - **8** in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`
   (`verify_add_no_overflow`, `verify_sub_no_overflow`, `verify_mul_range`,
@@ -28,7 +28,15 @@ in `kelvin` (`src/authenticated.rs`) and 64 compiled into `kelvin-core`:
 - **56** in `proofs/kani/*.rs`, included by
   `kelvin-core/src/kani_harnesses.rs` under `#[cfg(kani)]` (29, plus 27 from the
   former templates `acceleration_proofs.rs`, `fixed_equivalence.rs`,
-  `integrator_proofs.rs` and `vec3_proofs.rs`, integrated 2026-12-02).
+  `integrator_proofs.rs` and `vec3_proofs.rs`, integrated 2026-12-02);
+- **5** in `kelvin-core/src/integrator.rs` under `#[cfg(kani)]` (the divisor
+  selection and multiplication helpers of the Q11 fix and the `dist_cubed`
+  floor cases of Q8). The full-width `verify_dist_cubed_floor_no_overflow` is
+  in that file too but is not listed: it did not finish in about 36 hours.
+  Lean `floor_mul_fits` states the full-width claim.
+
+All 84 passed together in one run on 2026-12-04
+([record](../proofs/kani/RESULTS_2026-12-04.md)).
 
 These harnesses check arithmetic, framing and loop invariants. They do not establish the C1–C5 security claims.
 

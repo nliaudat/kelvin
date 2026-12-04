@@ -57,9 +57,11 @@ The numerical dissipation and energy drift of the Euler integrator
 ### Preferred for Entropy Generation
 
 The Euler integrator's numerical instability is a **feature** for Kelvin's
-use case: the one-way nature of the integration (due to time irreversibility)
-makes it harder to reverse the simulation, and the faster chaos amplification
-reduces the computational cost of key generation.
+use case: the faster chaos amplification reduces the computational cost of key
+generation. Euler is **not** shown to be a one-way function: its rounded step
+can be inverted by fixed-point iteration on the measured samples (TODO item 12,
+`kelvin-core/examples/euler_reversal.rs`), so one-wayness has to come from
+hashing the final state (SHAKE256), not from the integrator.
 
 ## Comparison with Verlet
 

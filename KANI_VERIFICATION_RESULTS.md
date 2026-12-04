@@ -19,12 +19,18 @@
 
 ## What runs
 
-49 harnesses run: 9 in `kelvin-kdf` and 3 in `kelvin` (see below), and 37
-compiled into `kelvin-core`:
+84 harnesses run (`docker/run-kani.sh --list`): 12 in `kelvin-kdf`, 3 in
+`kelvin` and 69 compiled into `kelvin-core`. All 84 passed together in one
+run on 2026-12-04 ([record](proofs/kani/RESULTS_2026-12-04.md)). The core ones:
 
 - **8** in `kelvin-core/src/fixed_math.rs` under `#[cfg(kani)]`;
-- **29** in `proofs/kani/*.rs`, included by `kelvin-core/src/kani_harnesses.rs`
-  under `#[cfg(kani)]`.
+- **56** in `proofs/kani/*.rs`, included by `kelvin-core/src/kani_harnesses.rs`
+  under `#[cfg(kani)]` (29, plus 27 integrated from former templates on
+  2026-12-02);
+- **5** in `kelvin-core/src/integrator.rs` (Q8 and Q11).
+
+The per-run "Update" notes below are history: the counts in them (43, 46)
+were right for those dates and are not the current number.
 
 ```bash
 docker compose -f docker/docker-compose.yml build kani
@@ -134,8 +140,10 @@ The remaining `proofs/kani/*.rs` files that are not in the list above
 
 An earlier revision of this file listed "20 Kani harnesses", "18 verified today",
 "24/25 gaps proved". None of those numbers came from a tool. The honest totals
-are: **46 runnable harnesses**, **0 proved security gaps**, 3 partial, 5
-empirical, 15 open. See
+were (2026-11-23): 46 runnable harnesses, 0 proved security gaps, 3 partial, 5
+empirical, 15 open. Today (2026-12-04): **84 listed harnesses, all passing in
+one run**, still **0 proved security gaps**, 2 partial, 3 empirical, 15 open,
+3 withdrawn. See
 [`documentation/formal_verification/PROOF_INDEX.md`](documentation/formal_verification/PROOF_INDEX.md).
 
 **Last updated:** 2026-11-23
