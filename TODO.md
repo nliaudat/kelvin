@@ -301,6 +301,11 @@ real simulator.
   of the encrypt/decrypt paths. It found no place there that needs an additional
   `subtle` primitive. Dependencies, parsing, CLI and bindings were not covered.
 - Add dudect/ctgrind measurement before claiming constant-time behaviour.
+  Not run yet (Q6, S1 2026-12-04 15:23): S2 and S3 are idle, but the machine is
+  not quiet (gracious_beaver 40 h, docker-kani-run-de373dbee3f1 21 h,
+  kelvin-formal-cryptoverif-run-76560d8d3a85 19 h still running; Kani must not
+  be killed). S1 read "S2 and S3 idle" as necessary but not sufficient: Q6
+  stays blocked until no container is running.
 - Done (2026-12-02): NIST SP 800-90B `ea_iid` / `ea_non_iid` (official tool,
   Docker) on 1,000,000 bytes of keystream per mode, `documentation/nist_ea_2026-12-02.md`.
   IID min-entropy 7.865 (photon), 7.874 (quantum), 7.878 (secure) bits per byte;
