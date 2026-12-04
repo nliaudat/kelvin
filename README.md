@@ -4,7 +4,9 @@
 [![Crates.io](https://img.shields.io/crates/v/kelvin.svg)](https://crates.io/crates/kelvin)
 
 > **Research-grade cryptography.** No independent audit and no formal security reduction. Effective security is **128-bit post-quantum via SHAKE256**, nothing more. See the [Compliance Register](COMPLIANCE.md), the [Threat Model](THREAT_MODEL.md) and what the project contributes in the [contribution analysis](documentation/patent/contribution_analysis.md).
->
+
+> **Project Name:** kelvin — **K**ey derivation from n-body **E**lliptic **L**yapunov **V**ortex **IN**stability
+> *A chaotic 3D n-body gravitational key derivation system*
 
 Kelvin is a **deterministic key derivation function** built on a fixed-point (Q32.64) gravitational n-body simulation, with reference stream-cipher modes that consume its output. The pipeline is the contribution: orbital configuration → n-body simulation → SHAKE256 extraction → HKDF/BLAKE3 key schedule → keystream.
 
