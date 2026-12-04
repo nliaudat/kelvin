@@ -155,7 +155,7 @@ This is important, and it is the honest scope of the suite:
   Lyapunov file proves one arithmetic inequality about the Kaplan–Yorke formula;
   it does not show `λ > 0` or `D_KY ∈ [3,4]`.
 - **No quantum lower bound is proved.** The Grover/Ambainis argument remains an
-  informal argument in `documentation/formal_verification/C3/`.
+  informal argument in `documentation/verification/C3/`.
 - **The model is not a refinement of the Rust code.** These files model the
   update *schedules* and integer invariants. They do not extract or refine
   `kelvin-core`; the link to the implementation is by inspection, not by a

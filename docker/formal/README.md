@@ -115,7 +115,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/formal-tools.ps1 -Sm
 The models under `formal/` are **smoke tests and scaffolds**. They show that the
 toolchain works and give a place to write the Kelvin-specific models. They are
 not proofs about Kelvin; see
-[`../../documentation/formal_verification/PROOF_INDEX.md`](../../documentation/formal_verification/PROOF_INDEX.md)
+[`../../documentation/verification/PROOF_INDEX.md`](../../documentation/verification/PROOF_INDEX.md)
 for what is and is not established.
 
 ## Not included

@@ -124,7 +124,7 @@ function per SP 800-90C.
 
 ## Step 5: Generate FIPS 140-3 Report
 
-Use the template at `documentation/nist_800_90b_report.md` to compile the final
+Use the template at `documentation/evidence/nist_800_90b_report.md` to compile the final
 report. Fill in the results from `ea_iid.py` and the built-in health tests.
 
 ## Quick Reference

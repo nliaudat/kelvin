@@ -26,7 +26,7 @@ conditional key/XOF uniqueness, and the Floyd loop invariants.
 Every cryptographic security claim (SHAKE256 preimage resistance, HMAC-SHA512 PRF
 security, keystream indistinguishability), all entropy accounting, the Lyapunov
 spectrum and the Kaplan–Yorke bound, and the quantum query lower bound. See
-`proofs/lean/README.md` and `documentation/formal_verification/PROOF_INDEX.md`.
+`proofs/lean/README.md` and `documentation/verification/PROOF_INDEX.md`.
 -/
 import KelvinProofs
 import Sanity

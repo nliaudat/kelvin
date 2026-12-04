@@ -15,7 +15,7 @@ Status vocabulary:
 > `docker/run-kani.sh` (so the reported runs actually executed the six
 > pre-existing harnesses), and several of them asserted constants chosen inside
 > the test. The files have been removed. See
-> `documentation/formal_verification/README.md` for the current, accurate status.
+> `documentation/verification/README.md` for the current, accurate status.
 
 ## Status
 
@@ -23,7 +23,7 @@ Status vocabulary:
 |---|------|--------|----------|
 | 1 | C2 — Lyapunov spectrum | **Open** (the `ln` estimate is proved never to exceed `ln`; the spectrum is not) | `LyapunovLn.lean` + `LnBound.lean` prove the modelled estimate `k·c + padeRaw ⌊r/10^k⌋ ≤ ln(r)` for every ratio, with `exp` as the limit of its Taylor partial sums (item 1); `ln_estimate` matches the model bit for bit (test). The Lyapunov spectrum itself is not proved. |
 | 2 | C4 — Keystream bound | **Open** (conditional CryptoVerif result) | `Adv ≤ negl(n) + 2^-128` is not proved. CryptoVerif proves key secrecy for the key schedule (two epochs, PRF assumptions) and, with SHAKE256 as a random oracle, secrecy of the extracted seed, the first key and a keystream block up to `8·qH/\|config\|` (+`2·Pf`), assuming a uniform configuration and `Φ^t` a bijection (item 7). The configuration's min-entropy, which this bound depends on, is not established. |
-| 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/side_channel_audit_2026-11-29.md)). dudect fixed-vs-random-key measurement, 2 runs × 10^5 measurements per path, pinned to logical CPUs 4–7, nothing else running ([results](documentation/constant_time_2026-12-04.md)): ChaCha20-Poly1305, Quantum and Photon decrypt \|t\| ≤ 2.75 in both runs; Photon encrypt inconclusive (t = 5.74, then 2.90). Not proved constant-time (item 3). |
+| 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/security/side_channel_audit_2026-11-29.md)). dudect fixed-vs-random-key measurement, 2 runs × 10^5 measurements per path, pinned to logical CPUs 4–7, nothing else running ([results](documentation/evidence/constant_time_2026-12-04.md)): ChaCha20-Poly1305, Quantum and Photon decrypt \|t\| ≤ 2.75 in both runs; Photon encrypt inconclusive (t = 5.74, then 2.90). Not proved constant-time (item 3). |
 | 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. On the full state a Verlet step loses nothing: `Integrator.lean` proves the rounded step exactly invertible, and `verlet_reversal.rs` confirms it on the Rust step. Loss can only occur at the extraction, which is not accounted for. |
 | 5 | C3 — Quantum reduction | **Open** (stated precisely; `Ω(2^960)` withdrawn for generated keys) | A quantum query bound in the random-oracle model over the `≤ 2^256` seeds `keygen` draws from: `Θ(2^128)` queries, not `Ω(2^960)`. `QuantumSearchSpace.lean` proves the counting and exponent arithmetic; the bound itself (BBBV/Zalka) and the random-oracle and few-preimage hypotheses are not checked (item 5). |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 10^7 steps on four 3-body configurations, 2026-12-02; an observation, not proved). |
@@ -64,7 +64,7 @@ Self-contained, no Mathlib. 182 theorems (155 primary + 27 legacy adapters), no
 
 The list below names the 57 harnesses outside the 27 former templates; those
 27 are named under "Cleanup" and in
-`documentation/formal_verification/PROOF_INDEX.md` (K-INC).
+`documentation/verification/PROOF_INDEX.md` (K-INC).
 
 ```
 # fixed_math.rs
@@ -141,7 +141,7 @@ not part of this result. Previous full run: 2026-12-02, `8b19158`, 46 of 46,
 about 28 min ([record](proofs/kani/RESULTS_2026-12-02.md)).
 
 Documentation touch-up (Q14, 2026-12-04, S1): README, SECURITY.md,
-THREAT_MODEL.md, `documentation/formal_verification*`, `proofs/lean/README.md`
+THREAT_MODEL.md, `documentation/verification/*`, `proofs/lean/README.md`
 and this file now give 84 Kani harnesses (all passing in the Q13 run), 182 Lean
 theorems (`check.sh` count re-run by grep: 182, 155 primary), the Q11 fix
 (item 9) and the conditional CryptoVerif extraction model (Q16, items 2 and 7).
@@ -297,11 +297,11 @@ real simulator.
   it treats the ChaCha20/AEAD layer as out of scope.
 
 ### 3. C5 — Side-channel hardening
-- Done (2026-11-29): [audit by reading](documentation/side_channel_audit_2026-11-29.md)
+- Done (2026-11-29): [audit by reading](documentation/security/side_channel_audit_2026-11-29.md)
   of the encrypt/decrypt paths. It found no place there that needs an additional
   `subtle` primitive. Dependencies, parsing, CLI and bindings were not covered.
 - Done (Q6, S1 2026-12-04): dudect fixed-vs-random-key measurement of
-  encrypt/decrypt, [results](documentation/constant_time_2026-12-04.md), bench
+  encrypt/decrypt, [results](documentation/evidence/constant_time_2026-12-04.md), bench
   `tests/constant_time_bench/src/encrypt_decrypt.rs`
   (`constant_time_bench --filter bench_ct_`).
   - Paths: `ChaChaStream` (the cipher `Kelvin::encrypt`/`decrypt` use after the
@@ -334,7 +334,7 @@ real simulator.
     core with turbo off for Photon; AES-GCM, Prism/Split/Flare/Chaos/streaming;
     failing tag checks; ctgrind on the machine code.
 - Done (2026-12-02): NIST SP 800-90B `ea_iid` / `ea_non_iid` (official tool,
-  Docker) on 1,000,000 bytes of keystream per mode, `documentation/nist_ea_2026-12-02.md`.
+  Docker) on 1,000,000 bytes of keystream per mode, `documentation/evidence/nist_ea_2026-12-02.md`.
   IID min-entropy 7.865 (photon), 7.874 (quantum), 7.878 (secure) bits per byte;
   non-IID 7.315 / 7.126 / 7.250. All IID tests pass. An OS-random control gives
   7.882 / 7.276, so the values are in the control's range. One key per mode.
@@ -393,7 +393,7 @@ real simulator.
 
 ### 5. C3 — Quantum reduction
 - Done (2026-12-04, Q17): stated precisely in
-  `documentation/formal_verification/C3/readme.md` ("Precise statement").
+  `documentation/verification/C3/readme.md` ("Precise statement").
   Seed `s` uniform in `{0,1}^256` (the ChaCha12 key of a fresh
   `thread_rng`, read from `kelvin-cli/src/keygen.rs`), `C = Gen(s)`,
   `K = KS(C)`, SHAKE256 a random oracle `H`, `t` = most seeds sharing one
@@ -425,7 +425,7 @@ real simulator.
     lemma is restated over the seed space the code actually samples, which
     is the strongest true form. `gap2_quantum_query_lower_bound.md` carried
     "unconditional" and "C5 proven"; a correction note now heads it.
-  - Side finding, not fixed: `documentation/keyspace_analysis.md` counts 128
+  - Side finding, not fixed: `documentation/concept/keyspace_analysis.md` counts 128
     bits for each `f64` angle pair; an `f64` in `[0, 2π)` or `acos` of one
     carries at most 53 bits.
 
@@ -447,7 +447,7 @@ real simulator.
   default softening. All four: **no period found within 10,000,000 steps**
   (the hare ran 2x10^7). This is an observation, not a proof: a period longer
   than 10^7 steps, or none within what a 128-bit-per-field state allows, is not
-  excluded. Details in `documentation/period_observed_2026-12-02.md`.
+  excluded. Details in `documentation/evidence/period_observed_2026-12-02.md`.
 
 ### 7. Protocol-level proofs (tooling in place)
 - Images: `docker/docker-compose.formal.yml` (ProVerif, Tamarin, CryptoVerif,
@@ -731,7 +731,7 @@ real simulator.
 ### 10. Flare scheme keys — fixed
 - Fixed (2026-11-29): `generate_fhe_key` separated schemes with a mask that
   contained no secret, so one scheme's key gave the others
-  ([audit, finding 1](documentation/side_channel_audit_2026-11-29.md)). It now
+  ([audit, finding 1](documentation/security/side_channel_audit_2026-11-29.md)). It now
   hashes the scheme together with secret material, and the length as `u64`.
 - All keys from this function changed; keys made earlier remain related.
 - Done (2026-12-02): `flare::tests::test_fhe_key_known_answer` passes on

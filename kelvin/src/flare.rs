@@ -309,7 +309,7 @@ impl KelvinFlare {
     /// This relies on BLAKE3 behaving as a pseudorandom function.
     ///
     /// **Compatibility:** earlier versions returned different keys
-    /// (`documentation/side_channel_audit_2026-11-29.md`, finding 1). Data
+    /// (`documentation/security/side_channel_audit_2026-11-29.md`, finding 1). Data
     /// protected with those keys needs the earlier version.
     ///
     /// ## Scheme-Specific Notes

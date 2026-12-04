@@ -31,7 +31,7 @@ jobs:
           run: sudo apt-get install -y coq
         # Run Lean proofs (if any)
         - name: Run Lean proofs
-          run: lean --make documentation/formal_verification/**/*.lean || true
+          run: lean --make documentation/verification/**/*.lean || true
         # Run Coq proofs (if any)
         - name: Run Coq proofs
-          run: coqc -Q documentation/formal_verification . || true
+          run: coqc -Q documentation/verification . || true

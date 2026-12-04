@@ -12,7 +12,7 @@ following Apple's corecrypto formal verification blueprint.
 > do not match the implementation. Do not quote `specs/` without checking the
 > code; a rewrite is open work.
 
-See [`documentation/formal_verification.md`](../documentation/formal_verification.md)
+See [`documentation/verification/architecture.md`](../documentation/verification/architecture.md)
 for the full proof architecture, strategy, and references.
 
 ## Directory Structure

@@ -2,7 +2,7 @@
 // harnesses this template file held, only those that verified in an isolated
 // `cargo kani` run (Kani 0.68.0, 900 s limit) and state a property of the code
 // are kept; the others were deleted (failing specs, timeouts) and are listed in
-// documentation/formal_verification/README.md.
+// documentation/verification/README.md.
 // Composite Proofs for Gravitational Acceleration Computation
 //
 // These Kani proof harnesses verify that `compute_accelerations`

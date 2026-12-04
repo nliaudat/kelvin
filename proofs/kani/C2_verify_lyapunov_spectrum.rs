@@ -6,7 +6,7 @@
 //
 // SCOPE: none of these is a Lyapunov certification. The measured exponent, the
 // spectrum and the Kaplan-Yorke bound remain empirical / open (C2 in
-// documentation/formal_verification/PROOF_INDEX.md).
+// documentation/verification/PROOF_INDEX.md).
 
 use crate::Fixed;
 

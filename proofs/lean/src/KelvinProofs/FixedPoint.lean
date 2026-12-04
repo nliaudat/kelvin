@@ -10,7 +10,7 @@ Rust implementation is ultimately integer arithmetic on that `i128` payload.
 Only arithmetic facts that are literally true of the Rust implementation are
 proved here. Cryptographic properties (entropy loss per step, preimage
 resistance, ...) are **not** established by this file; see
-`documentation/formal_verification/` for the current status of each claim.
+`documentation/verification/` for the current status of each claim.
 -/
 import Init
 

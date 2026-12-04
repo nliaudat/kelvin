@@ -57,7 +57,7 @@ API must detect truncation in their own framing.
 | Formal security reduction | ACCEPTED LIMITATION - none; C1-C5 are plausibility arguments (0 proved, 2 partial, 3 empirical, 15 open, 3 withdrawn), not reductions |
 | Independent cryptanalysis | ACCEPTED LIMITATION — none to date; adversarial chain (v1–v5) is self-review, not independent audit |
 | Standardized primitives | MET where used — SHAKE256, ChaCha20Poly1305, HKDF-SHA512, BLAKE3, ML-KEM-768, ML-DSA-65 |
-| Side-channel hardening | PARTIAL — DudeCT \|\|t\| < 5 on arithmetic primitives + extract/simulate/schedule (12 benches, gated in `test_all.bat`); encrypt/decrypt measured once on 2026-12-04 (ChaCha20-Poly1305, Quantum, Photon decrypt: no difference detected at 10^5 measurements; Photon encrypt inconclusive, |t| 5.74 then 2.90; not claimed constant-time; other modes and the full pipeline not covered, see documentation/constant_time_2026-12-04.md) |
+| Side-channel hardening | PARTIAL — DudeCT \|\|t\| < 5 on arithmetic primitives + extract/simulate/schedule (12 benches, gated in `test_all.bat`); encrypt/decrypt measured once on 2026-12-04 (ChaCha20-Poly1305, Quantum, Photon decrypt: no difference detected at 10^5 measurements; Photon encrypt inconclusive, |t| 5.74 then 2.90; not claimed constant-time; other modes and the full pipeline not covered, see documentation/evidence/constant_time_2026-12-04.md) |
 | Nonce management | FIXED — §3 above |
 | Authentication | FIXED — default-on (§4 above) |
 | Key setup cost | DOCUMENTED — measured table in `README`; `SECURITY.md` states experimental status |

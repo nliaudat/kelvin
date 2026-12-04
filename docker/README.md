@@ -44,7 +44,7 @@ No uncompiled templates remain in `proofs/kani/` (the unverifiable ones were
 deleted 2026-12-02; see `TODO.md`, "Cleanup").
 
 What the harnesses do and do not constrain is documented in
-[`../documentation/formal_verification/HARNESS_REVIEW.md`](../documentation/formal_verification/HARNESS_REVIEW.md).
+[`../documentation/verification/HARNESS_REVIEW.md`](../documentation/verification/HARNESS_REVIEW.md).
 
 ## Formal and analysis tools
 

@@ -7,7 +7,7 @@
 // SCOPE: this file proves the functional correctness of branch-free primitives.
 // It does NOT prove that the pipeline runs in constant time; that requires
 // measurement (dudect/ctgrind) plus a source audit. See C5 in
-// documentation/formal_verification/PROOF_INDEX.md.
+// documentation/verification/PROOF_INDEX.md.
 
 /// Branch-free select: returns `a` when `bit & 1 == 0`, `b` when it is 1.
 /// No branch and no array index depends on `bit`.

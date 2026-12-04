@@ -62,7 +62,7 @@ V2 STREAMING MODE
   - Fixed-size chunking: data is processed in bytes_per_step chunks
   - Benchmarking: measure simulation speed for ETA estimation
 
-  See documentation/usage.md Section 6 for full API details.
+  See documentation/concept/usage.md Section 6 for full API details.
 
 NOTES
 -----

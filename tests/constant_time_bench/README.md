@@ -4,7 +4,7 @@ This crate uses the [dudect-bencher](https://crates.io/crates/dudect-bencher) fr
 (Welch's t-test) to empirically verify that the Q32.64 fixed-point arithmetic operations
 in `kelvin-core` execute in constant time regardless of secret input values.
 
-**Full results report:** See [Section 8 of the Proof of Concept](../../documentation/proof_of_concept.md#8-constant-time-side-channel-benchmarking).
+**Full results report:** See [Section 8 of the Proof of Concept](../../documentation/concept/proof_of_concept.md#8-constant-time-side-channel-benchmarking).
 
 ## Quick Start
 
@@ -38,7 +38,7 @@ cargo run -p constant_time_bench -- --continuous mul
 | `bench_simulate` | Full simulation timing across inputs |
 | `bench_extract_seed` | Seed extraction timing across inputs |
 | `bench_key_schedule` | Key schedule timing across inputs |
-| `bench_ct_{chacha,photon,quantum}_{encrypt,decrypt}` | Encrypt/decrypt, fixed key vs. random key (Q6); results in [constant_time_2026-12-04.md](../../documentation/constant_time_2026-12-04.md) |
+| `bench_ct_{chacha,photon,quantum}_{encrypt,decrypt}` | Encrypt/decrypt, fixed key vs. random key (Q6); results in [constant_time_2026-12-04.md](../../documentation/evidence/constant_time_2026-12-04.md) |
 
 ```bash
 # Encrypt/decrypt only, pinned to logical CPUs 4-7 (Windows cmd)

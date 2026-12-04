@@ -2,9 +2,9 @@
 
 > Last updated 2026-12-04. Status tracking lives in [COMPLIANCE.md](COMPLIANCE.md)
 > and [TODO.md](TODO.md);
-> full assumption catalog in [documentation/security_assumptions.md](documentation/security_assumptions.md)
+> full assumption catalog in [documentation/security/security_assumptions.md](documentation/security/security_assumptions.md)
 > (7 assumptions); threat model in [THREAT_MODEL.md](THREAT_MODEL.md); what is
-> machine-checked in [documentation/formal_verification/README.md](documentation/formal_verification/README.md).
+> machine-checked in [documentation/verification/README.md](documentation/verification/README.md).
 > Latest workspace test run (2026-12-04, on `a25a1b3`, Q11): 543 passed in
 > debug and in release builds (earlier: 514 passed, 0 failed, 16 ignored on
 > `cb4bf29`, 2026-12-02, `--exclude kelvin-fuzz`). The full `test_all.bat`
@@ -56,7 +56,7 @@ configurations below the measured chaos horizon are rejected at init.
 - **Testing**: NIST SP 800-90B health tests check the keystream; the official
   EntropyAssessment tool gives 7.87 bits per byte (IID track) on 10^6 bytes of
   conditioned keystream per mode, like an OS-RNG control
-  ([record](documentation/nist_ea_2026-12-02.md)). This says nothing about the
+  ([record](documentation/evidence/nist_ea_2026-12-02.md)). This says nothing about the
   min-entropy of the orbital state, which is what this assumption is about.
 - **Not a source of one-wayness**: the rounded Verlet step is exactly
   invertible on the full state (Lean `Integrator.lean`, Rust
@@ -90,7 +90,7 @@ core loop), removing the largest cross-platform timing hazard. This is
 branches (e.g. sign handling, zero-divisor checks), and no full-pipeline
 timing measurement exists. **Exception:** the whole orbital simulation behind
 Quantum (H) mode, including its reseed, runs in `f64`
-([audit](documentation/side_channel_audit_2026-11-29.md), finding 2;
+([audit](documentation/security/side_channel_audit_2026-11-29.md), finding 2;
 [TODO.md](TODO.md), item 11). Its known-answer test gives the same keystream
 on x86_64, i686 and aarch64; x87-only targets are untested.
 

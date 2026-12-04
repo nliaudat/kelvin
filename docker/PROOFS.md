@@ -22,7 +22,7 @@ L4: Determinism     ──  Bit-identical results across platforms
 > ([record](../proofs/kani/RESULTS_2026-12-04.md)). The L1–L3 sections below describe
 > **template** files (`fixed_equivalence.rs`, `acceleration_proofs.rs`,
 > `pipeline_proofs.rs`) that are not compiled, so their properties are targets,
-> not established results. See `documentation/formal_verification.md`.
+> not established results. See `documentation/verification/architecture.md`.
 
 ## Proof Harness Details
 

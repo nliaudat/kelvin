@@ -807,7 +807,7 @@ mod kani_proofs {
     // These harnesses check division arithmetic related to the C1 proof sketch
     // (see formal_verification.md §L1'). They establish no bound on information
     // loss: the claim of at least 1 bit per division is false and withdrawn
-    // (documentation/formal_verification/C1/gap1_kop_shannon_bound.md).
+    // (documentation/verification/C1/gap1_kop_shannon_bound.md).
     //
     // They verify:
     //   1. Distinct quotients for adjacent small divisors

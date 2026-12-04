@@ -1,7 +1,7 @@
 /-
 # C3: the search space and the exponent arithmetic (Q17)
 
-C3 (`documentation/formal_verification/C3/readme.md`) says that recovering an
+C3 (`documentation/verification/C3/readme.md`) says that recovering an
 orbital configuration from its keystream needs `Ω(√|Θ|) = Ω(2^960)` quantum
 queries. Stated precisely (TODO item 5), it is a quantum query lower bound in
 the quantum random-oracle model. It is neither a statement about Kelvin's

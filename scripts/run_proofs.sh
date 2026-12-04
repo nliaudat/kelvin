@@ -4,7 +4,7 @@
 #
 # NOTE: the list below is a legacy catalogue of template files in proofs/kani/ that
 # are NOT compiled into kelvin-core. The authoritative suite is the 76 harnesses
-# run by docker/run-kani.sh (see documentation/formal_verification.md).
+# run by docker/run-kani.sh (see documentation/verification/architecture.md).
 # Requires Kani Rust Verifier: https://model-checking.github.io/kani/
 #
 # Usage:

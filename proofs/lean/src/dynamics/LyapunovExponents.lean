@@ -15,7 +15,7 @@ to a non-negative value `S` and the next exponent has magnitude `g > 0`, then
 ## What is *not* established
 
 `λ > 0`, `D_KY ∈ [3,4]`, sensitive dependence and chaos certification. These are
-empirical claims (see `documentation/formal_verification/C2/`) and have no
+empirical claims (see `documentation/verification/C2/`) and have no
 machine-checked artifact. The exponent is an input here, not a theorem.
 -/
 import Init
