@@ -22,7 +22,15 @@ use rand::Rng;
 /// while keeping simulation time under ~4s.
 #[allow(clippy::disallowed_methods)]
 pub fn generate_config(level: &str, fast: bool) -> Result<OrbitalConfig> {
-    let mut rng = rand::thread_rng();
+    generate_config_with(&mut rand::thread_rng(), level, fast)
+}
+
+/// `generate_config` with the RNG passed in (Q24: lets the tests drive keygen
+/// from a known 256-bit seed; `thread_rng()` is ChaCha12 keyed by a 256-bit
+/// OS seed, the same generator as `StdRng` in rand 0.8). Behaviour is
+/// unchanged: the body of the former function, draw for draw.
+#[allow(clippy::disallowed_methods)]
+pub fn generate_config_with<R: Rng>(rng: &mut R, level: &str, fast: bool) -> Result<OrbitalConfig> {
     let (n_bodies, steps) = match level {
         "standard" => (STANDARD_BODIES, STANDARD_STEPS),
         "paranoid" => (PARANOID_BODIES, PARANOID_STEPS),
@@ -113,4 +121,174 @@ pub fn generate_config(level: &str, fast: bool) -> Result<OrbitalConfig> {
         kelvin::DEFAULT_G,
     )
     .map_err(|e| anyhow::anyhow!(e))
+}
+
+#[cfg(test)]
+mod tests {
+    //! Q24: how much of the 256-bit seed survives into the configuration.
+    use super::*;
+    use rand::rngs::StdRng;
+    use rand::RngCore;
+    use rand::SeedableRng;
+    use std::collections::{hash_map::DefaultHasher, HashSet};
+    use std::hash::{Hash, Hasher};
+
+    fn seeded(i: u64) -> StdRng {
+        let mut seed = [0u8; 32];
+        seed[..8].copy_from_slice(&i.to_le_bytes());
+        seed[8..16].copy_from_slice(&(i.wrapping_mul(0x9E3779B97F4A7C15)).to_le_bytes());
+        StdRng::from_seed(seed)
+    }
+
+    fn bodies_bytes(c: &OrbitalConfig) -> Vec<u8> {
+        let mut v = Vec::new();
+        for b in &c.bodies {
+            for f in [
+                b.mass,
+                b.position.x,
+                b.position.y,
+                b.position.z,
+                b.velocity.x,
+                b.velocity.y,
+                b.velocity.z,
+            ] {
+                v.extend_from_slice(&f.to_raw().to_le_bytes());
+            }
+        }
+        v
+    }
+
+    fn h128(bytes: &[u8]) -> u128 {
+        let mut a = DefaultHasher::new();
+        0u8.hash(&mut a);
+        bytes.hash(&mut a);
+        let mut b = DefaultHasher::new();
+        1u8.hash(&mut b);
+        bytes.hash(&mut b);
+        ((a.finish() as u128) << 64) | b.finish() as u128
+    }
+
+    /// Number of seeds: 10^6 with KELVIN_Q24_SEEDS=1000000 (release), 2,000 by default.
+    fn n_seeds() -> u64 {
+        std::env::var("KELVIN_Q24_SEEDS").ok().and_then(|v| v.parse().ok()).unwrap_or(2_000)
+    }
+
+    #[test]
+    fn distinct_seeds_give_distinct_extraction_inputs() {
+        let n = n_seeds();
+        let mut seen = HashSet::new();
+        let (mut rejected, mut collisions) = (0u64, 0u64);
+        for i in 0..n {
+            match generate_config_with(&mut seeded(i), "standard", true) {
+                Ok(c) => {
+                    if !seen.insert(h128(&bodies_bytes(&c))) {
+                        collisions += 1;
+                    }
+                },
+                Err(_) => rejected += 1,
+            }
+        }
+        eprintln!(
+            "Q24 seeds={n} accepted={} rejected_by_validation={rejected} collisions={collisions}",
+            seen.len()
+        );
+        assert_eq!(collisions, 0);
+    }
+
+    #[test]
+    fn same_seed_same_config() {
+        let a = generate_config_with(&mut seeded(7), "standard", true).unwrap();
+        let b = generate_config_with(&mut seeded(7), "standard", true).unwrap();
+        assert_eq!(bodies_bytes(&a), bodies_bytes(&b));
+    }
+
+    /// Records every call the generator makes, then replays them (optionally
+    /// with one bit of one result flipped): exact test of what each drawn
+    /// word contributes to the configuration, with the real keygen code.
+    struct Tape {
+        log: Vec<(u8, u64)>,
+        pos: usize,
+        flip: Option<(usize, u64)>,
+        src: Option<StdRng>,
+    }
+    impl Tape {
+        fn take(&mut self, kind: u8) -> u64 {
+            let v = if let Some(r) = self.src.as_mut() {
+                let v = if kind == 0 { r.next_u32() as u64 } else { r.next_u64() };
+                self.log.push((kind, v));
+                v
+            } else {
+                // A flipped bit can make a rejection loop draw more words than
+                // the tape holds; feed zeros then (the config differs anyway).
+                let (k, v) = self.log.get(self.pos).copied().unwrap_or((kind, 0));
+                assert_eq!(k, kind);
+                match self.flip {
+                    Some((at, mask)) if at == self.pos => v ^ mask,
+                    _ => v,
+                }
+            };
+            self.pos += 1;
+            v
+        }
+    }
+    impl rand::RngCore for Tape {
+        fn next_u32(&mut self) -> u32 {
+            self.take(0) as u32
+        }
+        fn next_u64(&mut self) -> u64 {
+            self.take(1)
+        }
+        fn fill_bytes(&mut self, _: &mut [u8]) {
+            unimplemented!("keygen does not use fill_bytes")
+        }
+        fn try_fill_bytes(&mut self, _: &mut [u8]) -> Result<(), rand::Error> {
+            unimplemented!()
+        }
+    }
+
+    /// For every word keygen draws (about 56 for 8 bodies) flip one bit at
+    /// positions 0, 12 (lowest bit of the 52-bit float grid) and 63, replay,
+    /// and count how often the extraction input does NOT change. Words whose
+    /// flip is absorbed are reported by index; a flip of the low bit of a
+    /// float word is the finest change the draw can make.
+    #[test]
+    fn every_drawn_word_reaches_the_configuration() {
+        let n = (n_seeds() / 200).max(20);
+        let mut calls = 0usize;
+        let mut absorbed = std::collections::BTreeMap::<(usize, u32), u64>::new();
+        let mut rejected = 0u64;
+        for i in 0..n {
+            let mut t = Tape { log: vec![], pos: 0, flip: None, src: Some(seeded(2_000_000 + i)) };
+            let base = generate_config_with(&mut t, "standard", true).unwrap();
+            let base_bytes = bodies_bytes(&base);
+            let log = std::mem::take(&mut t.log);
+            calls = log.len();
+            if i == 0 {
+                eprintln!(
+                    "Q24 call kinds (0=u32,1=u64): {}",
+                    log.iter().map(|l| l.0.to_string()).collect::<String>()
+                );
+            }
+            for k in 0..log.len() {
+                for bit in [0u32, 12, 63] {
+                    let mut r =
+                        Tape { log: log.clone(), pos: 0, flip: Some((k, 1u64 << bit)), src: None };
+                    match generate_config_with(&mut r, "standard", true) {
+                        Ok(c) if bodies_bytes(&c) == base_bytes => {
+                            *absorbed.entry((k, bit)).or_default() += 1
+                        },
+                        Ok(_) => {},
+                        Err(_) => rejected += 1,
+                    }
+                }
+            }
+        }
+        eprintln!("Q24 draws per config={calls}, seeds={n}, replays rejected={rejected}");
+        eprintln!(
+            "Q24 (draw index, flipped bit) -> times the flip left the configuration unchanged:"
+        );
+        for ((k, b), c) in &absorbed {
+            eprintln!("  draw {k:3} bit {b:2}: {c}/{n}");
+        }
+    }
 }

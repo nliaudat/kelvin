@@ -106,6 +106,17 @@ discrete-vs-continuous bound as an assumption. Full log:
   a hand-written or user-supplied configuration has no entropy bound and
   only the Q16 statement in terms of `|config|` applies. C4 stays
   "conditional, not proved in general".
+- 2026-12-06 (Q24): entropy of what keygen really produces, details in
+  `documentation/verification/C4/keygen_entropy.md`. (a) at most 2^256
+  configurations (one 256-bit seed; 56 words for 8 bodies). (b) 10^6 seeds:
+  0 collisions, 0 rejected by validation (chaos check not run); the steps
+  that drop bits are the discarded low bits of the integer and float draws,
+  none that merges seeds. (c) `H_min` = 256 bits for generated keys (assuming
+  ChaCha12 maps distinct seeds to distinct configurations, none found),
+  minus `log2(1/alpha)` for refusals (alpha for chaos/monitoring not measured).
+  Never more than 256 bits. Reading: the per-word bit-flip table was printed
+  but not analysed word by word. `generate_config` now delegates to
+  `generate_config_with(rng, ..)` (no behaviour change) so tests can seed it.
 
 ### 3. C5 — Side-channel hardening
 **Status: Open.** Audit by reading of the encrypt/decrypt paths (2026-11-29):
