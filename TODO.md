@@ -323,6 +323,19 @@ Full log:
   licences and sources all ok.
 - The remaining unmaintained dependencies are bench/test-only and are listed
   with justification in `deny.toml`.
+- 2026-12-04 (Q19): RUSTSEC-2026-0620 (`curve25519-dalek` 4.1.3, AVX-512
+  backend) fixed by upgrade: `ed25519-dalek` 3.0.0 and `x25519-dalek` 3.0.0 are
+  released on `curve25519-dalek ^5`, so `kelvin-kdf` and `comparative_bench`
+  now resolve `curve25519-dalek` 5.1.0 (no 4.x left in `Cargo.lock`). Ed25519
+  calls in `asymmetric.rs` use the `signature` v3 traits re-exported by
+  `ed25519-dalek`; Kelvin's adapters keep `signature` 2.2 (public API
+  unchanged). New known-answer tests (RFC 8032 TEST 1, RFC 7748 6.1, wide
+  scalar reduction) pin the primitives key derivation uses. RUSTSEC-2021-0145
+  (`atty`, bench only) added to the `deny.toml` ignore list. Reading taken: since the
+  upgrade exists, no ignore entry and no backend-cfg check for 0620 were added.
+  Results with dates in COMPLIANCE.md section 6: `cargo audit` 0
+  vulnerabilities (5 allowed warnings), `cargo deny check` all four ok,
+  Miri on `kelvin-core --lib` (2026-12-06): 72 passed, 0 failed, no UB.
 
 ### 9. Force factor overflow in close encounters
 **Status: Fixed (Q11, 2026-12-04).** `G / dist_cubed` and then the `i128`

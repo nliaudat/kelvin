@@ -81,13 +81,17 @@ fn bench_kelvin_keygen(c: &mut Criterion) {
 
 fn bench_x25519_keygen(c: &mut Criterion) {
     use rand::rngs::StdRng;
-    use rand::SeedableRng;
+    use rand::{RngCore, SeedableRng};
 
     let mut rng = StdRng::seed_from_u64(42);
 
     c.benchmark_group("X25519 (dalek) keygen").bench_function("static secret + public key", |b| {
         b.iter(|| {
-            let secret = StaticSecret::random_from_rng(&mut rng);
+            // x25519-dalek 3 takes rand_core 0.10; this crate uses rand 0.8,
+            // so draw the 32 bytes here (same work as random_from_rng).
+            let mut bytes = [0u8; 32];
+            rng.fill_bytes(&mut bytes);
+            let secret = StaticSecret::from(bytes);
             let public = PublicKey::from(&secret);
             black_box((secret, public));
         })

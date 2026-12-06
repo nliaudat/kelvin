@@ -12,6 +12,8 @@ ignore = [
     # No fixed upgrade exists. Each of these reaches the build only through
     # benchmark/test tooling, never through kelvin-core or kelvin at runtime.
     "RUSTSEC-2021-0139", # ansi_term: unmaintained, via dudect-bencher (bench)
+    "RUSTSEC-2021-0145", # atty: unsound unaligned read (Windows, custom global
+                         # allocator only), via dudect-bencher -> clap 2 (bench)
     "RUSTSEC-2024-0375", # atty: unmaintained, via dudect-bencher (bench)
     "RUSTSEC-2024-0436", # paste: unmaintained, via nistrs->nalgebra (test crate)
 ]

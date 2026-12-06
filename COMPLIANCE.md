@@ -3,7 +3,8 @@
 > Last verified against code and docs: **2026-12-04** (`dev` at `3b19933`).
 > Re-checked in this pass: file and path references, the CLI nonce behaviour,
 > the fuzz property tests, the dependency audit (§6, new finding) and the
-> proof mapping. **Not re-run** since 2026-11-23: Miri and `cargo deny`.
+> proof mapping. `cargo audit`, `cargo deny check` (§6) and Miri re-run on
+> 2026-12-04/06 (Q19).
 >
 > This document replaces `bad.md` (removed 2026-10-10). Every limb of the old
 > production-cipher critique is tracked below as **FIXED**, **BOUNDED**, or
@@ -86,34 +87,55 @@ API must detect truncation in their own framing.
    to the former code wherever it did not overflow (45,000 configurations
    tested); a configuration that overflowed before now yields a different,
    deterministic keystream.
-7. `curve25519-dalek` 4.1.3 carries RUSTSEC-2026-0620, open (§6).
+7. RUSTSEC-2026-0620 (`curve25519-dalek` 4.1.3) fixed 2026-12-04 by upgrading to
+   `curve25519-dalek` 5.1.0 / `ed25519-dalek` 3.0.0 / `x25519-dalek` 3.0.0 (§6).
 
 ## 6. Dependency advisories
 
-### Re-run 2026-12-04 — one vulnerability, open
+### Re-run 2026-12-04 (evening) — 0 vulnerabilities
 
-`cargo audit` 0.23.0, advisory database of 2026-12-04, 277 crates in
-`Cargo.lock`: **1 vulnerability** and 5 allowed warnings. The earlier "0
-vulnerabilities" below was true on 2026-11-23; the advisory is newer.
+Run in the `kelvin-rust-tools` image (`cargo-audit 0.23.0`, `cargo-deny 0.22.0`,
+advisory database fetched 2026-12-04, last commit 2026-12-04 14:35 +0100,
+1,597 advisories, including RUSTSEC-2026-0620):
 
-| Crate | Advisory | Reached through | Status |
-|-------|----------|-----------------|--------|
-| `curve25519-dalek` 4.1.3 | RUSTSEC-2026-0620 (issued 2026-11-29): scalar multiplication on an attacker-chosen point can give a wrong result in the **AVX-512 backend** | `kelvin-kdf` (direct, and via `ed25519-dalek` 2.2 and `x25519-dalek`), so it is in the library | **Open, not fixed.** Patched in 5.1.0, which `ed25519-dalek` 2 / `x25519-dalek` 2 do not use |
-| `atty` 0.2.14 | RUSTSEC-2021-0145 (unsound, unaligned read) and RUSTSEC-2024-0375 | `dudect-bencher` → `clap 2` (`tests/constant_time_bench`) | benchmark only; 0145 is **not yet** in the `deny.toml` ignore list |
-| `ansi_term`, `paste` | RUSTSEC-2021-0139, RUSTSEC-2024-0436 (unmaintained) | as in the table below | unchanged |
-| `pin-project-lite` 0.2.18 | yanked | `criterion` → `plotters` → `web-sys` → `futures-util` (`tests/comparative_bench`) | benchmark only |
+```bash
+docker compose -f docker/docker-compose.formal.yml run --rm rust-tools audit
+docker compose -f docker/docker-compose.formal.yml run --rm rust-tools deny check
+```
 
-Reading of RUSTSEC-2026-0620: in 4.0.0 to 4.1.3 the AVX-512 backend is used only
-on a **nightly** toolchain on a CPU with AVX-512 IFMA and VL. The project builds
-with the stable toolchain and sets no backend cfg (`.cargo/config.toml` no
-longer sets `target-cpu=native` since 2026-12-04), so the vulnerable path is not
-believed to be reachable in a normal build. That is a reading of the advisory,
-not a test. Where it would matter: `ed25519-dalek` signature verification could
-reject a valid signature under an attacker-chosen public key; `x25519-dalek`
-uses x-only multiplication and is unaffected. Decision needed: upgrade when
-`ed25519-dalek` ships on dalek 5.x, or force the serial backend and add the
-advisory to `deny.toml` with this justification. Until then `cargo deny check
-advisories` is expected to fail, and has **not been re-run**.
+- `cargo audit`: **0 vulnerabilities**, 273 crates scanned, 5 allowed warnings
+  (`ansi_term` RUSTSEC-2021-0139, `atty` RUSTSEC-2021-0145 and -2024-0375,
+  `paste` RUSTSEC-2024-0436, yanked `pin-project-lite` 0.2.18), exit 0.
+- `cargo deny check` (advisories, bans, licenses, sources): **`advisories ok,
+  bans ok, licenses ok, sources ok`**, exit 0. Warnings only: duplicate crate
+  versions (`bans.multiple-versions = "warn"`), the yanked `pin-project-lite`,
+  and `advisory-not-detected` for RUSTSEC-2021-0145: that advisory is limited
+  to Windows and cargo-deny did not match it in the Linux container; `cargo
+  audit` does report it, so the ignore entry stays.
+
+RUSTSEC-2026-0620 (`curve25519-dalek` 4.1.3, wrong scalar multiplication on an
+attacker-chosen point in the AVX-512 backend; patched in 5.1.0) is **fixed by
+upgrade**: `ed25519-dalek` 3.0.0 and `x25519-dalek` 3.0.0 (released 2026-07-06)
+depend on `curve25519-dalek ^5.0.0`, so `kelvin-kdf` now uses
+`curve25519-dalek` 5.1.0, `ed25519-dalek` 3.0.0, `x25519-dalek` 3.0.0
+(`tests/comparative_bench` too). `Cargo.lock` holds no 4.x copy. Code changes:
+the Ed25519 sign/verify calls in `kelvin-kdf/src/asymmetric.rs` use the
+`signature` v3 traits re-exported by `ed25519-dalek` (as ML-DSA already did);
+Kelvin's own adapters still implement `signature` 2.2, so the public API is
+unchanged. The derived keys are unchanged: the X25519 and Ed25519 key derivation
+tests pass. No ignore entry and no backend check were added, since the patched
+version is in use.
+
+RUSTSEC-2021-0145 (`atty`, unaligned read; Windows with a custom global
+allocator only) is now in the `deny.toml` ignore list: it reaches the build
+only through `dudect-bencher` → `clap 2` in `tests/constant_time_bench`.
+
+### Run 2026-12-04 (morning) — one vulnerability, since fixed
+
+`cargo audit` 0.23.0 found **1 vulnerability** (RUSTSEC-2026-0620 in
+`curve25519-dalek` 4.1.3, reached through `kelvin-kdf`) and 5 allowed warnings
+in 277 crates. The "0 vulnerabilities" of 2026-11-23 was true then; the
+advisory was issued on 2026-11-29. Fixed the same day (above).
 
 ### Run 2026-11-23
 
@@ -178,9 +200,14 @@ Re-run 2026-12-04: `cargo test --manifest-path fuzz/Cargo.toml` passes on `dev`.
 
 ### Miri
 
-`cargo miri test -p kelvin-core --lib` reports **61 passed, 0 failed** (254 s)
-with no undefined behaviour. That run predates the 2026-12-04 change to `compute_accelerations`;
-Miri has **not been re-run** since.
+Re-run 2026-12-06 (Q19) in the `kelvin-rust-tools` image (`miri 0.1.0
+(137d1d4945 2026-11-22)`, nightly-2026-11-23), after the 2026-12-04 change to
+`compute_accelerations` and the dalek upgrade:
+`cargo miri test -p kelvin-core --lib` reports **72 passed, 0 failed, 0
+ignored** (556 s test time, 820 s with the build), exit 0, no undefined
+behaviour reported.
+
+Earlier run (2026-11-23): 61 passed, 0 failed (254 s), no undefined behaviour.
 
 ## Proof-to-Requirement Mapping
 

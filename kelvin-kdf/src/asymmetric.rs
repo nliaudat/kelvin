@@ -172,19 +172,23 @@ impl OrbitalKeyPair {
     }
 
     /// Sign a message using Ed25519 (Classical).
+    ///
+    /// Uses `ed25519-dalek`'s re-exported `signature` v3 `Signer` trait.
     pub fn sign_ed25519(&self, msg: &[u8]) -> ed25519_dalek::Signature {
-        use signature::Signer;
+        use ed25519_dalek::Signer;
         self.ed_private.sign(msg)
     }
 
     /// Verify an Ed25519 signature.
+    ///
+    /// Uses `ed25519-dalek`'s re-exported `signature` v3 `Verifier` trait.
     pub fn verify_ed25519(
         &self,
         msg: &[u8],
         signature: &ed25519_dalek::Signature,
     ) -> Result<(), signature::Error> {
-        use signature::Verifier;
-        self.ed_public.verify(msg, signature)
+        use ed25519_dalek::Verifier;
+        self.ed_public.verify(msg, signature).map_err(|_| signature::Error::new())
     }
 }
 
@@ -230,16 +234,21 @@ impl signature::Verifier<Vec<u8>> for MlDsaVerifier {
 }
 
 /// Adapter implementing RustCrypto's `Signer` trait for Ed25519.
+///
+/// Uses `ed25519-dalek`'s re-exported `signature` v3 internally.
 #[allow(dead_code)]
 pub struct Ed25519Signer(pub EdSigningKey);
 
 impl signature::Signer<ed25519_dalek::Signature> for Ed25519Signer {
     fn try_sign(&self, msg: &[u8]) -> Result<ed25519_dalek::Signature, signature::Error> {
+        use ed25519_dalek::Signer as _;
         Ok(self.0.sign(msg))
     }
 }
 
 /// Adapter implementing RustCrypto's `Verifier` trait for Ed25519.
+///
+/// Uses `ed25519-dalek`'s re-exported `signature` v3 internally.
 #[allow(dead_code)]
 pub struct Ed25519Verifier(pub EdVerifyingKey);
 
@@ -249,7 +258,8 @@ impl signature::Verifier<ed25519_dalek::Signature> for Ed25519Verifier {
         msg: &[u8],
         signature: &ed25519_dalek::Signature,
     ) -> Result<(), signature::Error> {
-        self.0.verify(msg, signature)
+        use ed25519_dalek::Verifier as _;
+        self.0.verify(msg, signature).map_err(|_| signature::Error::new())
     }
 }
 
@@ -439,5 +449,62 @@ mod tests {
         // The Ed25519 secret scalar seed must not appear in any common rendering.
         let secret = kp.ed_private.to_bytes();
         assert!(!text.contains(&format!("{:?}", secret.to_vec())), "{text}");
+    }
+
+    fn unhex<const N: usize>(s: &str) -> [u8; N] {
+        let mut out = [0u8; N];
+        for (i, b) in out.iter_mut().enumerate() {
+            *b = u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap();
+        }
+        out
+    }
+
+    /// Known answers for the primitives `from_bodies` calls, so that a
+    /// dalek upgrade (2.x/4.x -> 3.x/5.1 on 2026-12-04, RUSTSEC-2026-0620)
+    /// cannot silently change derived keys. RFC 8032 section 7.1 TEST 1.
+    #[test]
+    fn ed25519_rfc8032_test1_known_answer() {
+        let sk = EdSigningKey::from_bytes(&unhex::<32>(
+            "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+        ));
+        assert_eq!(
+            sk.verifying_key().to_bytes(),
+            unhex::<32>("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
+        );
+        use ed25519_dalek::Signer as _;
+        let sig = sk.sign(b"");
+        assert_eq!(
+            sig.to_bytes(),
+            unhex::<64>(
+                "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+            )
+        );
+    }
+
+    /// RFC 7748 section 6.1 (Alice): X25519 public key from a static secret.
+    #[test]
+    fn x25519_rfc7748_known_answer() {
+        let secret = StaticSecret::from(unhex::<32>(
+            "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
+        ));
+        assert_eq!(
+            PublicKey::from(&secret).as_bytes(),
+            &unhex::<32>("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a")
+        );
+    }
+
+    /// `Scalar::from_bytes_mod_order_wide` reduces modulo the group order l:
+    /// l itself (little-endian, zero-extended to 64 bytes) maps to 0, l+1 to 1.
+    #[test]
+    fn scalar_wide_reduction_known_answer() {
+        let mut wide = [0u8; 64];
+        wide[..32].copy_from_slice(&unhex::<32>(
+            "edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010",
+        ));
+        assert_eq!(Scalar::from_bytes_mod_order_wide(&wide).to_bytes(), [0u8; 32]);
+        wide[0] += 1;
+        let mut one = [0u8; 32];
+        one[0] = 1;
+        assert_eq!(Scalar::from_bytes_mod_order_wide(&wide).to_bytes(), one);
     }
 }
