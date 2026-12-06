@@ -50,3 +50,10 @@ instance: the seed, the first key and a keystream block are secret up to
 `8·qH/|config|` (+`2·Pf`), for a uniform configuration and a bijective
 simulation `Φ^t`. The entropy of real configurations is not bounded, so C4
 is still not proved (TODO.md items 2, 7).
+
+`kelvin_extraction_keygen.ocv` (control `kelvin_extraction_keygen_leak_key.ocv`)
+is the same game for configurations made by `kelvin keygen` (ChaCha12 keyed
+by a 256-bit OS seed, modelled as a PRG): key 1 and a keystream block are
+secret up to `2·Pf + 6·qH/|core| + 2·Pprg`, `|core| ≥ 2^457.6`. Generated
+keys only, conditional on SHAKE256 as a random oracle and ChaCha12 as a PRG
+(TODO.md item 7, Q21).

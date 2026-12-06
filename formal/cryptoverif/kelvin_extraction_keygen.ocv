@@ -1,0 +1,146 @@
+(* Kelvin - CryptoVerif model of the extraction step FOR GENERATED KEYS
+   (Q21, TODO items 2 and 7). Same game as kelvin_extraction.ocv (Q16), but
+   the secret configuration is not "uniform over a set of size |config|"
+   (assumption E4 there): it is the output of `kelvin keygen`
+   (kelvin-cli/src/keygen.rs, generate_config), modelled as below.
+
+   WHAT KEYGEN DOES (read 2026-12-04, rand 0.8.8, rand_chacha 0.3.1):
+     rng = rand::thread_rng() = ReseedingRng<ChaCha12Core, OsRng>: ChaCha12
+       keyed by a 32-byte (256-bit) seed read from the OS RNG when the thread
+       first uses it, stream 0, counter 0; reseeded from the OS after 64 KiB.
+       keygen is the only user of the RNG in the `kelvin keygen` process and
+       draws about 56 u64 words (448 bytes) for 8 bodies, so the whole
+       configuration is a deterministic public function of that one key K.
+     Drawn from K, in this order (n = 8 bodies for standard and paranoid,
+     10 for maximum):
+       U (integer fields, copied verbatim into OrbitalConfig.bodies):
+         sun mass   uniform in [3*2^62, 5*2^62]       (2^63 + 1 values; the
+                    rejection loop never rejects: the range equals the bounds)
+         sun pos    3 x uniform in [2^20, 2^30)       (2^30 - 2^20 values each)
+         sun vel    3 x uniform in [2^10, 2^20)       (2^20 - 2^10 values each)
+         planet i   mass uniform in [2^30, 2^35)      (31 * 2^30 values), i=1..n-1
+       R (float fields): per planet theta, phi, v_theta, v_phi as f64
+         (gen_range on f64, 52 random bits each); positions and velocities
+         are computed from them with sin/cos/acos/sqrt and cast to Fixed.
+         W = fw(R) is that computation. Nothing is assumed about fw: it need
+         not be injective, and the model GIVES R TO THE ADVERSARY.
+     Then OrbitalConfig::new validates (no rescaling: the bodies are stored
+     as given) and Kelvin::new may refuse (chaos check, monitoring).
+
+   ASSUMPTIONS (E1, E2, E3, E5, E6 are those of kelvin_extraction.ocv):
+   K1. The OS RNG gives a uniform 256-bit key K (type rngkey, |rngkey| = 2^256).
+   K2. PRG: ChaCha12 keyed by K, as used by keygen, is a PRG: the pair
+       (U, R) it yields is indistinguishable from (U', R') with U' uniform
+       over its range and R' uniform bits, with advantage Pprg(time). Generic
+       key search gives Pprg(t) >= N/2^256 for N candidate keys (each checked
+       with one SHAKE256 query on the simulated state), N <= t; the
+       assumption is that no attack on ChaCha12 does better (Grover: about
+       2^128 quantum work for constant advantage). This is the 2^-256 term.
+   K3. (replaces E4) For each public step t and each public value w of the
+       float fields, u -> Phi^t(config(u, w)) is injective with a public left
+       inverse unsim(., w, t): U is copied into the configuration verbatim
+       and the rounded Verlet step is exactly invertible (Integrator.lean,
+       TODO item 12). The model states it as a bijection with public inverse
+       (as Q16 does); for states outside the image the model's test
+       "u = unsim(s, w, t)" is true at least as often as the real test
+       "Phi^t(config(u, w)) = s", so the bound carries over.
+   Consequences, not modelled by CryptoVerif:
+   - |core| = (2^63+1) * (2^30-2^20)^3 * (2^20-2^10)^3 * (31*2^30)^(n-1)
+       >= 2^457.6 for n = 8, >= 2^527.5 for n = 10. Once K2 is used, the
+       configuration is worth these 457 bits in the ideal game; with the real
+       RNG it cannot exceed 256 bits, and that gap is exactly Pprg.
+   - Refusals (validation, chaos check, monitoring abort) condition the
+       distribution: if a key is accepted with probability alpha, every term
+       is multiplied by at most 1/alpha. alpha is not measured.
+   - Only configurations produced by `kelvin keygen` are covered. A
+       configuration written by hand or by another program has no entropy
+       bound at all and the Q16 statement (in terms of |config|) is all
+       there is.
+
+   Queries: as in kelvin_extraction.ocv.
+     secret key1 - first ChaCha20 key of instance A
+     secret ksA2 - keystream block of instance A at step t2 (given step t1)
+   Result (CryptoVerif 2.13): see TODO.md item 7. *)
+
+type hashkey [fixed].
+type rngkey [large, fixed].   (* K1: 256-bit OS seed of thread_rng *)
+type core [large, fixed].     (* U: integer-sampled fields *)
+type rbits [fixed].           (* R: random bits behind the float fields *)
+type wT.                      (* W = fw(R): float-derived fields *)
+type state [large, fixed].
+type stepT [fixed].
+type domsepT [fixed].
+type nonceT [fixed].
+type hdr.
+type blk [large, fixed].
+type label [bounded].
+
+(* K2: keygen's ChaCha12 stream as a PRG keyed by K *)
+fun genu(rngkey): core.
+fun genr(rngkey): rbits.
+fun fw(rbits): wT.
+proba Pprg.
+equiv(prg_keygen)
+  k <-R rngkey; (Ou() := return(genu(k)) | Or() := return(genr(k)))
+<=(Pprg(time))=>
+  u <-R core; r <-R rbits; (Ou() := return(u) | Or() := return(r)).
+
+(* K3/E3: public simulation, for each step and float part a bijection on U *)
+fun sim(core, wT, stepT): state.
+fun unsim(state, wT, stepT): core.
+equation forall u: core, w: wT, t: stepT; unsim(sim(u, w, t), w, t) = u.
+equation forall s: state, w: wT, t: stepT; sim(unsim(s, w, t), w, t) = s.
+equation forall u: core, w: wT, s: state, t: stepT;
+  (sim(u, w, t) = s) = (u = unsim(s, w, t)).
+
+(* E2: injective framing with a public header *)
+fun mkhdr(domsepT, nonceT, stepT): hdr [data].
+const dom_orbital: domsepT.   (* DOMSEP_ORBITAL_STATE_V1 *)
+const dom_stream: domsepT.    (* the mode's keystream domain separator *)
+equation dom_orbital <> dom_stream.
+const nA: nonceT.
+const nB: nonceT.
+equation nA <> nB.
+const tS: stepT.              (* total_steps: seed extraction *)
+const t1: stepT.              (* keystream steps after setup *)
+const t2: stepT.
+equation tS <> t1.
+equation tS <> t2.
+equation t1 <> t2.
+
+(* E1: SHAKE256 as a random oracle *)
+expand ROM_hash_large_2(hashkey, hdr, state, blk, H, H_oracle, qH).
+
+(* E5: key schedule PRF *)
+fun lkey(): label [data].
+fun lnonce(): label [data].
+fun lreseed(): label [data].
+proba Pf.
+expand PRF_large(blk, label, blk, f, Pf).
+
+query secret key1.
+query secret ksA2.
+
+process
+  Ostart() :=
+  hk <-R hashkey;
+  k <-R rngkey;
+  u: core <- genu(k);
+  r: rbits <- genr(k);
+  w: wT <- fw(r);
+  (* the float part is public: a stronger adversary than the real one *)
+  return(r);
+  ((
+    Ochallenge() :=
+    (* instance A: setup *)
+    seedA: blk <- H(hk, mkhdr(dom_orbital, nA, tS), sim(u, w, tS));
+    key1: blk <- f(seedA, lkey());
+    nonce1: blk <- f(seedA, lnonce());
+    seed2: blk <- f(seedA, lreseed());
+    (* instance A: keystream blocks at steps t1, t2 *)
+    ksA1: blk <- H(hk, mkhdr(dom_stream, nA, t1), sim(u, w, t1));
+    ksA2: blk <- H(hk, mkhdr(dom_stream, nA, t2), sim(u, w, t2));
+    (* instance B: same configuration, other nonce *)
+    seedB: blk <- H(hk, mkhdr(dom_orbital, nB, tS), sim(u, w, tS));
+    return(nonce1, seed2, ksA1, seedB)
+  ) | run H_oracle(hk))

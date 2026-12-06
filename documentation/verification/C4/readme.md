@@ -1,9 +1,12 @@
 # C4: Keystream Indistinguishability
 
-> **Status:** Open. The reduction below is a sketch; no checked artifact
-> establishes an advantage bound.
+> **Status:** Conditional, not proved in general. The reduction below is a
+> sketch. CryptoVerif models (section "CryptoVerif models") give advantage
+> bounds under stated assumptions; for keys made by `kelvin keygen` the bound
+> no longer has an unknown entropy term, but it still rests on SHAKE256 as a
+> random oracle and ChaCha12 as a PRG.
 > **Gap documents:** `gap1`–`gap3` in this directory
-> **Last updated:** 2026-11-23
+> **Last updated:** 2026-12-04
 
 ---
 
@@ -78,6 +81,43 @@ depends on is itself open.
 The second is conditional on an injectivity assumption that SHAKE256 does not
 literally satisfy (it is a fixed-length-to-variable-length function, not
 injective). It is a structural lemma, not a security proof.
+
+## CryptoVerif models
+
+Files in [`formal/cryptoverif/`](../../../formal/cryptoverif/); exact
+assumptions in each file header and in `TODO.md` item 7. CryptoVerif 2.13.
+
+| Model | Secret configuration | Result |
+|-------|----------------------|--------|
+| `kelvin_extraction.ocv` (Q16) | uniform over a set of size `\|config\|` | key 1: `2·Pf + 8·qH/\|config\|`; keystream block: `8·qH/\|config\|` |
+| `kelvin_extraction_keygen.ocv` (Q21) | made by `kelvin keygen`: ChaCha12 keyed by a 256-bit OS seed | key 1: `2·Pf + 6·qH/\|core\| + 2·Pprg`; keystream block: `6·qH/\|core\| + 2·Pprg` |
+
+Assumptions common to both: SHAKE256 on the framed state is a random oracle
+(qH queries); the framing is injective with a public header; the
+simulation `Φ^t` is public, deterministic and invertible (it is not one-way);
+HKDF and the BLAKE3 reseed are one PRF (`Pf`).
+
+**Generated keys (Q21).** `generate_config` (`kelvin-cli/src/keygen.rs`)
+draws everything from `rand::thread_rng()`, which is ChaCha12 keyed by one
+32-byte seed from the OS RNG. The integer fields it draws (sun mass, sun
+position and velocity, planet masses) are copied verbatim into the
+configuration: in an ideal-RNG world they are uniform over
+`|core| ≥ 2^457.6` values (8 bodies; `2^527.5` for 10). The float fields
+(planet positions and velocities) are given to the adversary in the model.
+The real configuration has at most 256 bits of min-entropy; that gap is the
+term `Pprg`, the advantage against ChaCha12 as a PRG. Key search gives
+`Pprg ≥ N·2^-256` for N tried keys; the bound is about `2·Pf + 2·N·2^-256`
+(about 2^128 for Grover) only if no attack on ChaCha12 beats key search.
+Keys refused by validation, the chaos check or monitoring condition the
+distribution (factor `1/alpha`, alpha not measured). A control model that
+also gives the ChaCha12 key to the adversary is not proved, as it should be.
+
+**Scope.** This covers configurations made by `kelvin keygen` only. A
+configuration written by hand, by another program or supplied by a user has
+no entropy bound; for it only the Q16 statement in terms of `|config|`
+holds. Two instances and two keystream steps are modelled; the unbounded
+chain, the AEAD and side channels are not. C4 is therefore conditional and
+not proved in general.
 
 ## Kani harnesses
 

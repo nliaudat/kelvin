@@ -38,7 +38,7 @@ Status legend:
 | K-KDF | Kani: key schedule, extraction framing, Lyapunov arithmetic, `q64_product_fits` | `kelvin-kdf/src/schedule.rs`, `extractor.rs`, `lyapunov.rs`, `config.rs` |
 | K-AUTH | Kani: authenticated chunk protocol (ideal tag) | `kelvin/src/authenticated.rs` |
 | CV-KS | CryptoVerif: key-schedule key secrecy (PRF assumptions, two epochs) | [`formal/cryptoverif/`](../../formal/cryptoverif/) `kelvin_key_schedule*.ocv` |
-| CV-EX | CryptoVerif: extraction step, SHAKE256 as a random oracle, uniform configuration, `Φ^t` bijective (conditional) | [`formal/cryptoverif/`](../../formal/cryptoverif/) `kelvin_extraction*.ocv` |
+| CV-EX | CryptoVerif: extraction step, SHAKE256 as a random oracle, uniform configuration, `Φ^t` bijective (conditional); `_keygen`: configurations made by `kelvin keygen`, ChaCha12 as a PRG (conditional, generated keys only) | [`formal/cryptoverif/`](../../formal/cryptoverif/) `kelvin_extraction*.ocv` |
 
 **K-CORE (13):** in `fixed_math.rs`: `verify_add_no_overflow`,
 `verify_sub_no_overflow`, `verify_mul_range`, `verify_c1_preimage_bound`,

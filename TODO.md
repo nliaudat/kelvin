@@ -92,6 +92,20 @@ discrete-vs-continuous bound as an assumption. Full log:
   `|config|` term (in practice `2^Hmin(config)`) is not bounded for real
   configurations, the model has two instances and two keystream steps, and
   it treats the ChaCha20/AEAD layer as out of scope.
+- 2026-12-04 (Q21): generated keys. `kelvin keygen` draws the whole
+  configuration from `rand::thread_rng()` = ChaCha12 keyed by one 256-bit
+  OS-RNG seed, so its min-entropy is at most 256 bits. New CryptoVerif model
+  `formal/cryptoverif/kelvin_extraction_keygen.ocv` (item 7): for a
+  configuration made by `kelvin keygen`, key 1 and a keystream block are
+  secret up to `2·Pf + 6·qH/|core| + 2·Pprg(t)`, with `|core| ≥ 2^457.6`
+  (8 bodies) and `Pprg` the ChaCha12 PRG advantage; key search alone gives
+  `Pprg(t) ≥ N/2^256` for N tried keys, and the bound is about
+  `2·Pf + 2·N·2^-256` only if no attack on ChaCha12 beats key search (about
+  2^128 for Grover). Conditional on SHAKE256 as a random oracle, the
+  key-schedule PRF and ChaCha12 as a PRG. Covers generated keys only:
+  a hand-written or user-supplied configuration has no entropy bound and
+  only the Q16 statement in terms of `|config|` applies. C4 stays
+  "conditional, not proved in general".
 
 ### 3. C5 — Side-channel hardening
 **Status: Open.** Audit by reading of the encrypt/decrypt paths (2026-11-29):
@@ -245,6 +259,60 @@ Full log:
   `kelvin-formal-cryptoverif-run-76560d8d3a85`, started 2026-12-03) was
   still running at commit time; stopping it was not permitted from this
   session. Its result does not matter (superseded) and it can be stopped.
+- Done (2026-12-04, Q21): extraction for GENERATED keys,
+  `formal/cryptoverif/kelvin_extraction_keygen.ocv` (control
+  `kelvin_extraction_keygen_leak_key.ocv`). CryptoVerif 2.13, about 3 s each.
+  (1) What keygen does (`kelvin-cli/src/keygen.rs`, `generate_config`;
+  rand 0.8.8, rand_chacha 0.3.1): `rand::thread_rng()` is
+  `ReseedingRng<ChaCha12Core, OsRng>`, ChaCha12 keyed by a 32-byte seed read
+  from the OS RNG at the thread's first use (stream 0, counter 0, reseed after
+  64 KiB). The `kelvin keygen` process uses it only for the configuration and
+  draws about 56 u64 words (448 bytes) for 8 bodies, so the configuration is a
+  public deterministic function of one 256-bit key K. (The encrypt command's
+  nonce comes from a fresh thread_rng in another process.) From K, in order:
+  the integer fields U, copied verbatim into `OrbitalConfig.bodies`: sun mass
+  uniform in [3·2^62, 5·2^62] (2^63+1 values; its rejection loop never
+  rejects, the range equals the bounds), sun position 3 × [2^20, 2^30), sun
+  velocity 3 × [2^10, 2^20), each planet mass [2^30, 2^35) (31·2^30 values);
+  and the float fields R: per planet theta, phi, v_theta, v_phi as f64 (52
+  random bits each), turned into positions and velocities with
+  sin/cos/acos/sqrt and cast to Fixed. `OrbitalConfig::new` stores the bodies
+  unchanged and only validates; `Kelvin::new` may refuse (chaos check,
+  monitoring). In an ideal-RNG world U has
+  `|core| = (2^63+1)(2^30-2^20)^3(2^20-2^10)^3(31·2^30)^(n-1)`, i.e. 457.67
+  bits for n = 8 (standard, paranoid) and 527.58 for n = 10 (maximum); with
+  the real RNG the configuration has at most 256 bits of min-entropy.
+  (2) Model: K uniform 256-bit (K1); ChaCha12 as used by keygen is a PRG,
+  (U, R) indistinguishable from uniform with advantage `Pprg(time)` (K2,
+  stated as an `equiv`, the library has no PRG macro); for each public step
+  t and float part w, u ↦ Φ^t(config(u, w)) is a bijection with public
+  inverse (K3, replaces E4: U is copied verbatim and the Verlet step is
+  exactly invertible); R is GIVEN to the adversary (stronger than real);
+  E1, E2, E3, E5, E6 as in Q16. Same game as `kelvin_extraction.ocv`.
+  Results: "All queries proved".
+  `secret key1`: `≤ 2·Pf(time_2, 3) + 6·qH/|core| + 2·Pprg(time_1)`;
+  `secret ksA2` (given the block at t1): `≤ 6·qH/|core| + 2·Pprg(time_1)`.
+  Control (K also given to the adversary): neither query proved, as it
+  should be. Reading: `6·qH/|core| ≤ qH·2^-455`; the term that matters is
+  `Pprg`. Key search gives `Pprg(t) ≥ N/2^256` for N tried keys (each checked
+  with one SHAKE256 query), so the bound is about `2·Pf + 2·N·2^-256` (Grover:
+  about 2^128 quantum work) only under the assumption that no attack on
+  ChaCha12 beats key search. Refusals by validation, the chaos check or
+  monitoring condition the distribution: if a key is accepted with
+  probability alpha, every term is multiplied by at most 1/alpha; alpha is
+  not measured.
+  (3) Scope: generated keys only. A configuration written by hand, by another
+  program or by a user has no entropy bound; for it only the Q16 statement in
+  terms of `|config|` holds. Everything is conditional on SHAKE256 as a
+  random oracle, the key-schedule PRF (A1-A4) and ChaCha12 as a PRG. Not
+  covered, as in Q16: more than two instances or two keystream steps, the
+  unbounded chain, ChaCha20/AEAD, side channels, Euler. C4 stays
+  "conditional, not proved in general".
+  Reading taken (no questions asked): "the 2^-256 term" = the PRG/key-search
+  term of the 256-bit keygen seed; it appears as `Pprg`, not as a literal
+  `2^-256`, because CryptoVerif cannot state that ChaCha12 has no shortcut.
+  Q20 was the first open task but must run alone while S1 was on Q19, so S2
+  took Q21.
 - Remaining: a protocol model if a handshake is added.
 
 ### 8. Dependency advisories — resolved

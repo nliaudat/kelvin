@@ -23,6 +23,6 @@ of a security claim.
 | C1 | Information loss in the simulation | 1 partial, 3 open, 3 withdrawn. No loss per Verlet step on the full state; loss only at extraction | [C1/](C1/readme.md), Lean `Integrator.lean`, `RoundingLoss.lean` |
 | C2 | Lyapunov chaos certification | 2 empirical, 4 open. Estimate never exceeds ln (Lean `LnBound.lean`); spectrum not proved | [C2/](C2/readme.md) |
 | C3 | Quantum hardness | 3 open. Stated as a conditional query bound; counting proved in Lean | [C3/](C3/readme.md) |
-| C4 | Keystream indistinguishability | 1 partial, 2 open. Conditional CryptoVerif models; not proved | [C4/](C4/readme.md), `formal/cryptoverif/` |
+| C4 | Keystream indistinguishability | 1 partial, 2 open. Conditional CryptoVerif models (uniform configuration; generated keys with ChaCha12 as a PRG); not proved in general | [C4/](C4/readme.md), `formal/cryptoverif/` |
 | C5 | Configuration space and side channels | 1 empirical, 3 open. dudect measurement, Photon encrypt inconclusive | [C5/](C5/readme.md), [evidence/constant_time_2026-12-04.md](evidence/constant_time_2026-12-04.md) |
 | C6 | Periodicity | Observation only (no period found within 10^7 steps) | [evidence/period_observed_2026-12-02.md](evidence/period_observed_2026-12-02.md) |
