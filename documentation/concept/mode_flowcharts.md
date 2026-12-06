@@ -433,10 +433,12 @@ sequenceDiagram
 
 ### Architecture
 
-Quantum mode (H) combines the orbital chaos KDF with a quantum-resistant
-stream cipher (SHAKE256 XOF). Unlike Photon (which uses deterministic
-HKDF→SHAKE256), Quantum periodically refreshes its base seed with **fresh
-orbital entropy** via `reseed_from_orbital_chaos`:
+Quantum mode (H) combines the n-body work-factor KDF with a SHAKE256 XOF
+stream (128-bit post-quantum). Unlike Photon (which derives everything from
+one extraction), Quantum periodically mixes material extracted from later
+orbital states into its base seed via `reseed_from_orbital_chaos`. These
+states are a deterministic function of the configuration: this adds no
+entropy, it only avoids reusing one base seed indefinitely:
 
 ```
 2048B base seed → BLAKE3 XOF → perturbation → orbital state
@@ -579,7 +581,7 @@ sequenceDiagram
 | **Orbital reseed** | Every `reseed_interval_bytes` (configurable) |
 | **Reseed mechanism** | N Verlet/Euler steps → SHAKE256 extract → XOR into base seed |
 | **Orbital steps per reseed** | Configurable (`QUANTUM_DEFAULT_ORBITAL_STEPS`) |
-| **Forward secrecy** | Yes — orbital reseed injects fresh chaotic entropy |
+| **Forward secrecy** | Key chaining only — the orbital reseed is deterministic (no fresh entropy); anyone holding the configuration recomputes everything |
 | **Quantum resistance** | Yes — SHAKE256 provides 256-bit classical / 128-bit quantum security |
 | **Performance** | Moderate — cache refill is fast, orbital reseed is periodic |
 

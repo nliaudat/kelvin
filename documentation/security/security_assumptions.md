@@ -12,26 +12,25 @@ cryptosystem. Each assumption includes:
 
 ---
 
-## Assumption 1: N-Body One-Way Function
+## Assumption 1: N-Body Work Factor (formerly "N-Body One-Way Function", withdrawn)
 
-> ⚠️ **Status: CONJECTURE — NOT a formal security assumption.** This has NOT been formally reduced to any known hard problem (lattice, discrete log, factoring, or similar). Unlike standard cryptographic assumptions, there is no proof that recovering initial conditions from the orbital state is computationally hard. This is a conjecture based on physical reasoning about chaotic dynamics — plausible but mathematically unproven.
+> ⚠️ **Status: the one-way statement is WITHDRAWN (2026-12-04, option A).** The rounded Verlet step is exactly invertible on the full state (Lean `Integrator.lean`: `unstepR_stepR`, `stepR_injective`; Rust `kelvin-core/tests/verlet_reversal.rs`, bit for bit). Anyone holding the orbital state at any step recovers the configuration by running the integrator backwards. The simulation is a **cost parameter** (a sequential work factor), not a one-way function. What remains is a conjecture about cost only.
 
-### Statement
+### Statement (conjecture, cost only)
 
-Given the final orbital state after `S` simulation steps, it is computationally
-infeasible to recover the initial orbital configuration (masses, positions,
-velocities) within useful precision.
+Computing the orbital state after `S` steps from a configuration takes about
+`S` sequential integrator steps: there is no known shortcut for the
+discretised Q32.64 map. If this holds, each guess of a configuration in a
+brute-force search costs one full simulation.
 
 ### Rationale
 
-The N-body problem (N ≥ 3) has no closed-form analytical solution (Poincaré,
-1899). Numerical integration is the only path forward. There is no known
-algorithm to invert the Verlet or Euler integrator for a general N-body
-configuration — an attacker would need to simulate forward from every possible
-initial condition to find one matching the final state. However, Poincaré's
-theorem only proves there is no analytic closed-form solution — it does NOT
-prove that recovering initial conditions from observed output is
-computationally hard. That is a separate question.
+The continuous N-body problem (N ≥ 3) has no closed-form analytical solution
+(Poincaré, 1899). That theorem is about the continuous system: it is not a
+hardness result for the integer map, and it says nothing about recovering
+initial conditions, which is easy given a state (see above). A shortcut would
+lower the work factor; it would not affect the 128-bit bound, which comes from
+SHAKE256 alone.
 
 ### Enforcement
 
@@ -49,10 +48,11 @@ computationally hard. That is a separate question.
 
 ### Violation Consequence
 
-If an attacker could efficiently invert the simulation, they could recover
-the shared OrbitalConfig from intercepted ciphertext, breaking the stream cipher.
-However, the attacker must also invert SHAKE256 (256-bit preimage resistance),
-which bounds the system's security regardless of the n-body layer.
+If the simulation could be shortcut, brute force over configurations would
+get cheaper by the work factor; nothing else changes. Inverting the simulation
+is already easy and gives nothing unless the attacker holds an orbital state,
+which only leaks if SHAKE256 is inverted (256-bit classical preimage
+resistance) or the state leaks some other way.
 With known plaintext, the keystream is directly revealed (standard stream cipher
 property), and the attacker bypasses the n-body simulation entirely to attack
 SHAKE256 directly.
@@ -65,8 +65,11 @@ SHAKE256 directly.
 - **Determinism tests L4** (`tests/kelvin_tests/determinism.rs`): 18 tests
   verify bit-identical simulation results, confirming the forward direction
   is well-defined.
-- **Reference**: Kwong et al. (2025), Song et al. (2025), Jawad (2025) —
-  independent academic research relying on the same N-body one-way property.
+- **Invertibility** (against the old one-way statement): Lean
+  `Integrator.lean`, Rust `kelvin-core/tests/verlet_reversal.rs`.
+- **Reference**: Kwong et al. (2025), Song et al. (2025), Jawad (2025) use
+  n-body chaos in encryption schemes; Kelvin no longer relies on an n-body
+  one-way property.
 
 ---
 
@@ -172,8 +175,10 @@ bypasses the simulation entirely and attacks SHAKE256 directly.
 
 ### Statement
 
-Simulations with `total_steps < min_chaos_steps` produce keystream that is
-computationally indistinguishable from random. Simulation beyond the Lyapunov
+Configurations with `total_steps < min_chaos_steps` are rejected; this
+check filters degenerate (non-chaotic) configurations. It does not make the
+keystream indistinguishable from random: that rests on SHAKE256 and on the
+configuration's secrecy and min-entropy. Simulation beyond the Lyapunov
 horizon may degrade unpredictability as trajectory divergence saturates.
 
 > ⚠️ **Important caveat**: A positive Lyapunov exponent (λ > 0) confirms the system operates in a chaotic regime (exponential sensitivity to initial conditions). This is a **qualitative** property. It does **not** directly measure or bound the cryptographic entropy of the output. The Kaplan-Yorke dimension (used in C2) estimates the fractal dimension of the attractor in phase space — this is a geometric quantity, not bits of min-entropy. The conversion from Lyapunov exponents to "bits of entropy" is an informal argument, not a formal reduction.
@@ -183,7 +188,8 @@ horizon may degrade unpredictability as trajectory divergence saturates.
 The Lyapunov time is the characteristic timescale for exponential divergence
 of nearby trajectories. Before the Lyapunov time, the system's state is
 strongly correlated with initial conditions. After sufficient Lyapunov times,
-the system state is effectively random with respect to the initial configuration.
+nearby configurations end far apart. The state is not random with respect to
+the initial configuration: it determines it exactly (the step is invertible).
 
 The shadow orbit method (Benettin et al., 1980) estimates the Lyapunov
 exponent by running a perturbed "shadow" trajectory alongside the main
@@ -245,7 +251,7 @@ depends on SHA-512's PRF properties.
 A break of SHA-512 or HKDF would compromise the key schedule, allowing an
 attacker to derive encryption keys from the entropy pool or bypass forward
 secrecy guarantees. However, the attacker would still need to recover the
-entropy pool (requiring SHAKE256 inversion) and invert the n-body simulation.
+entropy pool (requiring SHAKE256 inversion); inverting the n-body simulation is not a barrier (the step is exactly invertible).
 
 ### Supporting Evidence
 
@@ -285,7 +291,7 @@ but overridable.
 
 | # | Assumption | Enforcement Location | Risk if Violated |
 |:---:|---|:---|:---|
-| 1 | N-body one-way | `lyapunov.rs`, `stability.rs`, `lib.rs` | Stream cipher key recovery |
+| 1 | N-body work factor (cost only; one-way statement withdrawn) | `lyapunov.rs`, `stability.rs`, `lib.rs` | Cheaper brute force |
 | 2 | Fixed-point determinism | `fixed_math.rs`, `determinism.rs` | Cross-platform decryption failure |
 | 3 | SHAKE256 security | `extractor.rs`, mode `.rs` files | Keystream prediction |
 | 4 | Lyapunov horizon | `lyapunov.rs`, `lib.rs` | Correlated keystream |

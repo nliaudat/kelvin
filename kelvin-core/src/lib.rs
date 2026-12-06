@@ -23,9 +23,14 @@
 //! of these primitives.
 //!
 //! This crate is also **not** a general-purpose simulation library. While it
-//! provides Verlet and Euler integrators, these are tuned specifically for
-//! the Kelvin cryptosystem's security requirements, not for astrophysical
-//! accuracy.
+//! provides Verlet and Euler integrators, these are tuned for bit-exact
+//! determinism and cost, not for astrophysical accuracy.
+//!
+//! The simulation is a **cost parameter** (a sequential work factor), not a
+//! security argument: the rounded Verlet step is exactly invertible
+//! (`tests/verlet_reversal.rs`), so the integrator is not one-way. Kelvin's
+//! security rests on SHAKE256 (128-bit post-quantum); C1-C6 are conjectures
+//! or observations.
 //!
 //! ## no-std support
 //!

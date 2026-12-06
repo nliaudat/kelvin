@@ -1,23 +1,28 @@
-//! # Kelvin — Quantum-Resistant One-Time Pad Cryptosystem
+//! # Kelvin — KDF with an n-body work factor, and SHAKE256 stream modes
 //!
-//! Top-level orchestrator for the Kelvin cryptosystem — a **quantum-resistant
-//! stream cipher cryptosystem** based on fixed-point gravitational n-body
-//! simulation.
+//! Top-level orchestrator for Kelvin: a **key derivation function with a
+//! sequential work factor on top of SHAKE256** (128-bit post-quantum under
+//! the assumption that SHAKE256 behaves as a random oracle / PRF). The work
+//! factor is a fixed-point gravitational n-body simulation. It is a **cost
+//! parameter**, not a security argument: the rounded Verlet step is exactly
+//! invertible, so the integrator is not one-way. The claims C1-C6 are
+//! conjectures or observations, not proofs.
 //!
 //! All XOR-based modes (V2 Chaos, V3 Photon, H Quantum, Prism, Split, Flare)
-//! produce a **quantum-resistant OTP keystream**: data is XOR-encrypted
-//! byte-by-byte with keystream derived from SHAKE256 (NIST PQC standard).
-//! There is no nonce, no IV, no algebraic round function. The only attack is
-//! brute force.
+//! XOR the data with a keystream derived from SHAKE256 (FIPS 202). This is a
+//! computational stream cipher, not a one-time pad: its security is bounded
+//! by SHAKE256 (and by the secrecy and min-entropy of the configuration),
+//! whatever the number of simulation steps. Use a unique session nonce per
+//! configuration (`Kelvin::new_with_nonce`).
 //!
 //! Provides:
 //! - `Kelvin` struct — original V1 encryption/decryption entry point (virtual time, ChaCha20Poly1305 AEAD)
-//! - `KelvinStreaming` struct — V2 per-step OTP streaming (real time, one simulation step per chunk)
-//! - `KelvinPhoton` struct — V3 batch OTP via HKDF→SHAKE256 XOR (fast bulk encryption)
-//! - `KelvinQuantum` struct — H hybrid OTP (V3+V2 XOR with orbital reseeding)
-//! - `KelvinPrism` struct — standalone OTP key generator for homomorphic encryption
+//! - `KelvinStreaming` struct — V2 per-step XOR keystream streaming (real time, one simulation step per chunk)
+//! - `KelvinPhoton` struct — V3 batch XOR keystream via HKDF→SHAKE256 XOR (fast bulk encryption)
+//! - `KelvinQuantum` struct — H hybrid XOR keystream (V3+V2 XOR with orbital reseeding)
+//! - `KelvinPrism` struct — standalone XOR key generator for homomorphic encryption
 //! - `KelvinSplit` struct — dedicated XOR key-splitter for homomorphic encryption
-//! - `KelvinFlare` struct — chaotic FHE secret key generator
+//! - `KelvinFlare` struct — FHE secret key generator (SHAKE256 output)
 //! - `FlareScheme` enum — supported FHE schemes (BFV, CKKS, TFHE)
 //! - `FlareKey` struct — FHE secret key with scheme metadata
 //! - `KelvinError` — error types
@@ -32,7 +37,7 @@
 //! * Key exchange or transport (OrbitalConfig must be shared out-of-band)
 //! * Memory-hard KDF (not GPU/ASIC resistant)
 //! * Formal cryptanalysis (no reduction to a hard problem)
-//! * Information-theoretic OTP (XOR modes are computational OTPs)
+//! * Information-theoretic OTP (XOR modes are computational stream ciphers bounded by SHAKE256)
 //!
 //! If you need production-grade encryption, use established libraries
 //! like [`aes-gcm`](https://crates.io/crates/aes-gcm) or
@@ -559,7 +564,7 @@ impl Drop for Kelvin {
 }
 
 // ============================================================================
-// V2 Streaming Mode — True One-Time Pad with Per-Step Simulation
+// V2 Streaming Mode — SHAKE256 XOR keystream with Per-Step Simulation (not an OTP)
 // ============================================================================
 
 /// V2 streaming cryptosystem: one simulation step per data chunk.
@@ -569,7 +574,9 @@ impl Drop for Kelvin {
 /// by one step for each chunk of data processed. This means:
 ///
 /// - **Unlimited keystream**: keep simulating as long as you need
-/// - **True OTP**: each step's chaotic state is unique and unpredictable
+/// - **Fresh keystream per step**: each step's SHAKE256 output is a new keystream block
+///   (a computational stream cipher, not an OTP; unpredictable only if SHAKE256 is a PRF
+///   and the configuration is secret)
 /// - **Predicted ETA**: file_size / bytes_per_step = steps needed, benchmark gives steps/sec
 ///
 /// ## How it works

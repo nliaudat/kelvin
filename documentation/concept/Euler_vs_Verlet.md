@@ -1,4 +1,4 @@
-# Euler vs Verlet: Why Numerical Instability Is a Feature for Cryptographic Entropy
+# Euler vs Verlet: Numerical Instability, Divergence and Cost (not a source of entropy)
 
 > **CLI Usage:** The `--euler` flag is available on both `encrypt` and `decrypt` subcommands for all modes (secure, chaos, photon, quantum). Use `--euler` to select Euler integration; omit it for the default Verlet. The integration method must match between encryption and decryption.
 
@@ -18,9 +18,9 @@ For **physical simulation**, Verlet integration is superior — it conserves ene
 
 ## Why Euler Is Better for Cryptographic Entropy
 
-### 1. Numerical Instability = More Entropy Per Step
+### 1. Numerical Instability = Faster Divergence Per Step (not more entropy)
 
-Euler's explicit integration introduces systematic energy drift. Each step accumulates error, causing the trajectory to diverge from the "true" physical path. For entropy generation, this is ideal — the trajectory becomes unpredictable much faster than with Verlet.
+Euler's explicit integration introduces systematic energy drift. Each step accumulates error, causing the trajectory to diverge from the "true" physical path. Nearby trajectories therefore separate faster than with Verlet. This is not entropy generation: the map is deterministic, so the output has no more entropy than the configuration, and the simulation remains a cost parameter, not a security argument.
 
 ```rust
 // Euler: simple, numerically unstable (explicit: position before velocity)

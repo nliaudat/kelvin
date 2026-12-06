@@ -51,14 +51,14 @@ enum CryptoMode {
     Secure,
     /// V2: Per-step SHAKE256 XOR streaming
     Chaos,
-    /// V3: Fast HKDF→SHAKE256 XOR OTP
+    /// V3: Fast HKDF→SHAKE256 XOR keystream (computational, not an OTP)
     Photon,
-    /// H: Hybrid V3 bulk speed + V2 orbital entropy reseed
+    /// H: Hybrid V3 bulk speed + V2 per-step reseed from the orbital state
     Quantum,
 }
 
 #[derive(Parser)]
-#[command(name = "kelvin", version, about = "Orbital Chaos KDF Cryptosystem")]
+#[command(name = "kelvin", version, about = "KDF with an n-body sequential work factor on top of SHAKE256 (128-bit post-quantum), with stream modes")]
 struct Cli {
     #[command(subcommand)]
     command: Commands,

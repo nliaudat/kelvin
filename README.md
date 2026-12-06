@@ -1,4 +1,4 @@
-# Kelvin — chaotic n-body key derivation and stream ciphers
+# Kelvin — a KDF with an n-body work factor on top of SHAKE256
 
 [![License](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue)](licence.md)
 [![Crates.io](https://img.shields.io/crates/v/kelvin.svg)](https://crates.io/crates/kelvin)
@@ -6,9 +6,9 @@
 > **Research-grade cryptography.** No independent audit and no formal security reduction. Effective security is **128-bit post-quantum via SHAKE256**, nothing more. See the [Compliance Register](COMPLIANCE.md), the [Threat Model](THREAT_MODEL.md) and what the project contributes in the [contribution analysis](documentation/patent/contribution_analysis.md).
 
 > **Project Name:** kelvin — **K**ey derivation from n-body **E**lliptic **L**yapunov **V**ortex **IN**stability
-> *A chaotic 3D n-body gravitational key derivation system*
+> *A key derivation function whose sequential work factor is a 3D n-body gravitational simulation*
 
-Kelvin is a **deterministic key derivation function** built on a fixed-point (Q32.64) gravitational n-body simulation, with reference stream-cipher modes that consume its output. The pipeline is the contribution: orbital configuration → n-body simulation → SHAKE256 extraction → HKDF/BLAKE3 key schedule → keystream.
+Kelvin is a **deterministic key derivation function with a sequential work factor on top of SHAKE256**, 128-bit post-quantum, with reference stream-cipher modes that consume its output. The work factor is a fixed-point (Q32.64) gravitational n-body simulation: it is a **cost parameter, not a security argument**. The claims C1–C6 are conjectures or observations. The pipeline is the contribution: orbital configuration → n-body simulation → SHAKE256 extraction → HKDF/BLAKE3 key schedule → keystream.
 
 - **The simulation is not one-way.** The rounded Verlet step has an exact inverse on the full state (Lean proof, confirmed bit for bit on the Rust code), so anyone holding the final state can recover the initial one. The *conjecture* is that the **extraction** to SHAKE256 output is one-way. It is not proved.
 - **Known plaintext** reveals the keystream of that session. The n-body layer then does not help: the attacker faces SHAKE256 preimage resistance (256-bit classical, 128-bit quantum). The asymmetry protects the **KDF** (brute force over configurations is expensive), not the stream cipher.
@@ -71,15 +71,15 @@ Walkthroughs: [seed extraction](documentation/concept/seed_extraction.md), [mode
 ## What is and is not provided
 
 **Provided**
-- Quantum-resistant keystream from SHAKE256 (instance separation by session nonce); ML-DSA-65 and ML-KEM-768 for identity ([notes](documentation/security/nist_pq_signatures.md)).
-- Chaos: a positive Lyapunov exponent (λ ≈ 0.7/yr) is measured; the full spectrum is not proved (C2). V1 keystream is finite (about 28 GiB).
+- A SHAKE256 keystream, 128-bit post-quantum if SHAKE256 behaves as a random oracle (instance separation by session nonce); ML-DSA-65 and ML-KEM-768 for identity ([notes](documentation/security/nist_pq_signatures.md)).
+- Chaos, as an observation: a positive Lyapunov exponent (λ ≈ 0.7/yr) is measured; the full spectrum is not proved (C2). Chaos adds no security beyond the work factor. V1 keystream is finite (about 28 GiB).
 - Deterministic output: pinned-hash tests pass on x86_64, aarch64, riscv64 and s390x, and known-answer tests on i686 (tested, not proved).
 - `#![forbid(unsafe_code)]`, zeroization of secrets on drop, integer-only arithmetic.
 - Timing: a fixed-vs-random-key dudect run on encrypt/decrypt found no key-dependent timing for ChaCha20-Poly1305, Quantum and Photon decrypt; Photon encrypt was **inconclusive**. A measurement, not a proof ([result](documentation/verification/evidence/constant_time_2026-12-04.md)).
 - Randomness checks: NIST SP 800-90B (7.87 bits/byte, IID track) and SP 800-22 on the conditioned output. This is not a certification and does not measure the entropy of the orbital state ([record](documentation/verification/evidence/nist_ea_2026-12-02.md)).
 
 **Not provided**
-- A reduction to a standard hard problem. The C1–C6 claims are conjectures, none machine-checked.
+- A reduction to a standard hard problem. The C1–C6 claims are conjectures or observations; none is proved (partial results in STATUS.md).
 - Security beyond SHAKE256's 128-bit post-quantum bound: more simulation steps raise setup cost, not that bound.
 - A cure for finite-precision periodicity: SHAKE256 reseeding is deterministic and cannot break a cycle of the orbital simulation ([analysis](documentation/concept/proof_of_concept.md#48-finite-precision-periodicity-analysis-cang-et-al-2021--unsolved-concern)); no period was found within 10^7 steps on four configurations (an observation).
 - Perfect forward secrecy (key chaining only), key exchange (the configuration is shared out of band), memory hardness, information-theoretic security.

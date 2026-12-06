@@ -2,7 +2,7 @@
 name = "kelvin-core"
 version = "0.1.0"
 edition = "2021"
-description = "Fixed-point math and n-body simulation engine for Kelvin cryptosystem"
+description = "Fixed-point math and n-body simulation (the work factor) for the Kelvin KDF"
 license = "MIT OR Apache-2.0"
 
 [lib]

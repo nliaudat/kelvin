@@ -42,11 +42,14 @@ The keystream is derived from the orbital state via SHAKE256 (a NIST-standardize
   established (assumption 2), so this does not prove C4 ([TODO.md](TODO.md), items 2 and 7).
 - **Risk**: A cryptanalytic break of SHAKE256 would compromise all modes (V1, V2, V3, H)
 
-### Assumption 2: Orbital chaos feeds the extractor (no quantified min-entropy rate)
+### Assumption 2: The configuration has enough min-entropy (no quantified rate)
 
-The n-body simulation amplifies small differences in initial conditions
-into exponential divergence (Lyapunov chaos), and the extractor hashes the
-resulting state via SHAKE256. No proven bits-per-reseed figure is claimed:
+The n-body simulation is a cost parameter (sequential work factor); it is a
+bijection on the full state, so it neither adds nor removes entropy. It
+amplifies small differences in initial conditions (measured Lyapunov
+divergence, an observation), and the extractor hashes the resulting state
+via SHAKE256. Security therefore rests on the secrecy and min-entropy of the
+configuration plus SHAKE256. No proven bits-per-reseed figure is claimed:
 the old "≥256 bits of min-entropy per reseed" statement is withdrawn —
 C1's rate chain is under re-derivation and the empirical figure measures
 local sensitivity, not a rate (see C1/gap1 2026-10-10 notes). What holds:
@@ -63,7 +66,7 @@ configurations below the measured chaos horizon are rejected at init.
   `kelvin-core/tests/verlet_reversal.rs`). Chaos does not hide the initial
   state from someone who holds the final state; only the extraction can
   ([THREAT_MODEL.md](THREAT_MODEL.md) §3.1).
-- **Risk**: A configuration with insufficient chaos (e.g., too few bodies, too few steps) may produce predictable keystream. This is mitigated by Lyapunov enforcement at initialization.
+- **Risk**: A low-entropy or guessable configuration gives a predictable keystream however many steps run. The Lyapunov check at initialization rejects degenerate (non-chaotic) configurations; it does not measure or raise the configuration's min-entropy.
 
 ### Assumption 3: BLAKE3 reseed provides key-derivation chaining (not PFS)
 

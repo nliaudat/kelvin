@@ -5,6 +5,9 @@
 **Author:** Kelvin Project  
 **Cross-references:** [Mode Flowcharts](../concept/mode_flowcharts.md), [Homomorphic Cryptosystem Analysis](../concept/homomorphic_cryptosystem.md), [Quantum Resistance Analysis](../security/quantum_analysis.md), [Project History](../history/project_history.md), [Proof of Concept](../concept/proof_of_concept.md), [Keyspace Analysis](../concept/keyspace_analysis.md)
 
+
+> **Positioning note (2026-12-06, option A):** this review is a dated record and is kept as written. Its "fixed-point n-body as (deterministic) one-way function" framing, "chaotic entropy" reseeding and OTP wording are **withdrawn**: the rounded Verlet step is exactly invertible (Lean `Integrator.lean`, `kelvin-core/tests/verlet_reversal.rs`), so the simulation is not one-way and adds no entropy. Kelvin is a KDF with a sequential work factor on top of SHAKE256 (128-bit post-quantum); the n-body simulation is a cost parameter; C1–C6 are conjectures or observations. Any claim drafted from this review must use that framing.
+
 ---
 
 ## Table of Contents
@@ -352,6 +355,8 @@ Based on the analysis above, the following inventions have the strongest novelty
 ### 5.5 Invention #5: Fixed-Point N-Body Simulation as Deterministic One-Way Function
 
 **Title:** *Deterministic Cryptographic One-Way Function Using Fixed-Point N-Body Simulation*
+
+> ⚠️ Withdrawn framing (2026-12-06): the fixed-point Verlet step is exactly invertible, so it is not a one-way function. What remains is a deterministic, cross-platform sequential work factor in front of SHAKE256.
 
 **Novelty:** Using Q32.64 fixed-point arithmetic for a cross-platform deterministic n-body simulation that serves as a cryptographic one-way function. Unlike floating-point implementations (Apple '559), fixed-point guarantees bit-identical results across all architectures.
 

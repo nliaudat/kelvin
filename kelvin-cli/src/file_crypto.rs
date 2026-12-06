@@ -320,7 +320,7 @@ fn process_file_chaos(
     Ok(())
 }
 
-/// V3 Photon: Fast HKDF→SHAKE256 XOR OTP from upfront simulation.
+/// V3 Photon: Fast HKDF→SHAKE256 XOR keystream from upfront simulation.
 ///
 /// When `auth` is true, uses [`KelvinPhotonAuthenticated`] to append a
 /// 32-byte KMAC128 tag (NIST SP 800-185) to defeat ciphertext malleability.
@@ -433,7 +433,7 @@ fn process_file_photon(
     Ok(())
 }
 
-/// H Quantum: Hybrid V3 bulk speed + V2 orbital entropy reseed.
+/// H Quantum: Hybrid V3 bulk speed + V2 per-step reseed from the orbital state.
 ///
 /// When `auth` is true, uses [`KelvinQuantumAuthenticated`] to append a
 /// 32-byte KMAC128 tag (NIST SP 800-185) to defeat ciphertext malleability.

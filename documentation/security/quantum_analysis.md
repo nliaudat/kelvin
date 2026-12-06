@@ -51,16 +51,17 @@ Kelvin uses a hybrid asymmetric layer that defaults to **ML-DSA-65** (FIPS 204) 
 - **ML-DSA-65**: Based on the Module Learning with Errors (M-LWE) problem, it is designed to be resistant to Shor's algorithm and is standardized for post-quantum signatures.
 - **ML-KEM-768**: Also supported for key encapsulation (FIPS 203), providing a quantum-safe transition for shared secrets.
 - **Curve25519 (Legacy)**: Remains available for classical compatibility but is vulnerable to Shor's algorithm.
-- **Orbital Key Derivation**: The `asymmetric.rs` module derives key pairs deterministically from the orbital configuration itself, binding the asymmetric identity to the chaotic seed. This means that compromising the orbital state compromises the identity — but also means the identity inherits the PQ properties of the chaos generator.
+- **Orbital Key Derivation**: The `asymmetric.rs` module derives key pairs deterministically from the orbital configuration itself, binding the asymmetric identity to the extracted seed. This means that compromising the orbital state compromises the identity. The identity keys are as strong as ML-DSA/ML-KEM and the SHAKE256 seed; the simulation adds cost, not post-quantum strength.
 
 ---
 
-### 2.3 The Chaos Generator (N-Body KDF)
+### 2.3 The N-Body Work Factor
 
-The core of Kelvin is the high-dimensional chaotic state space of the n-body problem.
-- **Classical Complexity**: The n-body problem ($N \ge 3$) has no closed-form solution and is sensitive to the **Butterfly Effect**.
-- **Quantum Complexity**: There are no known quantum algorithms that provide an exponential speedup for simulating chaotic classical dynamics. Because the simulation is strictly sequential (Step N depends on Step N-1), it cannot be trivially parallelized or "solved" by quantum superposition.
-- **Verdict**: The transition from `OrbitalConfig` to `Seed` is likely a quantum-safe one-way function.
+The n-body simulation is a **sequential work factor** (a cost parameter) in front of SHAKE256. It is not a security argument.
+- **Not one-way**: the rounded Verlet step is exactly invertible (Lean `Integrator.lean`, Rust `kelvin-core/tests/verlet_reversal.rs`). Anyone holding a full state at any step recovers the configuration.
+- **Classical cost**: each guess of a configuration costs one full simulation; that multiplies the cost of brute force by a constant, it does not add bits of security. The absence of a closed form for $N \ge 3$ is not a hardness result for the discretised integer map.
+- **Quantum cost**: the simulation only makes each Grover oracle call more expensive. Whether a quantum computer can evaluate it faster has not been studied; no security is claimed from it.
+- **Verdict**: the map `OrbitalConfig → Seed` is one-way only through SHAKE256 (assumed preimage resistant, 128-bit post-quantum). C3 is a conditional bound, C4 is not proved in general (see `documentation/verification/STATUS.md`).
 
 #### 2.3.1 Deep Physical Binding
 
@@ -72,7 +73,7 @@ The entropy extraction process includes **Deep Physical Binding** — the hash c
 
 > ⚠️ **Honest assessment**: These measures provide **domain separation and reproducibility guarantees**, not additional cryptographic security. The physical constants and force vectors are derived from the same orbital state that is already hashed — they contain no independent entropy. An attacker who knows the orbital state knows all of these values. The primary purpose of Deep Physical Binding is to ensure that different modes and parameter sets produce distinct, independent keystreams, which is standard practice in hash-based key derivation.
 
-These measures ensure that even if a quantum adversary could somehow compute the orbital state at a given step, they would still need to invert the SHAKE256 hash to recover the seed — a problem with no known quantum speedup beyond Grover's.
+These measures ensure that even if a quantum adversary could somehow compute the orbital state at a given step, they would still need to invert the SHAKE256 hash to recover the seed — a problem with no known quantum speedup beyond Grover's. Conversely, an adversary who learns the full orbital state at any step can run the integrator backwards; the protection is SHAKE256 alone.
 
 #### 2.3.2 Dual-Path Extraction
 

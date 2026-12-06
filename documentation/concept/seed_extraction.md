@@ -22,7 +22,7 @@ For every body in the simulation, seven parameters are hashed:
 
 ### 3. System Configuration
 - **Body Count**: The total number of bodies in the system.
-- **Domain Separator**: A cryptographic personalization string used to ensure domain separation between different instances or protocols using the same chaotic seed.
+- **Domain Separator**: A cryptographic personalization string used to ensure domain separation between different instances or protocols using the same seed.
 
 ## Cryptographic Mechanism
 
@@ -89,4 +89,4 @@ Due to the chaotic nature of the underlying N-body problem, the extraction proce
 1. **Physical Avalanche**: Microscopic changes in initial conditions grow exponentially over time due to positive Lyapunov exponents.
 2. **Cryptographic Avalanche**: The SHAKE256 hash ensures that even a single bit change in the final orbital coordinates or forces flips approximately 50% of the bits in the resulting seed.
 
-This combination makes it computationally infeasible to reverse the seed to find the original orbital state or to predict future seeds without running the full simulation.
+Recovering the orbital state from the seed means inverting SHAKE256 (assumed infeasible: 2²⁵⁶ classical, 2¹²⁸ quantum). The physical avalanche adds no security of its own: the simulation is exactly invertible, so anyone holding an orbital state recovers the configuration, and the simulation's role is a sequential work factor per guess of the configuration.

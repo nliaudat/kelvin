@@ -5,6 +5,9 @@
 **Author:** Kelvin Project  
 **Cross-references:** [Patent Review #1](patent_review_1.md), [Patent Review #2](patent_review_2.md), [REFERENCES.bib](../../REFERENCES.bib)
 
+
+> **Positioning note (2026-12-06, option A):** this review is a dated record and is kept as written. Its "fixed-point n-body as (deterministic) one-way function" framing, "chaotic entropy" reseeding and OTP wording are **withdrawn**: the rounded Verlet step is exactly invertible (Lean `Integrator.lean`, `kelvin-core/tests/verlet_reversal.rs`), so the simulation is not one-way and adds no entropy. Kelvin is a KDF with a sequential work factor on top of SHAKE256 (128-bit post-quantum); the n-body simulation is a cost parameter; C1–C6 are conjectures or observations. Any claim drafted from this review must use that framing.
+
 ---
 
 ## Résumé

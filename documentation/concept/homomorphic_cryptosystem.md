@@ -69,7 +69,7 @@ recrypt_one_time_pad(otp_key, ciphertext)
 4. After FHE decryption, the owner of `k` gets `m ⊕ k`
 5. Final XOR with `k` reveals `m`
 
-**Kelvin's role:** Generate the one-time pad keys `k` using your orbital entropy source. This gives you computational (SHAKE256-bounded, 128-bit PQ) security for the OTP layer — *not* information-theoretic secrecy, since `k` is pseudorandom, not truly random — while the FHE layer provides homomorphic computation.
+**Kelvin's role:** Generate the one-time pad keys `k` from the SHAKE256 output of your secret orbital configuration. This gives you computational (SHAKE256-bounded, 128-bit PQ) security for the OTP layer — *not* information-theoretic secrecy, since `k` is pseudorandom, not truly random — while the FHE layer provides homomorphic computation.
 
 #### Using `Prism mode` for Recryption
 
@@ -120,7 +120,7 @@ A 2025 paper by Jawad proposes **DUff-skg**: generating FHE secret keys using ch
 | Aspect | DUff-skg (Jawad, 2025) | Kelvin-Flare |
 |--------|------------------------|--------------|
 | Chaos source | Duffing oscillator (2 DOF) | 5-body orbital simulation (30 DOF; current 8-body standard: 48 DOF) |
-| Key size | 2³²⁵ bits | 2¹⁹²⁰ bits |
+| Key space | 2³²⁵ | ≤ 2²⁵⁶ for generated keys (≤256-bit CSPRNG seed); 2¹⁹²⁰ representable configurations, not a security level |
 | NIST tests | ✅ Passed | ✅ Passed (Kelvin's own tests) |
 | Integration | BFV, CKKS, TFHE | Same standards |
 | Forward secrecy | ❌ Not specified | ✅ BLAKE3 reseeding |
@@ -237,7 +237,7 @@ Instead of making Kelvin homomorphic, integrate it with existing FHE libraries:
 │  └─────────────────┘         └─────────────────┘               │
 │           │                           │                          │
 │           │ Generate OTP key           │ Homomorphic operations  │
-│           │ (orbital entropy)          │ (addition/multiplication)│
+│           │ (SHAKE256 of config)       │ (addition/multiplication)│
 │           ▼                           ▼                          │
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │                  Use Case Specific                      │    │

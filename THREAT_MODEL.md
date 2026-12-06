@@ -135,7 +135,7 @@ The raw keyspace exceeds the security level of the underlying hash function (SHA
 
 | Property | Kelvin | Argon2id | scrypt | HKDF |
 |----------|--------|----------|--------|------|
-| **Hardness type** | Computational (n-body sim) | Memory-hard | Memory-hard | Lightweight |
+| **Hardness type** | Sequential work factor (n-body sim), not memory-hard | Memory-hard | Memory-hard | Lightweight |
 | **Side-channel resistance** | Partial (sim not constant-time) | Good | Good | Excellent |
 | **Quantum resistance** | 128-bit (SHAKE256) | Partial (BLAKE2b) | Limited (SHA-256 via PBKDF2) | Limited (SHA-512) |
 | **Deterministic** | ✅ Yes | ✅ Yes | ✅ Yes | ✅ Yes |
@@ -152,13 +152,13 @@ The raw keyspace exceeds the security level of the underlying hash function (SHA
 
 **Attacker goal**: Recover the orbital configuration from ciphertext.
 
-**Difficulty**: The configuration space is bounded by the raw keyspace (~2¹²⁸⁷ for Standard). Each guess requires running the full n-body simulation, which is computationally expensive. An attacker with 10⁶ cores would need ~10³⁷⁰ years to exhaust the Standard keyspace.
+**Difficulty**: The configuration space is bounded by the raw keyspace (~2¹²⁸⁷ representable for Standard), but generated keys come from a ≤256-bit CSPRNG seed, so the search space of a generated key is at most 2²⁵⁶ (2¹²⁸ with Grover). Each guess requires running the full n-body simulation: that is the sequential work factor, a constant multiplier on the cost of each guess, not an extra security level.
 
 ### 5.2 Shortcut Attack
 
 **Attacker goal**: Derive the keystream without running the simulation.
 
-**Difficulty**: The SHAKE256 seed extraction is a one-way function. The attacker would need to either:
+**Difficulty**: SHAKE256 is assumed one-way (preimage resistant); the n-body integrator is not (it is exactly invertible, §3.1). The attacker would need to either:
 - Invert SHAKE256 (preimage resistance: 2²⁵⁶ classical, 2¹²⁸ quantum)
 - Find a collision in the orbital state space (birthday bound: 2¹²⁸)
 - Exploit a weakness in the fixed-point arithmetic (none known)
@@ -175,7 +175,7 @@ The raw keyspace exceeds the security level of the underlying hash function (SHA
 
 **Attacker goal**: Use a quantum computer to break Kelvin.
 
-**Difficulty**: SHAKE256 provides 128-bit post-quantum security (Grover's algorithm). The n-body simulation itself is not quantum-accelerable — there is no known quantum algorithm for simulating chaotic n-body systems faster than classical methods.
+**Difficulty**: SHAKE256 provides 128-bit post-quantum security (Grover's algorithm). That is the whole claim. The n-body simulation only multiplies the cost of each Grover oracle call; whether a quantum computer can evaluate it faster has not been studied, and no security is claimed from it.
 
 ---
 

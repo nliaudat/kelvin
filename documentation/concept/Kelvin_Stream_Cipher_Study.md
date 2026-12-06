@@ -1,4 +1,4 @@
-# Kelvin Stream Cipher Study: Evolution from AEAD to Quantum-Resistant Stream Cipher
+# Kelvin Stream Cipher Study: Evolution from AEAD to SHAKE256 Stream Modes (128-bit post-quantum)
 
 **Status:** Pre-Implementation Research  
 **Date:** 2026-05-19  
@@ -19,7 +19,7 @@ Kelvin currently has two modes, and this study proposes two more following the s
 | V1 | **Kelvin-Secure** | ChaCha20Poly1305 AEAD with upfront simulation + virtual key schedule |
 | V2 | **Kelvin-Chaos** | Pure XOR streaming with per-step real-time simulation (one integration step per chunk) |
 | V3 | **Kelvin-Photon** | Fast bulk stream: HKDF→SHAKE256 XOR from upfront simulation (fast as light) |
-| H | **Kelvin-Quantum** | Hybrid V3+V2: bulk speed of Photon + fresh entropy of Chaos |
+| H | **Kelvin-Quantum** | Hybrid V3+V2: bulk speed of Photon + per-step reseeding of Chaos |
 
 ### 1.1 The Current Bottleneck
 
@@ -50,7 +50,7 @@ V3 [Base Seed] ──HKDF→SHAKE256──→ 1MB keystream (fast, ~200ms/GB)
 V2 [Orbital State] ──Verlet (default 1k steps per reseed)──→ Fresh Entropy
 ```
 
-V3 provides **bulk throughput** (SHAKE256 is fast). V2 provides **fresh chaotic entropy** (each integration step produces genuinely new dynamics). The hybrid combines them: use V3's fast cache for throughput, but inject V2's fresh orbital chaos at reseed boundaries to prevent seed exhaustion attacks.
+V3 provides **bulk throughput** (SHAKE256 is fast). V2 extracts from new orbital states (each integration step gives a new state, but no new entropy: the orbit is a deterministic, invertible function of the configuration). The hybrid combines them: use V3's fast cache for throughput, and mix V2's later orbital states in at reseed boundaries so the base seed is not reused indefinitely.
 
 ---
 
@@ -60,7 +60,7 @@ V3 provides **bulk throughput** (SHAKE256 is fast). V2 provides **fresh chaotic 
 |------|-------------|---------|-----------|
 | V1 | `Kelvin` | "The safe choice" | AEAD authentication, proven ChaCha20Poly1305 |
 | V2 | `KelvinStreaming` | "Pure chaotic streaming" | Each byte from fresh orbital dynamics, 1B-step safety cap |
-| V3 | `KelvinPhoton` | "Fast as light" | Pure XOR stream from upfront simulation, quantum-resistant |
+| V3 | `KelvinPhoton` | "Fast as light" | Pure XOR stream from upfront simulation, 128-bit post-quantum via SHAKE256 |
 | H | `KelvinQuantum` | "Best of all worlds" | Hybrid: V3 speed + V2 entropy freshness |
 
 ---
@@ -98,9 +98,9 @@ V3 provides **bulk throughput** (SHAKE256 is fast). V2 provides **fresh chaotic 
 | Mode | Entropy model | Total keystream bound |
 |------|--------------|----------------------|
 | V1 Kelvin-Secure | Single extraction → deterministic reseeds | `max_keys × 4 GiB` |
-| V2 Kelvin-Chaos | Continuous fresh entropy per step | Unlimited |
+| V2 Kelvin-Chaos | Extraction per step from a deterministic orbit (no new entropy) | Unlimited |
 | V3 Kelvin-Photon | Single extraction → deterministic reseeds | Same bound as V1, larger per cycle |
-| H Kelvin-Quantum | V3 base + V2 chaos injection at reseed | Effectively unlimited |
+| H Kelvin-Quantum | V3 base + V2 orbital-state reseed (no new entropy) | Effectively unlimited |
 
 **The hybrid solves the entropy problem**: each reseed injects fresh chaotic dynamics from the orbital simulation, preventing the "single extraction" weakness of V1 and V3.
 
@@ -173,7 +173,7 @@ The pairwise comparison content that existed in the original document has been c
 
 ## 24. Naming Clarification
 
-> **Note on "Kelvin-Quantum"**: The name "Quantum" refers to **quantum-resistant** (post-quantum cryptography — i.e., security against attackers with quantum computers), not quantum key distribution (QKD), quantum computation, or any quantum mechanical phenomenon. The security of all Kelvin modes derives from classical chaotic n-body dynamics and standardized cryptographic primitives (SHAKE256, HKDF-SHA512), not from quantum mechanics.
+> **Note on "Kelvin-Quantum"**: The name "Quantum" refers to **quantum-resistant** (post-quantum cryptography — i.e., security against attackers with quantum computers), not quantum key distribution (QKD), quantum computation, or any quantum mechanical phenomenon. The security of all Kelvin modes derives from standardized cryptographic primitives (SHAKE256, HKDF-SHA512) and the secrecy of the configuration; the classical n-body simulation is a sequential work factor, not a security argument, and nothing comes from quantum mechanics.
 
 Also note: All XOR modes are **stream ciphers**, not true one-time pads. The keystream is computationally indistinguishable from random via SHAKE256, not information-theoretically random. See [stream_cipher_security.md](../security/stream_cipher_security.md) for the full security argument.
 

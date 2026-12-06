@@ -2,7 +2,7 @@
 name = "kelvin"
 version = "0.1.0"
 edition = "2021"
-description = "Top-level orchestrator for Kelvin cryptosystem"
+description = "Kelvin: KDF with an n-body sequential work factor on top of SHAKE256, with stream-cipher modes (research code)"
 license = "MIT OR Apache-2.0"
 
 [lib]

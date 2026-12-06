@@ -382,6 +382,44 @@ extraction output; try a backtracking Euler inverse at collision points.
 Full log:
 [integrator_reversibility.md](documentation/verification/integrator_reversibility.md#work-log-from-todomd).
 
+**Positioning pass (Q23, S4, 2026-12-06).** All docs now say the same thing:
+Kelvin is a KDF with a sequential work factor on top of SHAKE256, 128-bit
+post-quantum; the n-body simulation is a cost parameter; the integrator is
+invertible, not one-way; C1–C6 are conjectures or observations. Text and doc
+comments only, no behaviour change. Changed:
+- README: title/tagline/intro; "quantum-resistant keystream" -> SHAKE256
+  keystream under the RO assumption; chaos listed as an observation that adds
+  no security; C1–C6 "conjectures or observations".
+- SECURITY.md assumption 2: entropy comes from the configuration (the
+  simulation is a bijection), Lyapunov check does not raise min-entropy.
+- THREAT_MODEL §4 "hardness type" = sequential work factor, not memory-hard;
+  §5.1 generated keys searchable in <= 2^256 (2^128 Grover), the simulation
+  is a constant multiplier; §5.2 integrator not one-way; §5.4 removed "no
+  known quantum algorithm for simulating chaotic n-body" (quantum cost of the
+  simulation not studied, nothing claimed).
+- documentation/concept/*: Euler_vs_Verlet ("instability = entropy" -> faster
+  divergence, no entropy), Kelvin_Stream_Cipher_Study, homomorphic_cryptosystem
+  ("orbital entropy" -> SHAKE256 of config), mode_flowcharts, proof_of_concept,
+  seed_extraction, usage: OTP / entropy / one-way wording qualified.
+- documentation/security/*: quantum_analysis (no quantum-shortcut claim for the
+  simulation), security_assumptions (assumption 1 renamed "N-body work factor",
+  one-way statement withdrawn), stream_cipher_security ("computationally
+  indistinguishable" now always under the SHAKE256 PRF/RO + secret config
+  assumption; pillar 1 = work factor, not irreversibility; pillar 4 no claim
+  from the simulation).
+- documentation/patent/patent_review_1..3: dated records kept as written, with
+  a banner withdrawing the "n-body as one-way function", "chaotic entropy" and
+  OTP framing; note under invention #5. contribution_analysis.md and
+  COMPLIANCE.md already matched (no change).
+- Crate docs: kelvin/src/lib.rs (was "Quantum-Resistant One-Time Pad
+  Cryptosystem"; now KDF + work factor, computational stream cipher, not OTP),
+  kelvin-core/src/lib.rs (simulation = cost parameter, invertible); CLI about
+  text and mode help (V3 not an OTP; H "per-step reseed from the orbital
+  state"); kelvin and kelvin-core Cargo.toml descriptions.
+Reading taken: historical patent reviews were annotated, not rewritten, since
+they record what was assessed on their dates. cargo check, clippy -D warnings,
+check_docs.py pass.
+
 ### 13. Fuzzing and mutation testing (2026-12-02)
 **Status: done (2026-12-02).** Four libFuzzer targets, 2 h each: no crash in
 `kelvin-core`/`kelvin-kdf` (4 crashes, all defects of the f64 reference model,

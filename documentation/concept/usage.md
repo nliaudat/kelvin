@@ -1,6 +1,6 @@
 # Kelvin Usage Guide
 
-Kelvin is an orbital-chaos-based **quantum-resistant stream cipher** and Key Derivation Function (KDF). This guide covers how to use the CLI tool and how to integrate the library into your Rust projects.
+Kelvin is a **key derivation function with a sequential work factor on top of SHAKE256** (128-bit post-quantum), with stream-cipher modes. The work factor is an n-body orbital simulation; it is a cost parameter, not a security argument (the integrator is invertible, not one-way). This guide covers how to use the CLI tool and how to integrate the library into your Rust projects.
 
 
 ---
@@ -55,7 +55,7 @@ kelvin decrypt --config my_secret.json --input database.tar.enc --output databas
 ```
 
 ### Identity (Asymmetric Keys)
-Kelvin derives multiple Post-Quantum (PQ) and classical asymmetric identities from the orbital state. This allows for quantum-safe identification of peers.
+Kelvin derives multiple Post-Quantum (PQ) and classical asymmetric identities from the orbital state. ML-DSA-65 / ML-KEM-768 give post-quantum identification of peers; the simulation adds no post-quantum strength of its own.
 
 ```bash
 # Default: Show ML-DSA-65 (Post-Quantum Signature Identity)
@@ -653,7 +653,7 @@ ensure cryptographic isolation from Split, Prism, and V3 Photon.
 | Aspect | DUff-skg (Jawad, 2025) | Kelvin-Flare |
 |--------|------------------------|--------------|
 | Chaos source | Duffing oscillator (2 DOF) | Orbital simulation (48 DOF standard; 30 DOF at N=5) |
-| Key size | 2³²⁵ bits | 2¹⁹²⁰ bits (even larger) |
+| Key space | 2³²⁵ | ≤ 2²⁵⁶ for generated keys (≤256-bit CSPRNG seed); 2¹⁹²⁰ representable configurations, not a security level |
 | NIST tests | ✅ Passed | ✅ Passed (Kelvin's own tests) |
 | Integration | BFV, CKKS, TFHE | Same standards |
 | Forward secrecy | ❌ Not specified | ✅ BLAKE3 reseeding |

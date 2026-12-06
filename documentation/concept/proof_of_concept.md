@@ -114,11 +114,11 @@ The Lyapunov estimator confirms that the n-body system is chaotic. For the 5-bod
 
 This is empirical evidence (not proof) that the orbital simulation operates in the chaotic regime, where small differences in initial conditions produce exponentially diverging trajectories.
 
-### 4.2 No Shortcut Attacks
+### 4.2 No Known Shortcut (work-factor conjecture)
 
-The n-body integrator (Verlet or Euler) is inherently sequential — step N+1 requires the output of step N. This means:
+The n-body integrator (Verlet or Euler) is sequential — step N+1 requires the output of step N. The simulation is a **cost parameter**: the conjecture (not proved) is that there is no shortcut, so each guess of a configuration costs a full simulation. It is not a one-way function: the rounded Verlet step is exactly invertible, so a leaked state gives the configuration. Security rests on SHAKE256 (128-bit post-quantum).
 
-- **No closed-form solution**: The n-body problem ($N \ge 3$) has no known analytical solution. Kelvin enforces a default minimum of 5 bodies (`MIN_BODIES`), keeping all deployments in the chaotic N ≥ 3 regime.
+- **No closed-form solution**: The continuous n-body problem ($N \ge 3$) has no known analytical solution; this is not a hardness proof for the discretised integer map. Kelvin enforces a default minimum of 5 bodies (`MIN_BODIES`), keeping all deployments in the chaotic N ≥ 3 regime.
 - **No precomputation advantage**: Each `OrbitalConfig` produces a unique keystream; precomputed tables are useless due to the large state space and per-config physical parameters ($G$, softening).
 
 ### 4.4 Hybrid Post-Quantum Identity Verification
@@ -134,8 +134,8 @@ Parties can:
 
 ### 4.5 Chaotic Regime Enforcement
 Kelvin enforces a mandatory **Lyapunov Horizon Check** in all critical paths:
-- **Rule**: `total_steps >= min_chaos_steps` (the horizon of unpredictability).
-- **Security Goal**: This ensures that key material is extracted only after the simulation has reached the chaotic regime, where the state is maximally decoupled from the initial configuration.
+- **Rule**: `total_steps >= min_chaos_steps` (the Lyapunov horizon).
+- **Goal**: This rejects degenerate (non-chaotic) configurations, so that nearby configurations end far apart before extraction. The state is not decoupled from the configuration (it determines it exactly); this check adds no entropy and no security beyond the work factor.
 - **Enforcement**: This check is mandatory in both the main `Kelvin` initialization and the `OrbitalKeyPair::derive` pathway, preventing any extraction of entropy from the predictable (non-chaotic) phase of the simulation.
 
 ### 4.6 The Dual Role of `min_chaos_steps`
