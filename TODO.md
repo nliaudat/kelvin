@@ -23,7 +23,7 @@ Status vocabulary:
 |---|------|--------|----------|
 | 1 | C2 — Lyapunov spectrum | **Open** (the `ln` estimate is proved never to exceed `ln`; the spectrum is not) | `LyapunovLn.lean` + `LnBound.lean` prove the modelled estimate `k·c + padeRaw ⌊r/10^k⌋ ≤ ln(r)` for every ratio, with `exp` as the limit of its Taylor partial sums (item 1); `ln_estimate` matches the model bit for bit (test). The Lyapunov spectrum itself is not proved. |
 | 2 | C4 — Keystream bound | **Open** (conditional CryptoVerif result) | `Adv ≤ negl(n) + 2^-128` is not proved. CryptoVerif proves key secrecy for the key schedule (two epochs, PRF assumptions) and, with SHAKE256 as a random oracle, secrecy of the extracted seed, the first key and a keystream block up to `8·qH/\|config\|` (+`2·Pf`), assuming a uniform configuration and `Φ^t` a bijection (item 7). The configuration's min-entropy, which this bound depends on, is not established. |
-| 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/security/side_channel_audit_2026-11-29.md)). dudect fixed-vs-random-key measurement, 2 runs × 10^5 measurements per path, pinned to logical CPUs 4–7, nothing else running ([results](documentation/verification/evidence/constant_time_2026-12-04.md)): ChaCha20-Poly1305, Quantum and Photon decrypt \|t\| ≤ 2.75 in both runs; Photon encrypt inconclusive (t = 5.74, then 2.90). Not proved constant-time (item 3). |
+| 3 | C5 — Side-channel hardening | **Open** | Encrypt/decrypt paths read for secret-dependent branches ([audit](documentation/security/side_channel_audit_2026-11-29.md)). dudect fixed-vs-random-key measurement, 2 runs × 10^5 measurements per path, pinned to logical CPUs 4–7, nothing else running ([results](documentation/verification/evidence/constant_time_2026-12-04.md)): ChaCha20-Poly1305, Quantum and Photon decrypt \|t\| ≤ 2.75 in both runs; Photon encrypt inconclusive (t = 5.74, then 2.90); at 10^6 (Q20) the plain harness gives \|t\| 12–27 but a null control and a warmed-up encrypt do not (harness effect, one run of `_warm` at 5.1). Not proved constant-time (item 3). |
 | 4 | C1 — Information-loss aggregation | **Partial** (state level settled: no loss) | `RoundingLoss.lean` says exactly which operands one `Div` or `Mul` can merge, and bounds how many divisors share a quotient, which caps the min-entropy one division can remove for any input distribution on a range. It disproves "at least 1 bit per division", which is withdrawn with the figures built on it. On the full state a Verlet step loses nothing: `Integrator.lean` proves the rounded step exactly invertible, and `verlet_reversal.rs` confirms it on the Rust step. Loss can only occur at the extraction, which is not accounted for. |
 | 5 | C3 — Quantum reduction | **Open** (stated precisely; `Ω(2^960)` withdrawn for generated keys) | A quantum query bound in the random-oracle model over the `≤ 2^256` seeds `keygen` draws from: `Θ(2^128)` queries, not `Ω(2^960)`. `QuantumSearchSpace.lean` proves the counting and exponent arithmetic; the bound itself (BBBV/Zalka) and the random-oracle and few-preimage hypotheses are not checked (item 5). |
 | 6 | C6 — Periodicity detection | **Partial** | `FloydCorrectness.lean` proves a transcription of `find_cycle` sound and complete for every step function; Kani checks the Rust code for every step map on 6 states. `detect_orbital_period` applies it to the Verlet simulation (no period found within 10^7 steps on four 3-body configurations, 2026-12-02; an observation, not proved). |
@@ -112,8 +112,12 @@ discrete-vs-continuous bound as an assumption. Full log:
 no place found that needs an extra `subtle` primitive. dudect fixed-vs-random
 key (Q6, 2 runs x 10^5, pinned, quiet machine): ChaCha20-Poly1305, Quantum and
 Photon decrypt |t| <= 2.75 in both runs; Photon encrypt inconclusive (t 5.74,
-then 2.90). Not claimed constant time. Open: Photon encrypt with 10^6+
-measurements on one isolated core (Q20); AES-GCM, Prism/Split/Flare/Chaos/
+then 2.90). Q20 (2026-12-06, 10^6 measurements, one core, 3 runs): plain Photon
+encrypt harness |t| 11.9 / 27.1 / 12.3, but a null control (random vs random)
+gives 2.31, decrypt 2.46, and encrypt with the same untimed warm-up as decrypt
+gives +5.14 / −2.08 / +2.10: the large t is a harness warm-up effect (inference
+from one control), no key-dependent branch found in the code, no code change.
+Not claimed constant time. Open: AES-GCM, Prism/Split/Flare/Chaos/
 streaming; failing tag checks; ctgrind on the machine code; dependencies,
 parsing, CLI and bindings. Full log:
 [constant-time report](documentation/verification/evidence/constant_time_2026-12-04.md#work-log-from-todomd)

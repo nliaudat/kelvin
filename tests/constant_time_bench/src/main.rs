@@ -28,7 +28,7 @@
 use constant_time_bench::acceleration::bench_compute_accelerations;
 use constant_time_bench::encrypt_decrypt::{
     bench_ct_chacha_decrypt, bench_ct_chacha_encrypt, bench_ct_photon_decrypt,
-    bench_ct_photon_encrypt, bench_ct_quantum_decrypt, bench_ct_quantum_encrypt,
+    bench_ct_photon_encrypt, bench_ct_photon_encrypt_null, bench_ct_photon_encrypt_warm, bench_ct_quantum_decrypt, bench_ct_quantum_encrypt,
 };
 use constant_time_bench::euler_step::bench_euler_step;
 use constant_time_bench::extract_seed::bench_extract_seed;
@@ -57,6 +57,8 @@ dudect_bencher::ctbench_main!(
     bench_ct_chacha_encrypt,
     bench_ct_chacha_decrypt,
     bench_ct_photon_encrypt,
+    bench_ct_photon_encrypt_null,
+    bench_ct_photon_encrypt_warm,
     bench_ct_photon_decrypt,
     bench_ct_quantum_encrypt,
     bench_ct_quantum_decrypt

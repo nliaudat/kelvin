@@ -28,8 +28,17 @@ use kelvin::{
     AUTH_OVERHEAD, PHOTON_BASE_SEED_SIZE, QUANTUM_BASE_SEED_SIZE,
 };
 
-/// Number of measurements per benchmark run (both classes together).
-pub const NUM_SAMPLES: usize = 100_000;
+/// Default number of measurements per benchmark run (both classes together).
+pub const DEFAULT_SAMPLES: usize = 100_000;
+
+/// Number of measurements per benchmark run: `KELVIN_CT_SAMPLES` if set
+/// (Q20 runs 10^6 or more), else [`DEFAULT_SAMPLES`].
+fn num_samples() -> usize {
+    std::env::var("KELVIN_CT_SAMPLES")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(DEFAULT_SAMPLES)
+}
 
 /// Plaintext length in bytes (fixed, identical in both classes).
 pub const MSG_LEN: usize = 256;
@@ -80,7 +89,7 @@ pub fn bench_ct_chacha_encrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
     let fixed: [u8; 32] = random_array(rng);
     let nonce = [0x24u8; 12];
     let pt = fixed_plaintext();
-    for _ in 0..NUM_SAMPLES {
+    for _ in 0..num_samples() {
         let (class, key) = pick_key(rng, &fixed);
         let cipher = RefCell::new(ChaChaStream::new(key, nonce));
         let buf = RefCell::new([0u8; MSG_LEN + AEAD_TAG]);
@@ -94,7 +103,7 @@ pub fn bench_ct_chacha_decrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
     let fixed: [u8; 32] = random_array(rng);
     let nonce = [0x24u8; 12];
     let pt = fixed_plaintext();
-    for _ in 0..NUM_SAMPLES {
+    for _ in 0..num_samples() {
         let (class, key) = pick_key(rng, &fixed);
         let mut ct = [0u8; MSG_LEN + AEAD_TAG];
         ct[..MSG_LEN].copy_from_slice(&pt);
@@ -109,7 +118,7 @@ pub fn bench_ct_chacha_decrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
 pub fn bench_ct_photon_encrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
     let fixed: [u8; PHOTON_BASE_SEED_SIZE] = random_array(rng);
     let pt = fixed_plaintext();
-    for _ in 0..NUM_SAMPLES {
+    for _ in 0..num_samples() {
         let (class, seed) = pick_key(rng, &fixed);
         let cipher = RefCell::new(KelvinPhotonAuthenticated::new(seed, MAX_RESEEDS));
         let buf = RefCell::new([0u8; MSG_LEN + AUTH_OVERHEAD]);
@@ -122,7 +131,7 @@ pub fn bench_ct_photon_encrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
 pub fn bench_ct_photon_decrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
     let fixed: [u8; PHOTON_BASE_SEED_SIZE] = random_array(rng);
     let pt = fixed_plaintext();
-    for _ in 0..NUM_SAMPLES {
+    for _ in 0..num_samples() {
         let (class, seed) = pick_key(rng, &fixed);
         let mut ct = [0u8; MSG_LEN + AUTH_OVERHEAD];
         ct[..MSG_LEN].copy_from_slice(&pt);
@@ -137,7 +146,7 @@ pub fn bench_ct_photon_decrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
 pub fn bench_ct_quantum_encrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
     let fixed: [u8; QUANTUM_BASE_SEED_SIZE] = random_array(rng);
     let pt = fixed_plaintext();
-    for _ in 0..NUM_SAMPLES {
+    for _ in 0..num_samples() {
         let (class, seed) = pick_key(rng, &fixed);
         let cipher = RefCell::new(KelvinQuantumAuthenticated::new(seed, MAX_RESEEDS));
         let buf = RefCell::new([0u8; MSG_LEN + AUTH_OVERHEAD]);
@@ -150,7 +159,7 @@ pub fn bench_ct_quantum_encrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
 pub fn bench_ct_quantum_decrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
     let fixed: [u8; QUANTUM_BASE_SEED_SIZE] = random_array(rng);
     let pt = fixed_plaintext();
-    for _ in 0..NUM_SAMPLES {
+    for _ in 0..num_samples() {
         let (class, seed) = pick_key(rng, &fixed);
         let mut ct = [0u8; MSG_LEN + AUTH_OVERHEAD];
         ct[..MSG_LEN].copy_from_slice(&pt);
@@ -158,6 +167,41 @@ pub fn bench_ct_quantum_decrypt(runner: &mut CtRunner, rng: &mut BenchRng) {
         let cipher = RefCell::new(KelvinQuantumAuthenticated::new(seed, MAX_RESEEDS));
         let buf = RefCell::new(ct);
         runner.run_one(class, || cipher.borrow_mut().decrypt_final(&mut buf.borrow_mut()[..]));
+    }
+}
+
+/// Null control for Photon encrypt (Q20): the same code and harness, but both
+/// classes use fresh random seeds, so no key-dependent effect can exist. A
+/// large |t| here would mean the harness or machine, not the cipher.
+pub fn bench_ct_photon_encrypt_null(runner: &mut CtRunner, rng: &mut BenchRng) {
+    let pt = fixed_plaintext();
+    for _ in 0..num_samples() {
+        let class = if rng.random::<bool>() { Class::Left } else { Class::Right };
+        let seed: [u8; PHOTON_BASE_SEED_SIZE] = random_array(rng);
+        let cipher = RefCell::new(KelvinPhotonAuthenticated::new(seed, MAX_RESEEDS));
+        let buf = RefCell::new([0u8; MSG_LEN + AUTH_OVERHEAD]);
+        buf.borrow_mut()[..MSG_LEN].copy_from_slice(&pt);
+        runner.run_one(class, || cipher.borrow_mut().encrypt_final(&mut buf.borrow_mut()[..]));
+    }
+}
+
+/// Photon encrypt with an untimed warm-up on the same seed (Q20). The decrypt
+/// benchmark builds its ciphertext with an untimed encrypt on the same seed,
+/// so both classes run the key setup once before the timed call; the plain
+/// encrypt benchmark does not. This variant gives encrypt the same warm-up to
+/// test whether the encrypt/decrypt gap is a harness effect.
+pub fn bench_ct_photon_encrypt_warm(runner: &mut CtRunner, rng: &mut BenchRng) {
+    let fixed: [u8; PHOTON_BASE_SEED_SIZE] = random_array(rng);
+    let pt = fixed_plaintext();
+    for _ in 0..num_samples() {
+        let (class, seed) = pick_key(rng, &fixed);
+        let mut warm = [0u8; MSG_LEN + AUTH_OVERHEAD];
+        warm[..MSG_LEN].copy_from_slice(&pt);
+        KelvinPhotonAuthenticated::new(seed, MAX_RESEEDS).encrypt_final(&mut warm).expect("encrypt");
+        let cipher = RefCell::new(KelvinPhotonAuthenticated::new(seed, MAX_RESEEDS));
+        let buf = RefCell::new([0u8; MSG_LEN + AUTH_OVERHEAD]);
+        buf.borrow_mut()[..MSG_LEN].copy_from_slice(&pt);
+        runner.run_one(class, || cipher.borrow_mut().encrypt_final(&mut buf.borrow_mut()[..]));
     }
 }
 

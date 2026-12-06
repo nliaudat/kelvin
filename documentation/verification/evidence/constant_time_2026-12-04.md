@@ -74,6 +74,50 @@ time limit during the last benchmark.
 
 No statement "constant time" is made on the basis of these runs.
 
+## Q20 follow-up: Photon encrypt at 10^6 measurements (2026-12-06, S2)
+
+Setup: `KELVIN_CT_SAMPLES=1000000` (new override of the measurement count),
+`start /affinity 10 /high`: logical CPU 4 only (one core, its SMT sibling
+CPU 5 idle, assuming the usual sibling numbering), Xeon E5-2683 v4, Windows 11,
+release build. Before the runs: `docker ps` empty, no cargo/rustc/Kani job,
+other sessions idle. Between runs I built the bench and read code, nothing
+else ran during a timing run. Turbo and frequency scaling not disabled.
+dudect-bencher reports n = measurements kept after its outlier handling.
+
+| Benchmark (10^6 requested) | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| `bench_ct_photon_encrypt` (as in Q6) | +11.89 (n 0.81M) | **+27.08** (n 0.86M) | +12.34 (n 0.73M) |
+| `bench_ct_photon_encrypt_null` (both classes random keys) | −2.31 (n 0.88M) | not run | not run |
+| `bench_ct_photon_decrypt` | −2.46 (n 0.66M) | not run | not run |
+| `bench_ct_photon_encrypt_warm` (untimed encrypt on the same seed first, as decrypt does) | +5.14 (n 0.88M) | −2.08 (n 0.98M) | +2.10 (n 0.98M) |
+
+Reading:
+- Plain Photon encrypt gave |t| 11.9 to 27.1 with a stable positive sign, which
+  at 10^5 had looked like noise. Taken alone this would be a key-dependent
+  timing signal.
+- The null control (same harness, no fixed class) stays at |t| 2.31, and
+  decrypt (same keystream code) at 2.46, so the machine and the t statistic are
+  not producing large values by themselves.
+- The only difference between the encrypt and decrypt harnesses is that decrypt
+  runs an untimed encrypt on the same seed first. Giving encrypt the same
+  warm-up (`_warm`) removes the large values: +5.14, −2.08, +2.10, the sign
+  changes. So the large t of the plain harness is explained by what is cold or
+  warm before the timed call (fixed key repeated vs fresh key: caches, branch
+  predictors, allocator state), not by the cipher. That is an inference from
+  one control, not proved.
+- Run 1 of `_warm` (+5.14) is above 4.5 once. Runs 2 and 3 are below. It is
+  not clean; it is not stable evidence of a leak either (sign flips).
+- Reading `kelvin/src/photon.rs` and `authenticated.rs`: in the Photon encrypt
+  path every branch/length depends on public values (counters, data length,
+  reseed interval); HKDF-SHA3-512, BLAKE3, SHAKE256 and KMAC128 are called on
+  the seed with no seed-dependent branch or index in the Kelvin code. The
+  dependencies were not inspected and the machine code was not checked. No code
+  change was made: no real key dependence was found.
+- Not covered: Quantum/ChaCha at 10^6 (the Quantum run was cut by a tool time
+  limit, 1 MiB cache per measurement), a second physical core, turbo off,
+  other CPUs, ctgrind on the machine code, AES-GCM, Prism/Split/Flare/Chaos,
+  streaming, failing tag checks. Not claimed constant time.
+
 ## Work log (from TODO.md)
 
 Moved verbatim from [TODO.md](../../../TODO.md) on 2026-12-04 (Q22); TODO.md keeps the
