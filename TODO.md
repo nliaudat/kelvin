@@ -117,6 +117,13 @@ discrete-vs-continuous bound as an assumption. Full log:
   Never more than 256 bits. Reading: the per-word bit-flip table was printed
   but not analysed word by word. `generate_config` now delegates to
   `generate_config_with(rng, ..)` (no behaviour change) so tests can seed it.
+- 2026-12-06 (Q25): `documentation/verification/C4/final_statement.md`: one statement for generated
+  keys with assumptions, each term of the bound (`2*Pf + 6*qH/|core| + 2*Pprg` for key1; without Pf for the
+  keystream block), bits (key search 2^256 classical, about 2^128 Grover, generic estimate, model is classical),
+  and non-coverage. CryptoVerif rerun in `kelvin-cryptoverif` (models unchanged): both queries proved, leak-key
+  control not proved; text matches the output term by term. Reading taken: no model change was needed, so no
+  new proof. The factor 6 is as reported by CryptoVerif, not re-derived. SECURITY.md model note extended (it
+  omitted the generated-keys result); README already consistent. C4 stays conditional, not proved in general.
 
 ### 3. C5 — Side-channel hardening
 **Status: Open.** Audit by reading of the encrypt/decrypt paths (2026-11-29):
