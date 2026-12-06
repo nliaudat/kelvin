@@ -240,8 +240,10 @@ impl KeySchedule {
     }
 }
 
-impl Drop for KeySchedule {
-    fn drop(&mut self) {
+impl KeySchedule {
+    /// Wipe the seed and counters (called from `Drop`; separate so that a
+    /// test can observe the wiped fields without `unsafe`).
+    fn wipe(&mut self) {
         self.seed.zeroize();
         self.step.zeroize();
         self.total_steps.zeroize();
@@ -250,6 +252,12 @@ impl Drop for KeySchedule {
         self.keys_generated.zeroize();
         self.max_keys.zeroize();
         self.max_bytes_per_key.zeroize();
+    }
+}
+
+impl Drop for KeySchedule {
+    fn drop(&mut self) {
+        self.wipe();
     }
 }
 
@@ -369,6 +377,26 @@ mod tests {
             *byte = (i % 256) as u8;
         }
         seed
+    }
+
+    /// Q27 (cargo-mutants: `Drop::drop` -> `()` survived): `wipe`, which `drop`
+    /// calls, clears the seed and counters. That `drop` really calls it cannot
+    /// be observed in safe code (the crate forbids `unsafe`).
+    #[test]
+    fn wipe_clears_seed_and_counters() {
+        let mut s = KeySchedule::new(test_seed(), 10000, 1000, 5000);
+        let _ = s.next_key();
+        assert!(s.seed.iter().any(|&b| b != 0));
+        assert!(s.keys_generated > 0);
+        s.wipe();
+        assert!(s.seed.iter().all(|&b| b == 0));
+        assert_eq!(s.step, 0);
+        assert_eq!(s.total_steps, 0);
+        assert_eq!(s.reseed_interval, 0);
+        assert_eq!(s.safe_steps, 0);
+        assert_eq!(s.keys_generated, 0);
+        assert_eq!(s.max_keys, 0);
+        assert_eq!(s.max_bytes_per_key, 0);
     }
 
     #[test]

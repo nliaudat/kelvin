@@ -18,6 +18,10 @@
 # [1, 100], any dist_cubed). It is not listed: CBMC had not finished it after
 # 35 h. Its full-width statement is the Lean theorem floor_mul_fits.
 #
+# integrator.rs also holds verify_mul_mag_matches_reference_full_width (all
+# u128 pairs against a 32-bit-limb reference), unlisted: Kani/CBMC gave no
+# verdict in 2 h (Q27, 2026-12-06; `timeout 7200`, exit 124).
+#
 # Two older extractor harnesses (verify_extraction_deterministic,
 # verify_domain_separation_functional) were removed: CBMC pushed SHA3 through
 # 4-12 M variables and Kani exited without a verdict (see TODO.md, item 13);

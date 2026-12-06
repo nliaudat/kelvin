@@ -369,7 +369,12 @@ partial sum fits; outputs are identical wherever the former code fitted
 narrow harnesses (Q8, Q11), all passing in the Q13 run. Three long jobs were
 stopped by the user without a verdict (full-width Kani floor harness,
 `verify_sum_floor_root`, old CryptoVerif run); the Lean theorems cover the
-first two. Open: full-width `mul_mag` not Kani-checked (random test only);
+first two. Q27 (2026-12-06): a full-width Kani harness for `mul_mag`
+(`verify_mul_mag_matches_reference_full_width`, all `u128` pairs against an
+independent 32-bit-limb reference, unwind 9) was run alone for 2 h and gave no
+verdict (timeout, exit 124), so it is kept in the source, unlisted and not
+claimed; no Lean proof was attempted. Open: full-width `mul_mag` not
+Kani-checked (200,000-pair random test plus the narrow harness only);
 signed `Fixed::mul` = `mulMag` and the far-pair detection are by reading/test;
 assembly of other targets not inspected. Full log:
 [accel_overflow.md](documentation/verification/accel_overflow.md#work-log-from-todomd).
@@ -469,7 +474,18 @@ unbound at step 0 (not changed). Q3 (older kdf Kani harnesses) and Q18
 **Status: done (2026-12-03).** cargo-mutants on the six security-relevant
 files: survivors on the touched functions 140 -> 34, each judged equivalent
 (list in the log). Found and fixed: `subtle-ct` `ct_eq` did not compile.
-Open: `schedule.rs` and `extractor.rs` not re-run. Full log:
+Q27 (2026-12-06, cargo-mutants 27.1.0, `-p kelvin-kdf --features
+kelvin-kdf/serde -f schedule.rs -f extractor.rs`): 122 mutants, 49 caught, 71
+missed, 2 unviable. 70 of the 71 are inside `#[cfg(kani)]` modules
+(`kani_proofs`, `kani_framing`) that `cargo test` never compiles; Kani checks
+them. The one outside is `Drop for KeySchedule::drop` -> `()`: the body moved
+to `KeySchedule::wipe`, which a new test (`wipe_clears_seed_and_counters`)
+checks; that `drop` calls it cannot be observed in safe code (the crate forbids
+`unsafe`), so this mutant still survives (judged: one-line delegation).
+Full test runs to the end (Q27, `cargo test --workspace`, Windows host):
+release 547 passed / 0 failed / 16 ignored (before the new test), debug 548
+passed / 0 failed / 16 ignored; `clippy --workspace --all-targets -D warnings`
+clean. Full log:
 [fuzz and mutation report](documentation/verification/evidence/fuzz_mutation_2026-12-02.md#work-log-from-todomd).
 
 ## Cleanup
