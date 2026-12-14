@@ -39,7 +39,11 @@ The keystream is derived from the orbital state via SHAKE256 (a NIST-standardize
   proves the extracted seed, the first key and a keystream block secret up to
   `2·Pf + 8·qH/|config|`, with SHAKE256 as a random oracle, a uniform
   configuration and `Φ^t` a bijection. The configuration's min-entropy is not
-  established (assumption 2), so this does not prove C4 ([TODO.md](TODO.md), items 2 and 7).
+  established for arbitrary configurations (assumption 2), so this does not prove C4
+  ([TODO.md](TODO.md), items 2 and 7). For configurations made by `kelvin keygen` only, the
+  bound is conditional on SHAKE256 as a random oracle and ChaCha12 as a PRG, and is limited by
+  the 256-bit seed (about 2^128 quantum work); see
+  [final_statement.md](documentation/verification/C4/final_statement.md) for the statement and what it does not cover.
 - **Risk**: A cryptanalytic break of SHAKE256 would compromise all modes (V1, V2, V3, H)
 
 ### Assumption 2: The configuration has enough min-entropy (no quantified rate)

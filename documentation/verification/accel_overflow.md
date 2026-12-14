@@ -101,7 +101,7 @@ open items and a one-paragraph status.
     `i128::MAX` when far or saturated, else exactly the max of the three terms)
     SUCCESSFUL, 79 checks, 0.7 s; `verify_mul_mag_matches_fixed_mul_narrow`
     (`a < 2^127`, `b < 2^16`: `mul_mag` equals `Fixed::mul`) SUCCESSFUL, 24
-    checks, 124 s. Full-width `mul_mag` is not Kani-checked (128x128 multiplier
+    checks, 124 s. Full-width `mul_mag` is not Kani-checked (Q27, 2026-12-06: a full-width harness got no verdict in 2 h and stays unlisted) (128x128 multiplier
     equivalence; see Q8's 35 h run): covered by the random unit test only.
     Q8's `check_pair` harnesses state the pre-Q11 divisor `max(dist_cubed,
     floor)`; they still apply because the Q11 divisor is at least that (a

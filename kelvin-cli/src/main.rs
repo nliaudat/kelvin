@@ -58,7 +58,11 @@ enum CryptoMode {
 }
 
 #[derive(Parser)]
-#[command(name = "kelvin", version, about = "KDF with an n-body sequential work factor on top of SHAKE256 (128-bit post-quantum), with stream modes")]
+#[command(
+    name = "kelvin",
+    version,
+    about = "KDF with an n-body sequential work factor on top of SHAKE256 (128-bit post-quantum), with stream modes"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,

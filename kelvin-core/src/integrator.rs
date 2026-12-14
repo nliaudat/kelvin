@@ -773,4 +773,55 @@ mod q11_kani {
         assert!(!ovf);
         assert!((Fixed::from_raw(a as i128) * Fixed::from_raw(b as i128)).to_raw() == r as i128);
     }
+
+    /// Reference for `mul_mag`: the exact 256-bit product from eight 32-bit
+    /// limbs (schoolbook, different split from `mul_mag`'s 64-bit limbs),
+    /// plus `2^63`, shifted right by 64. Returns the low 128 bits and whether
+    /// the shifted value is `>= 2^127`.
+    fn mul_mag_reference(a: u128, b: u128) -> (u128, bool) {
+        let al = [a as u32 as u64, (a >> 32) as u32 as u64, (a >> 64) as u32 as u64, (a >> 96) as u32 as u64];
+        let bl = [b as u32 as u64, (b >> 32) as u32 as u64, (b >> 64) as u32 as u64, (b >> 96) as u32 as u64];
+        // 8 limbs of 32 bits, little endian; carries propagate limb by limb.
+        let mut p = [0u64; 8];
+        let mut i = 0;
+        while i < 4 {
+            let mut carry = 0u64;
+            let mut j = 0;
+            while j < 4 {
+                // al*bl <= (2^32-1)^2, + p + carry < 2^64
+                let t = al[i] * bl[j] + p[i + j] + carry;
+                p[i + j] = t & 0xFFFF_FFFF;
+                carry = t >> 32;
+                j += 1;
+            }
+            p[i + 4] += carry; // p[i+4] was 0 here
+            i += 1;
+        }
+        // + 2^63 (bit 31 of limb 1)
+        let mut carry = 1u64 << 31;
+        let mut k = 1;
+        while k < 8 {
+            let t = p[k] + carry;
+            p[k] = t & 0xFFFF_FFFF;
+            carry = t >> 32;
+            k += 1;
+        }
+        // The sum is below 2^256 + 2^63 only if the product is; the product is
+        // at most (2^128-1)^2 = 2^256 - 2^129 + 1, so carry == 0 here.
+        assert!(carry == 0);
+        // >> 64: limbs 2..8 -> low 128 bits are limbs 2..6, limbs 6,7 are high.
+        let r = (p[2] as u128) | (p[3] as u128) << 32 | (p[4] as u128) << 64 | (p[5] as u128) << 96;
+        let high = p[6] != 0 || p[7] != 0;
+        (r, high || (r >> 127) != 0)
+    }
+
+    /// `mul_mag` equals the independent 32-bit-limb reference for ALL
+    /// `u128` pairs (full width; the flag and the low 128 bits).
+    #[kani::proof]
+    #[kani::unwind(9)]
+    fn verify_mul_mag_matches_reference_full_width() {
+        let a: u128 = kani::any();
+        let b: u128 = kani::any();
+        assert!(mul_mag(a, b) == mul_mag_reference(a, b));
+    }
 }

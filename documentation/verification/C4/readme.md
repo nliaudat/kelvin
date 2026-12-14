@@ -149,4 +149,6 @@ bound.
 
 - [PROOF_INDEX.md](../PROOF_INDEX.md)
 - [C4 gap documents](.)
+- [Entropy of generated configurations (Q24)](keygen_entropy.md)
+- [Final statement for generated keys (Q25)](final_statement.md)
 - [Lean proofs](../../../proofs/lean/README.md)
