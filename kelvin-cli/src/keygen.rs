@@ -192,6 +192,7 @@ mod tests {
             "Q24 seeds={n} accepted={} rejected_by_validation={rejected} collisions={collisions}",
             seen.len()
         );
+        assert_eq!(rejected, 0);
         assert_eq!(collisions, 0);
     }
 
